@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "868113620560",
+    "project_id": "pixel-mall-74e79",
+    "storage_bucket": "pixel-mall-74e79.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:868113620560:android:069b589d699b7353783b55",
+        "android_client_info": {
+          "package_name": "com.pixelmall.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "868113620560-5h4r0uv3gu3b4vho46en1br27pua7s8h.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBt3IpIpTG3QX9qWCZR60V7PdYUfAKfcIs"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "868113620560-5h4r0uv3gu3b4vho46en1br27pua7s8h.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

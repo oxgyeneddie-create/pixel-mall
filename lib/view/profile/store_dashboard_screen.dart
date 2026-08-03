@@ -1,0 +1,787 @@
+// lib/view/profile/store_dashboard_screen.dart
+//
+// Owner-only screen. Shown after store creation and when the
+// owner taps their store card on the Profile tab.
+//
+// This sprint: "Edit Banner & Logo" is now wired to a working
+// upload flow. All other action handlers (Add Product, Post Job,
+// etc.) remain stubs — wired in their respective sprints.
+//
+// Uses StoreModel fields from the confirmed schema:
+//   coverUrl, logoUrl, whatsapp, cityCode, cityName, storeNumber,
+//   categoryName, followerCount, totalSales, rating, reviewCount, isActive
+
+import 'dart:io';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
+import '../../models/store_model.dart';
+import '../../services/store_service.dart';
+import '../../utils/pm_theme.dart';
+import '../../widgets/profile/pm_profile_widgets.dart';
+
+class StoreDashboardScreen extends StatefulWidget {
+  final StoreModel store;
+
+  const StoreDashboardScreen({super.key, required this.store});
+
+  @override
+  State<StoreDashboardScreen> createState() => _StoreDashboardScreenState();
+}
+
+class _StoreDashboardScreenState extends State<StoreDashboardScreen> {
+  // Pixel Mall design tokens used directly where PMColors may not have them
+  static const _green  = Color(0xFF34C759);
+  static const _orange = Color(0xFFFF6B00);
+  static const _error  = Color(0xFFFF3B30);
+
+  late StoreModel _store;
+  bool _uploadingCover = false;
+  bool _uploadingLogo  = false;
+
+  final _picker = ImagePicker();
+
+  @override
+  void initState() {
+    super.initState();
+    _store = widget.store;
+  }
+
+  // ── Image picking + upload ────────────────────────────────────
+
+  Future<void> _pickAndUploadCover() async {
+    final x = await _picker.pickImage(
+      source: ImageSource.gallery, maxWidth: 1400, imageQuality: 85,
+    );
+    if (x == null || !mounted) return;
+
+    // Capture the old URL before doing anything — we only delete it
+    // after the new one is confirmed uploaded and saved.
+    final oldUrl = _store.coverUrl;
+
+    setState(() => _uploadingCover = true);
+    try {
+      final url = await StoreService.instance.uploadImage(
+        storeId: _store.id,
+        bucket:  'store-covers',
+        file:    File(x.path),
+      );
+      await StoreService.instance.updateStore(
+        storeId:  _store.id,
+        coverUrl: url,
+      );
+      if (!mounted) return;
+      setState(() {
+        _store = _store.copyWith(coverUrl: url);
+        _uploadingCover = false;
+      });
+      _snack('Cover photo updated.');
+
+      // Clean up the old file now that the new one is live.
+      // Non-fatal by design — never undo a successful update over this.
+      if (oldUrl != null && oldUrl.isNotEmpty) {
+        StoreService.instance.deleteImage(
+          bucket:    'store-covers',
+          publicUrl: oldUrl,
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _uploadingCover = false);
+      _snack('Could not update cover photo. Please try again.', isError: true);
+    }
+  }
+
+  Future<void> _pickAndUploadLogo() async {
+    final x = await _picker.pickImage(
+      source: ImageSource.gallery, maxWidth: 500, imageQuality: 90,
+    );
+    if (x == null || !mounted) return;
+
+    // Capture the old URL before doing anything — we only delete it
+    // after the new one is confirmed uploaded and saved.
+    final oldUrl = _store.logoUrl;
+
+    setState(() => _uploadingLogo = true);
+    try {
+      final url = await StoreService.instance.uploadImage(
+        storeId: _store.id,
+        bucket:  'store-logos',
+        file:    File(x.path),
+      );
+      await StoreService.instance.updateStore(
+        storeId: _store.id,
+        logoUrl: url,
+      );
+      if (!mounted) return;
+      setState(() {
+        _store = _store.copyWith(logoUrl: url);
+        _uploadingLogo = false;
+      });
+      _snack('Logo updated.');
+
+      // Clean up the old file now that the new one is live.
+      // Non-fatal by design — never undo a successful update over this.
+      if (oldUrl != null && oldUrl.isNotEmpty) {
+        StoreService.instance.deleteImage(
+          bucket:    'store-logos',
+          publicUrl: oldUrl,
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _uploadingLogo = false);
+      _snack('Could not update logo. Please try again.', isError: true);
+    }
+  }
+
+  void _snack(String msg, {bool isError = false}) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content:         Text(msg, style: const TextStyle(color: Colors.white)),
+        backgroundColor: isError ? _error : _orange,
+        behavior:        SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        margin:          const EdgeInsets.all(16),
+        duration:        const Duration(seconds: 3),
+      ),
+    );
+  }
+
+  // ── Bottom sheet: choose what to edit ─────────────────────────
+
+  void _showEditBannerLogoSheet() {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: PMColors.cardLight,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetCtx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(height: 12),
+            Container(
+              width:  36,
+              height: 4,
+              decoration: BoxDecoration(
+                color: PMColors.divider,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            const SizedBox(height: 8),
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 12),
+              child: Text('Edit Banner & Logo', style: PMTextStyles.headline2),
+            ),
+            ListTile(
+              leading: const Icon(Icons.image_outlined, color: PMColors.textSecondary),
+              title: const Text('Change Cover Photo', style: PMTextStyles.bodyRegular),
+              onTap: () {
+                Navigator.pop(sheetCtx);
+                _pickAndUploadCover();
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.account_circle_outlined, color: PMColors.textSecondary),
+              title: const Text('Change Logo', style: PMTextStyles.bodyRegular),
+              onTap: () {
+                Navigator.pop(sheetCtx);
+                _pickAndUploadLogo();
+              },
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ── Build ──────────────────────────────────────────────────────
+
+  @override
+  Widget build(BuildContext context) {
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark,
+      child: Scaffold(
+        backgroundColor: PMColors.background,
+        body: CustomScrollView(
+          slivers: [
+            _buildHeader(context),
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.all(PMSpacing.md),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const SizedBox(height: PMSpacing.lg),
+                    _buildStoreMeta(),
+                    const SizedBox(height: PMSpacing.md),
+                    _buildRevenueCard(),
+                    const SizedBox(height: PMSpacing.md),
+                    _buildStatsRow(),
+                    const SizedBox(height: PMSpacing.lg),
+                    const Text('Manage', style: PMTextStyles.sectionHeader),
+                    const SizedBox(height: PMSpacing.sm),
+                    _buildManageGroup(),
+                    const SizedBox(height: PMSpacing.lg),
+                    const Text('Store Settings', style: PMTextStyles.sectionHeader),
+                    const SizedBox(height: PMSpacing.sm),
+                    _buildSettingsGroup(),
+                    const SizedBox(height: PMSpacing.xl),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ── Header: cover + overlapping logo + store number ───────────
+
+  Widget _buildHeader(BuildContext context) {
+    final topPad = MediaQuery.of(context).padding.top;
+
+    return SliverToBoxAdapter(
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+
+          // Cover image
+          Container(
+            height: 190,
+            width:  double.infinity,
+            color:  const Color(0xFFD1D1D6),
+            child: _store.hasCover
+                ? Image.network(
+                    _store.coverUrl!,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => _coverPlaceholder(),
+                  )
+                : _coverPlaceholder(),
+          ),
+
+          // Upload overlay spinner while cover is uploading
+          if (_uploadingCover)
+            Positioned.fill(
+              child: Container(
+                height: 190,
+                color: Colors.black.withOpacity(0.35),
+                child: const Center(
+                  child: CircularProgressIndicator(color: Colors.white),
+                ),
+              ),
+            ),
+
+          // Back button
+          Positioned(
+            top:  topPad + 8,
+            left: 12,
+            child: _iconButton(
+              icon:  Icons.arrow_back_ios_new,
+              onTap: () => Navigator.pop(context, _store),
+            ),
+          ),
+
+          // Edit button — reserved for full store-edit sprint (name/desc/etc)
+          Positioned(
+            top:   topPad + 8,
+            right: 12,
+            child: _iconButton(
+              icon:  Icons.edit_outlined,
+              onTap: () {
+                // Wired in the store-settings sprint
+              },
+            ),
+          ),
+
+          // Store number badge — shown inside cover at bottom
+          if (_store.storeNumber != null)
+            Positioned(
+              bottom: 52,
+              left:   0,
+              right:  0,
+              child: Center(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 12, vertical: 5),
+                  decoration: BoxDecoration(
+                    color:        Colors.black.withOpacity(0.45),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    _store.storeNumber!,
+                    style: const TextStyle(
+                      color:         Colors.white,
+                      fontSize:      12,
+                      fontWeight:    FontWeight.w600,
+                      letterSpacing: 0.5,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+
+          // Logo — centered, overlaps bottom edge of cover
+          Positioned(
+            bottom: -40,
+            left:   0,
+            right:  0,
+            child: Center(
+              child: Stack(
+                clipBehavior: Clip.none,
+                alignment: Alignment.center,
+                children: [
+                  Container(
+                    width:  80,
+                    height: 80,
+                    decoration: BoxDecoration(
+                      shape:     BoxShape.circle,
+                      color:     PMColors.cardLight,
+                      border:    Border.all(color: PMColors.cardLight, width: 3),
+                      boxShadow: PMShadows.card,
+                    ),
+                    child: ClipOval(
+                      child: _store.hasLogo
+                          ? Image.network(
+                              _store.logoUrl!,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, __, ___) => _initialsAvatar(),
+                            )
+                          : _initialsAvatar(),
+                    ),
+                  ),
+                  if (_uploadingLogo)
+                    Container(
+                      width:  80,
+                      height: 80,
+                      decoration: const BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: Colors.black26,
+                      ),
+                      child: const Center(
+                        child: SizedBox(
+                          width: 22, height: 22,
+                          child: CircularProgressIndicator(
+                            color: Colors.white, strokeWidth: 2.2,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // Pixel Mall design system: no gradients, no glow, no pink.
+  // Empty state is a flat neutral surface with a centered icon —
+  // legible regardless of whether store.name is shown elsewhere.
+  Widget _coverPlaceholder() {
+    return Container(
+      color: const Color(0xFFD1D1D6),
+      child: Center(
+        child: Icon(
+          Icons.storefront_outlined,
+          size: 40,
+          color: Colors.white.withOpacity(0.75),
+        ),
+      ),
+    );
+  }
+
+  Widget _iconButton({required IconData icon, required VoidCallback onTap}) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width:  36,
+        height: 36,
+        decoration: BoxDecoration(
+          color: Colors.black.withOpacity(0.38),
+          shape: BoxShape.circle,
+        ),
+        child: Icon(icon, color: Colors.white, size: 18),
+      ),
+    );
+  }
+
+  Widget _initialsAvatar() {
+    final words    = _store.name.trim().split(' ');
+    final initials = words.take(2).map((w) => w[0].toUpperCase()).join();
+    return Container(
+      color: _orange.withOpacity(0.10),
+      child: Center(
+        child: Text(
+          initials.isEmpty ? '?' : initials,
+          style: const TextStyle(
+            fontSize:   24,
+            fontWeight: FontWeight.w700,
+            color:      _orange,
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ── Store meta row (name + status badge) ─────────────────────
+
+  Widget _buildStoreMeta() {
+    return Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                _store.name,
+                style: PMTextStyles.headline2,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              const SizedBox(height: 3),
+              Text(
+                '${_store.categoryName} · ${_store.cityName}',
+                style: PMTextStyles.caption,
+              ),
+            ],
+          ),
+        ),
+        // Open / Closed badge
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          decoration: BoxDecoration(
+            color: _store.isActive
+                ? _green.withOpacity(0.12)
+                : PMColors.textTertiary.withOpacity(0.12),
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Text(
+            _store.isActive ? 'Open' : 'Closed',
+            style: TextStyle(
+              fontSize:   11,
+              fontWeight: FontWeight.w600,
+              color:      _store.isActive ? _green : PMColors.textTertiary,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  // ── Revenue card ──────────────────────────────────────────────
+
+  Widget _buildRevenueCard() {
+    return Container(
+      width:   double.infinity,
+      padding: const EdgeInsets.all(PMSpacing.md),
+      decoration: BoxDecoration(
+        color:        PMColors.textPrimary,
+        borderRadius: BorderRadius.circular(PMRadius.card),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'TOTAL REVENUE',
+            style: TextStyle(
+              fontSize:      10,
+              fontWeight:    FontWeight.w600,
+              color:         Colors.white54,
+              letterSpacing: 0.8,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            _store.formattedRevenue,
+            style: const TextStyle(
+              fontSize:      28,
+              fontWeight:    FontWeight.w700,
+              color:         Colors.white,
+              letterSpacing: -0.5,
+            ),
+          ),
+          const SizedBox(height: PMSpacing.md),
+          Row(
+            children: [
+              _revStat('Sales',     '${_store.totalSales}'),
+              const SizedBox(width: PMSpacing.lg),
+              _revStat('Followers', '${_store.followerCount}'),
+              const SizedBox(width: PMSpacing.lg),
+              _revStat('Rating',    _store.rating > 0
+                  ? _store.rating.toStringAsFixed(1)
+                  : '—'),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _revStat(String label, String value) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(value,
+            style: const TextStyle(
+              fontSize:   15,
+              fontWeight: FontWeight.w700,
+              color:      Colors.white,
+            )),
+        const SizedBox(height: 2),
+        Text(label,
+            style: const TextStyle(fontSize: 11, color: Colors.white54)),
+      ],
+    );
+  }
+
+  // ── Stats row ─────────────────────────────────────────────────
+
+  Widget _buildStatsRow() {
+    return Row(
+      children: [
+        Expanded(
+          child: _statCard(
+            icon:  Icons.inventory_2_outlined,
+            label: 'Products',
+            value: '0',
+            sub:   'listed',
+          ),
+        ),
+        const SizedBox(width: PMSpacing.sm),
+        Expanded(
+          child: _statCard(
+            icon:      Icons.star_outline,
+            label:     'Reviews',
+            value:     _store.reviewCount > 0
+                ? '${_store.reviewCount}'
+                : '—',
+            sub:       _store.reviewCount > 0
+                ? '${_store.rating.toStringAsFixed(1)} avg'
+                : 'none yet',
+            iconColor: _orange,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _statCard({
+    required IconData icon,
+    required String   label,
+    required String   value,
+    required String   sub,
+    Color             iconColor = PMColors.textSecondary,
+  }) {
+    return Container(
+      padding:    const EdgeInsets.all(PMSpacing.md),
+      decoration: BoxDecoration(
+        color:        PMColors.cardLight,
+        borderRadius: BorderRadius.circular(PMRadius.card),
+        boxShadow:    PMShadows.card,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 20, color: iconColor),
+          const SizedBox(height: 10),
+          Text(value,
+              style: const TextStyle(
+                fontSize:   22,
+                fontWeight: FontWeight.w700,
+                color:      PMColors.textPrimary,
+              )),
+          const SizedBox(height: 2),
+          Text(label, style: PMTextStyles.caption),
+          const SizedBox(height: 2),
+          Text(sub,
+              style: PMTextStyles.caption
+                  .copyWith(color: PMColors.textTertiary)),
+        ],
+      ),
+    );
+  }
+
+  // ── Manage group ──────────────────────────────────────────────
+
+  Widget _buildManageGroup() {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(PMRadius.card),
+      child: Column(
+        children: [
+          PMRowTile(
+            icon:     Icons.inventory_2_outlined,
+            label:    'My Listings',
+            trailing: const PMCountBadge(count: 0),
+            isFirst:  true,
+            onTap:    () {},
+          ),
+          PMRowTile(
+            icon:  Icons.add_box_outlined,
+            label: 'Add New Product',
+            onTap: () {},
+          ),
+          PMRowTile(
+            icon:  Icons.work_outline,
+            label: 'My Jobs & Services',
+            onTap: () {},
+          ),
+          PMRowTile(
+            icon:  Icons.post_add_outlined,
+            label: 'Post a Job',
+            onTap: () {},
+          ),
+          PMRowTile(
+            icon:  Icons.miscellaneous_services_outlined,
+            label: 'Offer a Service',
+            onTap: () {},
+          ),
+          PMRowTile(
+            icon:   Icons.flash_on_outlined,
+            label:  'Flash Sales',
+            isLast: true,
+            onTap:  () {},
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ── Settings group ────────────────────────────────────────────
+
+  Widget _buildSettingsGroup() {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(PMRadius.card),
+      child: Column(
+        children: [
+          _StoreStatusTile(
+            isActive: _store.isActive,
+            storeId:  _store.id,
+            onChanged: (v) => setState(() => _store = _store.copyWith(isActive: v)),
+          ),
+          PMRowTile(
+            icon:  Icons.photo_camera_outlined,
+            label: 'Edit Banner & Logo',
+            onTap: _showEditBannerLogoSheet,
+          ),
+          PMRowTile(
+            icon:     Icons.category_outlined,
+            label:    'Store Category',
+            trailing: Text(_store.categoryName, style: PMTextStyles.caption),
+            onTap:    () {},
+          ),
+          PMRowTile(
+            icon:     Icons.location_on_outlined,
+            label:    'Store Location',
+            trailing: Text(_store.cityName, style: PMTextStyles.caption),
+            onTap:    () {},
+          ),
+          PMRowTile(
+            icon:     Icons.chat_outlined,
+            label:    'WhatsApp',
+            trailing: Text(
+              _store.whatsapp ?? 'Not set',
+              style: PMTextStyles.caption,
+            ),
+            isLast: true,
+            onTap:  () {},
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ── Store status toggle ───────────────────────────────────────
+//
+// Persists the toggle to Supabase immediately on change, and
+// reports the new value up via onChanged so the parent's local
+// _store stays in sync without a full reload.
+
+class _StoreStatusTile extends StatefulWidget {
+  final bool isActive;
+  final String storeId;
+  final ValueChanged<bool> onChanged;
+
+  const _StoreStatusTile({
+    required this.isActive,
+    required this.storeId,
+    required this.onChanged,
+  });
+
+  @override
+  State<_StoreStatusTile> createState() => _StoreStatusTileState();
+}
+
+class _StoreStatusTileState extends State<_StoreStatusTile> {
+  late bool _isActive;
+  bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _isActive = widget.isActive;
+  }
+
+  Future<void> _toggle(bool v) async {
+    setState(() { _isActive = v; _saving = true; });
+    try {
+      await StoreService.instance.updateStore(
+        storeId:  widget.storeId,
+        isActive: v,
+      );
+      widget.onChanged(v);
+    } catch (_) {
+      // Revert UI on failure so it doesn't lie about the saved state
+      if (mounted) setState(() => _isActive = !v);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      color: PMColors.cardLight,
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(
+                horizontal: PMSpacing.md, vertical: 14),
+            child: Row(
+              children: [
+                const Icon(Icons.storefront_outlined,
+                    size: 20, color: PMColors.textSecondary),
+                const SizedBox(width: 12),
+                const Expanded(
+                  child: Text('Store Status', style: PMTextStyles.bodyRegular),
+                ),
+                if (_saving)
+                  const SizedBox(
+                    width: 18, height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                else
+                  Switch.adaptive(
+                    value:       _isActive,
+                    activeColor: PMColors.orange,
+                    onChanged:   _toggle,
+                  ),
+              ],
+            ),
+          ),
+          const Padding(
+            padding: EdgeInsets.only(left: 48),
+            child:   Divider(height: 1, color: PMColors.divider),
+          ),
+        ],
+      ),
+    );
+  }
+}
