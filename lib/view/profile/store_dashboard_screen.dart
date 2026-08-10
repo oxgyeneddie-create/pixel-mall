@@ -3,9 +3,12 @@
 // Owner-only screen. Shown after store creation and when the
 // owner taps their store card on the Profile tab.
 //
-// This sprint: "Edit Banner & Logo" is now wired to a working
-// upload flow. All other action handlers (Add Product, Post Job,
-// etc.) remain stubs — wired in their respective sprints.
+// Products sprint: "Add New Product" and "My Listings" are now wired
+// to the real products flow (AddProductScreen / ProductListScreen),
+// and the Products stat card shows a live count instead of a
+// hardcoded 0. "Edit Banner & Logo" was already wired. All remaining
+// action handlers (Post Job, Offer a Service, Flash Sales, category/
+// location/WhatsApp edit) remain stubs — wired in their own sprints.
 //
 // Uses StoreModel fields from the confirmed schema:
 //   coverUrl, logoUrl, whatsapp, cityCode, cityName, storeNumber,
@@ -17,8 +20,11 @@ import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../models/store_model.dart';
 import '../../services/store_service.dart';
+import '../../services/product_service.dart';
 import '../../utils/pm_theme.dart';
 import '../../widgets/profile/pm_profile_widgets.dart';
+import 'add_product_screen.dart';
+import 'product_list_screen.dart';
 
 class StoreDashboardScreen extends StatefulWidget {
   final StoreModel store;
@@ -39,12 +45,54 @@ class _StoreDashboardScreenState extends State<StoreDashboardScreen> {
   bool _uploadingCover = false;
   bool _uploadingLogo  = false;
 
+  int _productCount = 0;
+  bool _loadingProductCount = true;
+
   final _picker = ImagePicker();
 
   @override
   void initState() {
     super.initState();
     _store = widget.store;
+    _loadProductCount();
+  }
+
+  Future<void> _loadProductCount() async {
+    try {
+      final count = await ProductService.instance.fetchProductCount(_store.id);
+      if (!mounted) return;
+      setState(() {
+        _productCount = count;
+        _loadingProductCount = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _loadingProductCount = false);
+    }
+  }
+
+  Future<void> _openAddProduct() async {
+    final result = await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => AddProductScreen(storeId: _store.id),
+      ),
+    );
+    // AddProductScreen pops with the created product on success, or
+    // null if the owner backed out — only refresh when something changed.
+    if (result != null) _loadProductCount();
+  }
+
+  Future<void> _openMyListings() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ProductListScreen(storeId: _store.id),
+      ),
+    );
+    // Refresh regardless of what's returned — deletes inside the
+    // listings screen should be reflected here too.
+    _loadProductCount();
   }
 
   // ── Image picking + upload ────────────────────────────────────
@@ -550,7 +598,7 @@ class _StoreDashboardScreenState extends State<StoreDashboardScreen> {
           child: _statCard(
             icon:  Icons.inventory_2_outlined,
             label: 'Products',
-            value: '0',
+            value: _loadingProductCount ? '—' : '$_productCount',
             sub:   'listed',
           ),
         ),
@@ -618,14 +666,14 @@ class _StoreDashboardScreenState extends State<StoreDashboardScreen> {
           PMRowTile(
             icon:     Icons.inventory_2_outlined,
             label:    'My Listings',
-            trailing: const PMCountBadge(count: 0),
+            trailing: PMCountBadge(count: _productCount),
             isFirst:  true,
-            onTap:    () {},
+            onTap:    _openMyListings,
           ),
           PMRowTile(
             icon:  Icons.add_box_outlined,
             label: 'Add New Product',
-            onTap: () {},
+            onTap: _openAddProduct,
           ),
           PMRowTile(
             icon:  Icons.work_outline,
