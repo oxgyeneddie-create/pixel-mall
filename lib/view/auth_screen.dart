@@ -26,6 +26,15 @@ class _AuthScreenState extends State<AuthScreen>
   bool _obscurePass    = true;
   String? _error;
 
+  // Tracks the email that just signed up and is awaiting confirmation,
+  // so a failed sign-in right after can be diagnosed correctly even if
+  // Supabase's raw error text doesn't literally say "not confirmed".
+  String? _justSignedUpEmail;
+
+  // Shows a "Resend verification email" link under the error banner
+  // when the current error is the confirm-your-email case.
+  bool _showResend = false;
+
   late AnimationController _fadeCtrl;
   late Animation<double>   _fadeAnim;
 
@@ -55,7 +64,7 @@ class _AuthScreenState extends State<AuthScreen>
   // GOOGLE SIGN-IN
   // ─────────────────────────────────────────────
   Future<void> _signInWithGoogle() async {
-    setState(() { _loading = true; _error = null; });
+    setState(() { _loading = true; _error = null; _showResend = false; });
     try {
       const webClientId =
           '868113620560-5h4r0uv3gu3b4vho46en1br27pua7s8h.apps.googleusercontent.com';
@@ -85,6 +94,11 @@ class _AuthScreenState extends State<AuthScreen>
 
       // Auth state stream in ProfileView rebuilds automatically — no navigation needed
     } on Exception catch (e) {
+      // Prints the REAL underlying error to the Debug Console. This is what
+      // to screenshot next time Google Sign-In fails — the on-screen message
+      // below is deliberately generic for the user, but this line tells us
+      // the actual cause (e.g. a PlatformException with a Google error code).
+      debugPrint('[AuthScreen] Google Sign-In error: $e');
       if (!mounted) return;
       setState(() {
         _error   = _friendlyError(e.toString());
@@ -105,19 +119,23 @@ class _AuthScreenState extends State<AuthScreen>
       return;
     }
 
-    setState(() { _loading = true; _error = null; });
+    setState(() { _loading = true; _error = null; _showResend = false; });
     try {
       await _supabase.auth.signInWithPassword(
         email:    email,
         password: password,
       );
+      // Successful sign-in — clear any pending "just signed up" tracking.
+      _justSignedUpEmail = null;
     } on AuthException catch (e) {
+      debugPrint('[AuthScreen] Sign-in AuthException: ${e.message}');
       if (!mounted) return;
       setState(() {
-        _error   = _friendlyError(e.message);
+        _error   = _friendlyError(e.message, contextEmail: email);
         _loading = false;
       });
     } catch (e) {
+      debugPrint('[AuthScreen] Sign-in error: $e');
       if (!mounted) return;
       setState(() {
         _error   = 'Something went wrong. Please try again.';
@@ -143,31 +161,77 @@ class _AuthScreenState extends State<AuthScreen>
       return;
     }
 
-    setState(() { _loading = true; _error = null; });
+    setState(() { _loading = true; _error = null; _showResend = false; });
     try {
       await _supabase.auth.signUp(
         email:    email,
         password: password,
         data:     {'display_name': name},
       );
-      // Show confirmation message — Supabase sends verification email
       if (!mounted) return;
+
+      // Remember this email so a sign-in attempt right after can be
+      // recognised as "probably still unconfirmed" even if Supabase's
+      // raw error text doesn't spell that out.
+      _justSignedUpEmail = email;
+
       setState(() {
-        _loading = false;
-        _error   = null;
+        _loading    = false;
+        _isSignIn   = true;   // drop straight into the Sign In form —
+        _error      = null;   // no need to make them tap "Sign Up" → "Sign In"
+        _showResend = false;  // and retype everything
+        // Email + password stay filled in on purpose: once they've
+        // confirmed, they can just tap "Sign In" again.
       });
       _showVerificationBanner();
     } on AuthException catch (e) {
+      debugPrint('[AuthScreen] Sign-up AuthException: ${e.message}');
       if (!mounted) return;
       setState(() {
         _error   = _friendlyError(e.message);
         _loading = false;
       });
     } catch (e) {
+      debugPrint('[AuthScreen] Sign-up error: $e');
       if (!mounted) return;
       setState(() {
         _error   = 'Something went wrong. Please try again.';
         _loading = false;
+      });
+    }
+  }
+
+  // ─────────────────────────────────────────────
+  // RESEND CONFIRMATION EMAIL
+  // ─────────────────────────────────────────────
+  Future<void> _resendConfirmation() async {
+    final email = _emailCtrl.text.trim();
+    if (email.isEmpty) return;
+
+    setState(() => _loading = true);
+    try {
+      await _supabase.auth.resend(type: OtpType.signup, email: email);
+      if (!mounted) return;
+      setState(() => _loading = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: PMColors.success,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          content: const Text(
+            'Verification email resent — check your inbox.',
+            style: TextStyle(color: Colors.white, fontWeight: FontWeight.w500),
+          ),
+        ),
+      );
+    } catch (e) {
+      debugPrint('[AuthScreen] Resend confirmation error: $e');
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _error   = 'Could not resend the email. Try again in a moment.';
       });
     }
   }
@@ -196,6 +260,7 @@ class _AuthScreenState extends State<AuthScreen>
     setState(() {
       _isSignIn = !_isSignIn;
       _error    = null;
+      _showResend = false;
       _nameCtrl.clear();
       _emailCtrl.clear();
       _passwordCtrl.clear();
@@ -203,15 +268,39 @@ class _AuthScreenState extends State<AuthScreen>
     _fadeCtrl.forward();
   }
 
-  String _friendlyError(String raw) {
+  /// Turns a raw Supabase/Google error into a message the user can act on.
+  ///
+  /// [contextEmail] is the email address involved in the attempt that just
+  /// failed. If it matches [_justSignedUpEmail], a generic "invalid
+  /// credentials" response is treated as "this account isn't confirmed
+  /// yet" — which is what Supabase's own error text doesn't always say
+  /// outright, but is by far the most common cause of "my exact password
+  /// says it's wrong right after I signed up".
+  String _friendlyError(String raw, {String? contextEmail}) {
     final r = raw.toLowerCase();
-    if (r.contains('invalid login') || r.contains('invalid credentials')) {
-      return 'Email or password is incorrect.';
+    final justSignedUp = contextEmail != null && contextEmail == _justSignedUpEmail;
+
+    final looksUnconfirmed = r.contains('email not confirmed') ||
+        r.contains('not confirmed') ||
+        r.contains('confirm your email');
+
+    final looksLikeBadCredentials =
+        r.contains('invalid login') || r.contains('invalid credentials');
+
+    if (looksUnconfirmed || (justSignedUp && looksLikeBadCredentials)) {
+      _showResend = true;
+      return 'Please confirm your email first — we sent a verification link '
+          'to ${contextEmail ?? "your email"}. Check your inbox (and spam '
+          'folder), then sign in again.';
     }
+
+    _showResend = false;
+
+    if (looksLikeBadCredentials) return 'Email or password is incorrect.';
     if (r.contains('email already')) return 'An account with this email already exists.';
     if (r.contains('weak password'))  return 'Password is too weak. Use at least 6 characters.';
     if (r.contains('network'))        return 'Network error. Check your connection.';
-    if (r.contains('cancelled'))      return null.toString();
+    if (r.contains('cancelled'))      return '';
     return 'Something went wrong. Please try again.';
   }
 
@@ -388,9 +477,23 @@ class _AuthScreenState extends State<AuthScreen>
           ],
 
           // ── Error
-          if (_error != null) ...[
+          if (_error != null && _error!.isNotEmpty) ...[
             const SizedBox(height: PMSpacing.sm),
             _ErrorBanner(message: _error!),
+            if (_showResend) ...[
+              const SizedBox(height: 6),
+              GestureDetector(
+                onTap: _loading ? null : _resendConfirmation,
+                child: const Text(
+                  'Resend verification email',
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: PMColors.orange,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
           ],
 
           const SizedBox(height: PMSpacing.md),
@@ -485,6 +588,7 @@ class _AuthScreenState extends State<AuthScreen>
         ),
       );
     } catch (e) {
+      debugPrint('[AuthScreen] Forgot-password error: $e');
       if (!mounted) return;
       setState(() {
         _error   = 'Could not send reset email. Check the address and try again.';

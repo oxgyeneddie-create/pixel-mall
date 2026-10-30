@@ -6,9 +6,10 @@
 // Products sprint: "Add New Product" and "My Listings" are now wired
 // to the real products flow (AddProductScreen / ProductListScreen),
 // and the Products stat card shows a live count instead of a
-// hardcoded 0. "Edit Banner & Logo" was already wired. All remaining
-// action handlers (Post Job, Offer a Service, Flash Sales, category/
-// location/WhatsApp edit) remain stubs — wired in their own sprints.
+// hardcoded 0. "Edit Banner & Logo" was already wired. "WhatsApp &
+// Social Links" opens StorePageSettingsScreen. All remaining action
+// handlers (Post Job, Offer a Service, Flash Sales, category/location
+// edit) remain stubs — wired in their own sprints.
 //
 // Uses StoreModel fields from the confirmed schema:
 //   coverUrl, logoUrl, whatsapp, cityCode, cityName, storeNumber,
@@ -25,6 +26,7 @@ import '../../utils/pm_theme.dart';
 import '../../widgets/profile/pm_profile_widgets.dart';
 import 'add_product_screen.dart';
 import 'product_list_screen.dart';
+import 'store_page_settings_screen.dart';
 
 class StoreDashboardScreen extends StatefulWidget {
   final StoreModel store;
@@ -36,10 +38,12 @@ class StoreDashboardScreen extends StatefulWidget {
 }
 
 class _StoreDashboardScreenState extends State<StoreDashboardScreen> {
-  // Pixel Mall design tokens used directly where PMColors may not have them
-  static const _green  = Color(0xFF34C759);
-  static const _orange = Color(0xFFFF6B00);
-  static const _error  = Color(0xFFFF3B30);
+  // PMColors.orange and PMColors.error are already used directly in
+  // product_list_screen.dart and add_product_screen.dart, so this file
+  // reuses them instead of keeping a second hardcoded copy that could
+  // drift. _green stays local — couldn't confirm PMColors exposes an
+  // equivalent success/green token without seeing pm_theme.dart.
+  static const _green = Color(0xFF34C759);
 
   late StoreModel _store;
   bool _uploadingCover = false;
@@ -65,7 +69,8 @@ class _StoreDashboardScreenState extends State<StoreDashboardScreen> {
         _productCount = count;
         _loadingProductCount = false;
       });
-    } catch (_) {
+    } catch (e) {
+      debugPrint('PRODUCT COUNT LOAD ERROR: $e');
       if (!mounted) return;
       setState(() => _loadingProductCount = false);
     }
@@ -93,6 +98,19 @@ class _StoreDashboardScreenState extends State<StoreDashboardScreen> {
     // Refresh regardless of what's returned — deletes inside the
     // listings screen should be reflected here too.
     _loadProductCount();
+  }
+
+  // WhatsApp on/off + social links shown on the public store page.
+  Future<void> _openPageSettings() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => StorePageSettingsScreen(
+          storeId:  _store.id,
+          whatsapp: _store.whatsapp,
+        ),
+      ),
+    );
   }
 
   // ── Image picking + upload ────────────────────────────────────
@@ -131,9 +149,14 @@ class _StoreDashboardScreenState extends State<StoreDashboardScreen> {
         StoreService.instance.deleteImage(
           bucket:    'store-covers',
           publicUrl: oldUrl,
-        );
+        ).catchError((e) {
+          // Old file just stays orphaned in storage — logged so it's
+          // visible if this starts failing consistently.
+          debugPrint('OLD COVER CLEANUP ERROR: $e');
+        });
       }
     } catch (e) {
+      debugPrint('COVER UPLOAD ERROR: $e');
       if (!mounted) return;
       setState(() => _uploadingCover = false);
       _snack('Could not update cover photo. Please try again.', isError: true);
@@ -174,9 +197,14 @@ class _StoreDashboardScreenState extends State<StoreDashboardScreen> {
         StoreService.instance.deleteImage(
           bucket:    'store-logos',
           publicUrl: oldUrl,
-        );
+        ).catchError((e) {
+          // Old file just stays orphaned in storage — logged so it's
+          // visible if this starts failing consistently.
+          debugPrint('OLD LOGO CLEANUP ERROR: $e');
+        });
       }
     } catch (e) {
+      debugPrint('LOGO UPLOAD ERROR: $e');
       if (!mounted) return;
       setState(() => _uploadingLogo = false);
       _snack('Could not update logo. Please try again.', isError: true);
@@ -188,7 +216,7 @@ class _StoreDashboardScreenState extends State<StoreDashboardScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content:         Text(msg, style: const TextStyle(color: Colors.white)),
-        backgroundColor: isError ? _error : _orange,
+        backgroundColor: isError ? PMColors.error : PMColors.orange,
         behavior:        SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         margin:          const EdgeInsets.all(16),
@@ -461,17 +489,19 @@ class _StoreDashboardScreenState extends State<StoreDashboardScreen> {
   }
 
   Widget _initialsAvatar() {
-    final words    = _store.name.trim().split(' ');
+    // Guard empty/whitespace-only segments — an empty store name (or
+    // double spaces) would otherwise crash on w[0] of an empty string.
+    final words = _store.name.trim().split(' ').where((w) => w.isNotEmpty);
     final initials = words.take(2).map((w) => w[0].toUpperCase()).join();
     return Container(
-      color: _orange.withOpacity(0.10),
+      color: PMColors.orange.withOpacity(0.10),
       child: Center(
         child: Text(
           initials.isEmpty ? '?' : initials,
           style: const TextStyle(
             fontSize:   24,
             fontWeight: FontWeight.w700,
-            color:      _orange,
+            color:      PMColors.orange,
           ),
         ),
       ),
@@ -613,7 +643,7 @@ class _StoreDashboardScreenState extends State<StoreDashboardScreen> {
             sub:       _store.reviewCount > 0
                 ? '${_store.rating.toStringAsFixed(1)} avg'
                 : 'none yet',
-            iconColor: _orange,
+            iconColor: PMColors.orange,
           ),
         ),
       ],
@@ -732,13 +762,13 @@ class _StoreDashboardScreenState extends State<StoreDashboardScreen> {
           ),
           PMRowTile(
             icon:     Icons.chat_outlined,
-            label:    'WhatsApp',
+            label:    'WhatsApp & Social Links',
             trailing: Text(
               _store.whatsapp ?? 'Not set',
               style: PMTextStyles.caption,
             ),
             isLast: true,
-            onTap:  () {},
+            onTap:  _openPageSettings,
           ),
         ],
       ),
@@ -785,9 +815,18 @@ class _StoreStatusTileState extends State<_StoreStatusTile> {
         isActive: v,
       );
       widget.onChanged(v);
-    } catch (_) {
-      // Revert UI on failure so it doesn't lie about the saved state
-      if (mounted) setState(() => _isActive = !v);
+    } catch (e) {
+      debugPrint('STORE STATUS TOGGLE ERROR: $e');
+      // Revert UI on failure so it doesn't lie about the saved state,
+      // and tell the owner why the switch snapped back.
+      if (mounted) {
+        setState(() => _isActive = !v);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Could not update store status. Try again.'),
+          ),
+        );
+      }
     } finally {
       if (mounted) setState(() => _saving = false);
     }

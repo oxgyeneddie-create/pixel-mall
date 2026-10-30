@@ -8,6 +8,7 @@ import 'dart:io';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/store_model.dart';
+import '../utils/mime_type_helper.dart';
 
 class StoreService {
   StoreService._();
@@ -255,7 +256,10 @@ class StoreService {
       await _db.storage.from(bucket).upload(
         path,
         file,
-        fileOptions: const FileOptions(upsert: true),
+        fileOptions: FileOptions(
+          upsert: true,
+          contentType: mimeTypeForPath(file.path),
+        ),
       );
       return _db.storage.from(bucket).getPublicUrl(path);
     } on StorageException catch (e) {

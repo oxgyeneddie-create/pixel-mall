@@ -42,6 +42,7 @@ class _ProductListScreenState extends State<ProductListScreen> {
         _loading = false;
       });
     } catch (e) {
+      debugPrint('PRODUCT LIST LOAD ERROR: $e');
       if (!mounted) return;
       setState(() {
         _error = 'Could not load products.';
@@ -85,7 +86,8 @@ class _ProductListScreenState extends State<ProductListScreen> {
         await ProductService.instance.deleteProduct(p.id);
         if (!mounted) return;
         setState(() => _products.removeWhere((x) => x.id == p.id));
-      } catch (_) {
+      } catch (e) {
+        debugPrint('PRODUCT DELETE ERROR: $e');
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Could not delete. Try again.')),
@@ -109,7 +111,24 @@ class _ProductListScreenState extends State<ProductListScreen> {
           ? const Center(
               child: CircularProgressIndicator(color: PMColors.orange))
           : _error != null
-              ? Center(child: Text(_error!, style: PMTextStyles.bodyRegular))
+              ? Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(_error!, style: PMTextStyles.bodyRegular),
+                      const SizedBox(height: PMSpacing.sm),
+                      TextButton(
+                        onPressed: _load,
+                        child: const Text(
+                          'Retry',
+                          style: TextStyle(
+                              color: PMColors.orange,
+                              fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                    ],
+                  ),
+                )
               : _products.isEmpty
                   ? Center(
                       child: Text(

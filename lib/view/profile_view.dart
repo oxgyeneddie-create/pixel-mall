@@ -9,6 +9,7 @@ import '../widgets/profile/pm_profile_widgets.dart';
 import '../widgets/profile/profile_identity_card.dart';
 import '../widgets/profile/my_store_card.dart';
 import '../widgets/profile/my_cv_card.dart';
+import '../widgets/profile/talent_profile_widgets.dart';
 import 'profile/my_applications_screen.dart';
 import 'profile/messages_screen.dart';
 import 'profile/store_dashboard_screen.dart';
@@ -17,6 +18,8 @@ import 'profile/cv_upload_screen.dart';
 import 'profile/wishlist_screen.dart';
 import 'profile/order_history_screen.dart';
 import 'profile/account_settings_screen.dart';
+import 'profile/career_screen.dart';
+import 'profile/service_manager_screen.dart';
 import 'auth_screen.dart';
 import 'profile/create_store_screen.dart';
 
@@ -57,15 +60,15 @@ class _ProfileViewState extends State<ProfileView> {
       final user = await _db.fetchCurrentUser();
       if (user == null) throw Exception('User not found');
 
-     StoreModel? store;
-print('LOOKING UP STORE FOR USER ID: ${user.id}');
-try {
-  store = await _db.fetchStoreByOwnerId(user.id);
-  print('STORE FOUND: ${store?.name ?? "null"}');
-} catch (e) {
-  print('STORE FETCH ERROR: $e');
-  store = null;
-}
+      StoreModel? store;
+      print('LOOKING UP STORE FOR USER ID: ${user.id}');
+      try {
+        store = await _db.fetchStoreByOwnerId(user.id);
+        print('STORE FOUND: ${store?.name ?? "null"}');
+      } catch (e) {
+        print('STORE FETCH ERROR: $e');
+        store = null;
+      }
 
       final unread = await _db.fetchUnreadMessageCount(user.id);
 
@@ -168,13 +171,32 @@ try {
                     ),
                   )
                 : OpenStoreCard(onTap: () {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => const CreateStoreScreen(),
-      ),
-    ).then((_) => _loadData());
-  }),
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const CreateStoreScreen(),
+                      ),
+                    ).then((_) => _loadData());
+                  }),
+          ),
+
+          // ── Talent: anyone can post, with or without a store
+          SliverToBoxAdapter(
+            child: TalentHubCard(
+              icon: Icons.work_outline,
+              title: 'Career',
+              caption: 'Post jobs and manage your listings',
+              onTap: () => _go(CareerScreen(userId: user.id)),
+            ),
+          ),
+
+          SliverToBoxAdapter(
+            child: TalentHubCard(
+              icon: Icons.handyman_outlined,
+              title: 'Service managers',
+              caption: 'Offer services and manage them',
+              onTap: () => _go(ServiceManagerScreen(userId: user.id)),
+            ),
           ),
 
           SliverToBoxAdapter(

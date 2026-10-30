@@ -30,6 +30,15 @@ class ProductService {
         .toList();
   }
 
+  Future<ProductModel> fetchProductById(String productId) async {
+    final row = await _client
+        .from('products')
+        .select()
+        .eq('id', productId)
+        .single();
+    return ProductModel.fromMap(row);
+  }
+
   /// Simple count via row length rather than a `.count()` call — keeps
   /// this working regardless of supabase_flutter version, and 15 free
   /// slots is not a scale where this matters.

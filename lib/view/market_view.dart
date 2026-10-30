@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -6,6 +7,9 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:geolocator/geolocator.dart';
 import '../core/theme/app_theme.dart';
 import '../services/location_service.dart';
+import '../utils/currency_format.dart';
+import '../widgets/market/market_cards.dart';
+import 'product_detail_screen.dart';
 import 'store_public_page.dart';
 
 // ─────────────────────────────────────────
@@ -63,13 +67,19 @@ final flashSalesProvider =
 
 final popularShopsProvider =
     FutureProvider<List<Map<String, dynamic>>>((ref) async {
-  final res = await supabase
-      .from('stores')
-      .select('id, name, store_slug, logo_url, cover_url, rating, review_count')
-      .eq('is_active', true)
-      .order('total_sales', ascending: false)
-      .limit(10);
-  return List<Map<String, dynamic>>.from(res);
+  try {
+    final res = await supabase
+        .from('stores')
+        .select(
+            'id, name, store_slug, logo_url, cover_url, rating, review_count')
+        .eq('is_active', true)
+        .order('total_sales', ascending: false)
+        .limit(10);
+    return List<Map<String, dynamic>>.from(res);
+  } catch (e, st) {
+    debugPrint('popularShopsProvider failed: $e\n$st');
+    rethrow;
+  }
 });
 
 final forYouProvider =
@@ -98,12 +108,17 @@ final nearMeEnabledProvider = StateProvider<bool>((ref) => true);
 final nearbyShopsProvider = FutureProvider.family<
     List<Map<String, dynamic>>, ({double lat, double lng})>(
   (ref, coords) async {
-    final res = await supabase.rpc('nearby_stores', params: {
-      'user_lat': coords.lat,
-      'user_lng': coords.lng,
-      'radius_km': 8,
-    });
-    return List<Map<String, dynamic>>.from(res as List);
+    try {
+      final res = await supabase.rpc('nearby_stores', params: {
+        'user_lat': coords.lat,
+        'user_lng': coords.lng,
+        'radius_km': 8,
+      });
+      return List<Map<String, dynamic>>.from(res as List);
+    } catch (e, st) {
+      debugPrint('nearby_stores RPC failed: $e\n$st');
+      rethrow;
+    }
   },
 );
 
@@ -199,22 +214,47 @@ class _MarketViewState extends ConsumerState<MarketView> {
     );
   }
 
-  // Product detail navigation — wired to a placeholder until
-  // the Products Sprint builds the real detail screen.
-  // Replace this body with the real Navigator.push call then.
   void _openProduct(String productId) {
-    // TODO: Products Sprint — replace with real product detail screen
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: const Text('Product detail coming soon'),
-        backgroundColor: PixelColors.orange,
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        margin: const EdgeInsets.all(16),
-        duration: const Duration(seconds: 2),
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ProductDetailScreen(productId: productId),
       ),
     );
   }
+
+  // ── Pull to refresh ───────────────────────────────────────────
+
+  /// Re-fetches every Market section. Runs only when the user pulls down,
+  /// so it costs one round of queries per gesture, nothing in the background.
+  Future<void> _refresh() async {
+    final position = ref.read(userPositionProvider)?.position;
+    final nearbyCoords = position == null
+        ? null
+        : (lat: position.latitude, lng: position.longitude);
+
+    ref.invalidate(productCategoriesProvider);
+    ref.invalidate(flashSalesProvider);
+    ref.invalidate(popularShopsProvider);
+    ref.invalidate(forYouProvider);
+    if (nearbyCoords != null) {
+      ref.invalidate(nearbyShopsProvider(nearbyCoords));
+    }
+
+    // Keep the spinner up until the fetches finish. Failures are already
+    // logged by the providers and shown by each section's own error state,
+    // so they must not escape the RefreshIndicator callback.
+    await Future.wait([
+      _settle(ref.read(productCategoriesProvider.future)),
+      _settle(ref.read(flashSalesProvider.future)),
+      _settle(ref.read(popularShopsProvider.future)),
+      _settle(ref.read(forYouProvider.future)),
+      if (nearbyCoords != null)
+        _settle(ref.read(nearbyShopsProvider(nearbyCoords).future)),
+    ]);
+  }
+
+  Future<void> _settle(Future<Object?> future) =>
+      future.then<void>((_) {}, onError: (_) {});
 
   // ─────────────────────────────────────────
   //  BUILD
@@ -236,26 +276,34 @@ class _MarketViewState extends ConsumerState<MarketView> {
       backgroundColor: isDark
           ? PixelColors.darkBackground
           : PixelColors.lightBackground,
-      body: CustomScrollView(
-        slivers: [
-          _buildAppBar(isDark),
-          _buildSearchBar(isDark),
-          _buildCategories(categoriesAsync, isDark),
-          _buildFlashSalesSection(flashAsync, isDark),
-          _buildSectionHeader(
-            hasLocation && nearMeEnabled ? 'Shops Near You' : 'Popular Shops',
-            isDark,
-            trailing: hasLocation
-                ? _buildNearMeToggle(nearMeEnabled, isDark)
-                : null,
-          ),
-          hasLocation && nearMeEnabled
-              ? _buildNearbyShops(userPosition!.position!, isDark)
-              : _buildPopularShops(shopsAsync, isDark),
-          _buildSectionHeader('For You', isDark),
-          _buildForYouGrid(forYouAsync, isDark),
-          const SliverPadding(padding: EdgeInsets.only(bottom: 100)),
-        ],
+      body: RefreshIndicator(
+        color: PixelColors.orange,
+        backgroundColor: isDark
+            ? PixelColors.darkSurface
+            : PixelColors.lightSurface,
+        onRefresh: _refresh,
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            _buildAppBar(isDark),
+            _buildSearchBar(isDark),
+            _buildCategories(categoriesAsync, isDark),
+            _buildFlashSalesSection(flashAsync, isDark),
+            _buildSectionHeader(
+              hasLocation && nearMeEnabled ? 'Shops Near You' : 'Popular Shops',
+              isDark,
+              trailing: hasLocation
+                  ? _buildNearMeToggle(nearMeEnabled, isDark)
+                  : null,
+            ),
+            hasLocation && nearMeEnabled
+                ? _buildNearbyShops(userPosition!.position!, isDark)
+                : _buildPopularShops(shopsAsync, isDark),
+            _buildSectionHeader('For You', isDark),
+            _buildForYouGrid(forYouAsync, isDark),
+            const SliverPadding(padding: EdgeInsets.only(bottom: 100)),
+          ],
+        ),
       ),
     );
   }
@@ -643,86 +691,62 @@ class _MarketViewState extends ConsumerState<MarketView> {
   }
 
   // ─────────────────────────────────────────
-  //  POPULAR SHOPS
+  //  SHOPS (popular + nearby share one row)
   // ─────────────────────────────────────────
+
+  // Card height plus the list's 4px vertical padding top and bottom.
+  static const double _shopRowHeight = StoreCard.height + 8;
 
   Widget _buildPopularShops(
     AsyncValue<List<Map<String, dynamic>>> async,
     bool isDark,
   ) {
-    return SliverToBoxAdapter(
-      child: async.when(
-        loading: () => const SizedBox(
-          height: 145,
-          child: Center(
-            child:
-                CircularProgressIndicator(color: PixelColors.orange),
-          ),
-        ),
-        error: (_, __) => const SizedBox.shrink(),
-        data: (shops) {
-          if (shops.isEmpty) {
-            return Padding(
-              padding: const EdgeInsets.symmetric(vertical: 16),
-              child: Center(
-                child: Text(
-                  'No shops yet',
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: isDark
-                        ? PixelColors.darkTextSecond
-                        : PixelColors.lightTextSecond,
-                  ),
-                ),
-              ),
-            );
-          }
-          return SizedBox(
-            height: 145,
-            child: ListView.builder(
-              scrollDirection: Axis.horizontal,
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 12),
-              itemCount: shops.length,
-              itemBuilder: (context, i) => _ShopCard(
-                shop: shops[i],
-                isDark: isDark,
-                onTap: () =>
-                    _openStore(shops[i]['id'] as String),
-              ),
-            ),
-          );
-        },
-      ),
+    return _buildShopRow(
+      async: async,
+      isDark: isDark,
+      emptyLabel: 'No shops yet',
+      onRetry: () => ref.invalidate(popularShopsProvider),
     );
   }
 
-  // ─────────────────────────────────────────
-  //  NEARBY SHOPS
-  // ─────────────────────────────────────────
-
   Widget _buildNearbyShops(Position position, bool isDark) {
-    final coords =
-        (lat: position.latitude, lng: position.longitude);
+    final coords = (lat: position.latitude, lng: position.longitude);
     final async = ref.watch(nearbyShopsProvider(coords));
 
+    return _buildShopRow(
+      async: async,
+      isDark: isDark,
+      emptyLabel: 'No shops nearby yet',
+      onRetry: () => ref.invalidate(nearbyShopsProvider(coords)),
+    );
+  }
+
+  Widget _buildShopRow({
+    required AsyncValue<List<Map<String, dynamic>>> async,
+    required bool isDark,
+    required String emptyLabel,
+    required VoidCallback onRetry,
+  }) {
     return SliverToBoxAdapter(
       child: async.when(
         loading: () => const SizedBox(
-          height: 145,
+          height: _shopRowHeight,
           child: Center(
-            child:
-                CircularProgressIndicator(color: PixelColors.orange),
+            child: CircularProgressIndicator(color: PixelColors.orange),
           ),
         ),
-        error: (_, __) => const SizedBox.shrink(),
+        error: (_, __) => _SectionError(
+          message: "Couldn't load shops",
+          isDark: isDark,
+          onRetry: onRetry,
+        ),
         data: (shops) {
           if (shops.isEmpty) {
             return Padding(
               padding: const EdgeInsets.symmetric(vertical: 16),
               child: Center(
                 child: Text(
-                  'No shops nearby yet',
+                  emptyLabel,
                   style: TextStyle(
                     fontSize: 13,
                     color: isDark
@@ -734,17 +758,16 @@ class _MarketViewState extends ConsumerState<MarketView> {
             );
           }
           return SizedBox(
-            height: 145,
+            height: _shopRowHeight,
             child: ListView.builder(
               scrollDirection: Axis.horizontal,
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 12),
+              padding: const EdgeInsets.symmetric(
+                  horizontal: 12, vertical: 4),
               itemCount: shops.length,
-              itemBuilder: (context, i) => _ShopCard(
+              itemBuilder: (context, i) => StoreCard(
                 shop: shops[i],
                 isDark: isDark,
-                onTap: () =>
-                    _openStore(shops[i]['id'] as String),
+                onTap: () => _openStore(shops[i]['id'] as String),
               ),
             ),
           );
@@ -807,7 +830,7 @@ class _MarketViewState extends ConsumerState<MarketView> {
           padding: const EdgeInsets.symmetric(horizontal: 12),
           sliver: SliverGrid(
             delegate: SliverChildBuilderDelegate(
-              (context, i) => _ProductCard(
+              (context, i) => ProductCard(
                 product: products[i],
                 isDark: isDark,
                 onTap: () =>
@@ -816,15 +839,61 @@ class _MarketViewState extends ConsumerState<MarketView> {
               childCount: products.length,
             ),
             gridDelegate:
-                const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
+                const SliverGridDelegateWithMaxCrossAxisExtent(
+              // Caps tile width so wide logical screens get more columns
+              // instead of oversized cards. 170 x 220 reference from the
+              // Size spec.
+              maxCrossAxisExtent: ProductCard.maxWidth,
               mainAxisSpacing: 8,
               crossAxisSpacing: 8,
-              childAspectRatio: 0.72,
+              childAspectRatio: ProductCard.aspectRatio,
             ),
           ),
         );
       },
+    );
+  }
+}
+
+// ─────────────────────────────────────────
+//  SECTION ERROR (message + retry)
+// ─────────────────────────────────────────
+
+class _SectionError extends StatelessWidget {
+  final String message;
+  final bool isDark;
+  final VoidCallback onRetry;
+
+  const _SectionError({
+    required this.message,
+    required this.isDark,
+    required this.onRetry,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 16),
+      child: Column(
+        children: [
+          Text(
+            message,
+            style: TextStyle(
+              fontSize: 13,
+              color: isDark
+                  ? PixelColors.darkTextSecond
+                  : PixelColors.lightTextSecond,
+            ),
+          ),
+          TextButton(
+            onPressed: onRetry,
+            style: TextButton.styleFrom(
+              foregroundColor: PixelColors.orange,
+            ),
+            child: const Text('Retry'),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -948,7 +1017,7 @@ class _FlashSaleCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'UGX ${salePrice.toStringAsFixed(0)}',
+                    formatUgx(salePrice),
                     style: const TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
@@ -957,7 +1026,7 @@ class _FlashSaleCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    'UGX ${origPrice.toStringAsFixed(0)}',
+                    formatUgx(origPrice),
                     style: TextStyle(
                       fontSize: 11,
                       color: isDark
@@ -965,317 +1034,6 @@ class _FlashSaleCard extends StatelessWidget {
                           : PixelColors.lightTextSecond,
                       decoration: TextDecoration.lineThrough,
                     ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-// ─────────────────────────────────────────
-//  SHOP CARD
-// ─────────────────────────────────────────
-
-class _ShopCard extends StatelessWidget {
-  final Map<String, dynamic> shop;
-  final bool isDark;
-  final VoidCallback? onTap;
-
-  const _ShopCard({
-    required this.shop,
-    required this.isDark,
-    this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final name        = shop['name'] as String? ?? '';
-    final logoUrl     = shop['logo_url'] as String?;
-    final coverUrl    = shop['cover_url'] as String?;
-    final rating      = (shop['rating'] as num?)?.toDouble() ?? 0.0;
-    final reviewCount = shop['review_count'] as int? ?? 0;
-
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        width: 130,
-        margin: const EdgeInsets.symmetric(horizontal: 4),
-        decoration: BoxDecoration(
-          color: isDark
-              ? PixelColors.darkSurface
-              : PixelColors.lightSurface,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: isDark
-                ? PixelColors.darkBorder
-                : PixelColors.lightBorder,
-            width: 1,
-          ),
-        ),
-        child: Column(
-          children: [
-            SizedBox(
-              height: 72,
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  ClipRRect(
-                    borderRadius: const BorderRadius.vertical(
-                        top: Radius.circular(12)),
-                    child: coverUrl != null
-                        ? CachedNetworkImage(
-                            imageUrl: coverUrl,
-                            height: 56,
-                            width: double.infinity,
-                            fit: BoxFit.cover,
-                            errorWidget: (_, __, ___) => Container(
-                              height: 56,
-                              color: isDark
-                                  ? PixelColors.darkBorder
-                                  : PixelColors.lightBorder,
-                            ),
-                          )
-                        : Container(
-                            height: 56,
-                            decoration: BoxDecoration(
-                              color: PixelColors.orange.withOpacity(0.15),
-                              borderRadius: const BorderRadius.vertical(
-                                  top: Radius.circular(12)),
-                            ),
-                          ),
-                  ),
-                  Positioned(
-                    bottom: 0,
-                    left: 0,
-                    right: 0,
-                    child: Center(
-                      child: Container(
-                        width: 36,
-                        height: 36,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: isDark
-                                ? PixelColors.darkSurface
-                                : PixelColors.lightSurface,
-                            width: 2,
-                          ),
-                        ),
-                        child: ClipOval(
-                          child: logoUrl != null
-                              ? CachedNetworkImage(
-                                  imageUrl: logoUrl,
-                                  fit: BoxFit.cover,
-                                  errorWidget: (_, __, ___) =>
-                                      _logoFallback(name),
-                                )
-                              : _logoFallback(name),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 6),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              child: Text(
-                name,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: isDark
-                      ? PixelColors.darkTextPrimary
-                      : PixelColors.lightTextPrimary,
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-              ),
-            ),
-            const SizedBox(height: 2),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(Icons.star,
-                    size: 11, color: PixelColors.orange),
-                const SizedBox(width: 3),
-                Text(
-                  reviewCount > 0
-                      ? '${rating.toStringAsFixed(1)} ($reviewCount)'
-                      : 'New',
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: isDark
-                        ? PixelColors.darkTextSecond
-                        : PixelColors.lightTextSecond,
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _logoFallback(String name) {
-    return Container(
-      color: PixelColors.orange,
-      child: Center(
-        child: Text(
-          name.isNotEmpty ? name[0].toUpperCase() : '?',
-          style: const TextStyle(
-            color: Colors.white,
-            fontWeight: FontWeight.w700,
-            fontSize: 14,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-// ─────────────────────────────────────────
-//  PRODUCT CARD
-// ─────────────────────────────────────────
-
-class _ProductCard extends StatelessWidget {
-  final Map<String, dynamic> product;
-  final bool isDark;
-  final VoidCallback? onTap;
-
-  const _ProductCard({
-    required this.product,
-    required this.isDark,
-    this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final title    = product['title'] as String? ?? '';
-    final price    = (product['price'] as num?)?.toDouble() ?? 0;
-    final images   = product['images'] as List<dynamic>? ?? [];
-    final imageUrl = images.isNotEmpty ? images.first as String : null;
-    final rating   = (product['rating'] as num?)?.toDouble() ?? 0.0;
-    final store    = product['store'] as Map<String, dynamic>?;
-    final storeName = store?['name'] as String? ?? '';
-
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        decoration: BoxDecoration(
-          color: isDark
-              ? PixelColors.darkSurface
-              : PixelColors.lightSurface,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: isDark
-                ? PixelColors.darkBorder
-                : PixelColors.lightBorder,
-            width: 1,
-          ),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            ClipRRect(
-              borderRadius:
-                  const BorderRadius.vertical(top: Radius.circular(12)),
-              child: imageUrl != null
-                  ? CachedNetworkImage(
-                      imageUrl: imageUrl,
-                      height: 140,
-                      width: double.infinity,
-                      fit: BoxFit.cover,
-                      placeholder: (_, __) => Container(
-                        height: 140,
-                        color: isDark
-                            ? PixelColors.darkBorder
-                            : PixelColors.lightBorder,
-                      ),
-                      errorWidget: (_, __, ___) => Container(
-                        height: 140,
-                        color: isDark
-                            ? PixelColors.darkBorder
-                            : PixelColors.lightBorder,
-                        child: const Icon(Icons.image_outlined,
-                            color: Colors.white54),
-                      ),
-                    )
-                  : Container(
-                      height: 140,
-                      color: isDark
-                          ? PixelColors.darkBorder
-                          : PixelColors.lightBorder,
-                      child: const Icon(Icons.image_outlined,
-                          color: Colors.white54),
-                    ),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w500,
-                      color: isDark
-                          ? PixelColors.darkTextPrimary
-                          : PixelColors.lightTextPrimary,
-                    ),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'UGX ${price.toStringAsFixed(0)}',
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      color: PixelColors.orange,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Row(
-                    children: [
-                      const Icon(Icons.star,
-                          size: 12, color: PixelColors.orange),
-                      const SizedBox(width: 3),
-                      Text(
-                        rating > 0
-                            ? rating.toStringAsFixed(1)
-                            : 'New',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w500,
-                          color: isDark
-                              ? PixelColors.darkTextSecond
-                              : PixelColors.lightTextSecond,
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          storeName,
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: isDark
-                                ? PixelColors.darkTextSecond
-                                : PixelColors.lightTextSecond,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ],
                   ),
                 ],
               ),

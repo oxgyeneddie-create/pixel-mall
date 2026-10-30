@@ -131,8 +131,11 @@ class _AddProductScreenState extends State<AddProductScreen> {
       if (!mounted) return;
       Navigator.pop(context, product);
     } catch (e) {
-      // ignore: avoid_print
-      print('PRODUCT SAVE ERROR: $e');
+      // debugPrint (not print) so this is a no-op in release builds by
+      // convention but still visible during development — bare print()
+      // doesn't get stripped either, but debugPrint is the standard
+      // Flutter idiom and handles long output without truncation.
+      debugPrint('PRODUCT SAVE ERROR: $e');
       if (!mounted) return;
       setState(() => _saving = false);
       ScaffoldMessenger.of(context).showSnackBar(
