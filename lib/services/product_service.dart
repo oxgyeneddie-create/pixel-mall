@@ -1,13 +1,19 @@
 // lib/services/product_service.dart
 //
-// Talks to the confirmed `products` table only. Ownership flows
-// through store_id -> stores.owner_id at the RLS layer — this
+// Talks to the confirmed `products` table, plus `flash_sales` for the
+// optional flash sale created from the Add Product screen. Ownership
+// flows through store_id -> stores.owner_id at the RLS layer — this
 // service never accepts or trusts a client-passed user id.
 //
-// Image uploads go to the `product-images` storage bucket. If that
-// bucket / its RLS policies haven't been created yet in Supabase,
-// uploadProductImage will throw — text-only products still save fine
-// since images upload happens before the insert, not as part of it.
+// products.condition / colors / specs come from sql/004_product_details.sql.
+//
+// Image uploads go to the `product-images` storage bucket.
+//
+// flash_sales columns (confirmed against the live schema): id, created_at,
+// store_id (NOT NULL), product_id (NOT NULL), discount_pct (NOT NULL),
+// sale_price (NOT NULL), starts_at (NOT NULL), ends_at (NOT NULL),
+// stock_limit, sold_count (default 0), is_active (default true).
+// RLS: "Store owners can manage flash sales" (ALL) + public SELECT.
 
 import 'dart:io';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -58,6 +64,9 @@ class ProductService {
     int stock = 0,
     List<String> images = const [],
     List<String> tags = const [],
+    String? condition,
+    List<String> colors = const [],
+    List<ProductSpec> specs = const [],
   }) async {
     final row = await _client
         .from('products')
@@ -74,10 +83,36 @@ class ProductService {
           'stock': stock,
           'images': images,
           'tags': tags,
+          'condition': condition,
+          'colors': colors,
+          'specs': specs.map((e) => e.toMap()).toList(),
         })
         .select()
         .single();
     return ProductModel.fromMap(row);
+  }
+
+  /// Creates an active flash sale for an existing product. Throws on
+  /// failure — the caller decides how to tell the seller, because the
+  /// product itself is already saved by the time this runs.
+  Future<void> createFlashSale({
+    required String storeId,
+    required String productId,
+    required int discountPct,
+    required double salePrice,
+    required DateTime endsAt,
+    int? stockLimit,
+  }) async {
+    await _client.from('flash_sales').insert({
+      'store_id': storeId,
+      'product_id': productId,
+      'discount_pct': discountPct,
+      'sale_price': salePrice,
+      'starts_at': DateTime.now().toUtc().toIso8601String(),
+      'ends_at': endsAt.toUtc().toIso8601String(),
+      'stock_limit': stockLimit,
+      'is_active': true,
+    });
   }
 
   Future<void> deleteProduct(String productId) async {

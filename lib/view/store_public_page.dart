@@ -39,6 +39,7 @@ import '../widgets/store/store_message_sheet.dart';
 import '../widgets/store/store_products_section.dart';
 import '../widgets/store/store_reviews_section.dart';
 import 'product_detail_screen.dart';
+     import '../widgets/store/store_hours_section.dart';
 
 // ─────────────────────────────────────────
 //  PROVIDERS
@@ -214,6 +215,9 @@ class _StoreBody extends ConsumerWidget {
                 showFollow: !isOwn,
               ),
             ),
+                 SliverToBoxAdapter(
+       child: StoreHoursSection(storeId: store.id, isDark: isDark),
+     ),
             SliverToBoxAdapter(
               child: StoreProductsSection(
                 storeId: store.id,
@@ -926,7 +930,9 @@ class _MessageBar extends StatelessWidget {
               child: ElevatedButton(
                 onPressed: () => showStoreMessageSheet(
                   context,
+                  storeId: store.id,
                   storeName: store.name,
+                  storeLogoUrl: store.logoUrl,
                   isDark: isDark,
                   whatsappNumber: whatsappNumber,
                 ),

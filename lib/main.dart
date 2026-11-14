@@ -86,19 +86,19 @@ class MainShell extends StatefulWidget {
 class _MainShellState extends State<MainShell> {
   int _currentIndex = 0;
 
-  final List<Widget> _screens = const [
-    MarketView(),
-    ShowroomView(),
-    TalentView(),
-    ProfileView(),
-  ];
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       body: IndexedStack(
         index: _currentIndex,
-        children: _screens,
+        children: [
+          const MarketView(),
+          // isActive lets the feed pause video and defer its first fetch
+          // until the tab is actually opened.
+          ShowroomView(isActive: _currentIndex == 1),
+          const TalentView(),
+          const ProfileView(),
+        ],
       ),
       bottomNavigationBar: _PMBottomNav(
         currentIndex: _currentIndex,

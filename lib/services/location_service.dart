@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:geolocator/geolocator.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -118,7 +119,8 @@ class LocationService {
         status: LocationStatus.timeout,
         message: 'Could not get a location fix in time.',
       );
-    } catch (e) {
+    } catch (e, st) {
+      debugPrint('getCurrentSnapshot failed: $e\n$st');
       return LocationResult(status: LocationStatus.error, message: e.toString());
     }
   }
@@ -133,11 +135,10 @@ class LocationService {
         'p_lat': lat,
         'p_lng': lng,
       });
-    } catch (_) {
-      // Deliberately swallowed: a failed location save must
-      // never interrupt the user's actual task (browsing,
-      // posting, etc). If this needs visibility later, log to
-      // PostHog here rather than surfacing to the UI.
+    } catch (e, st) {
+      // Logged but not surfaced: a failed location save must never
+      // interrupt the user's actual task (browsing, posting, etc).
+      debugPrint('save_user_location failed: $e\n$st');
     }
   }
 

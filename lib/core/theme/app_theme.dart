@@ -13,17 +13,23 @@ class PixelColors {
   PixelColors._();
 
   // ── Brand ──────────────────────────────
-  static const orange  = Color(0xFFFF6B00);
+  static const primary = Color(0xFF2563EB);
+
+  /// Legacy name from when the brand colour was orange. Same value as
+  /// [primary]; kept so existing screens recolour without edits. New code
+  /// should use [primary].
+  static const orange  = primary;
+
   static const success = Color(0xFF34C759);
   static const error   = Color(0xFFFF3B30);
 
   // ── Light mode ─────────────────────────
-  static const lightBackground  = Color(0xFFF2F2F7);
+  static const lightBackground  = Color(0xFFF3EEE3);
   static const lightSurface     = Color(0xFFFFFFFF);
-  static const lightBorder      = Color(0xFFE5E5EA);
+  static const lightBorder      = Color(0xFFE6DFD2);
   static const lightTextPrimary = Color(0xFF1A1A1A);
   static const lightTextSecond  = Color(0xFF6E6E73);
-  static const lightButton      = Color(0xFFFF6B00);
+  static const lightButton      = primary;
   static const lightButtonText  = Color(0xFFFFFFFF);
 
   // ── Dark mode ──────────────────────────
@@ -32,7 +38,7 @@ class PixelColors {
   static const darkBorder       = Color(0xFF2C2C2E);
   static const darkTextPrimary  = Color(0xFFFFFFFF);
   static const darkTextSecond   = Color(0xFF98989D);
-  static const darkButton       = Color(0xFFFF6B00);
+  static const darkButton       = primary;
   static const darkButtonText   = Color(0xFFFFFFFF);
 }
 
@@ -181,7 +187,7 @@ class PixelTheme {
         surface: PixelColors.lightSurface,
         onBackground: PixelColors.lightTextPrimary,
         onSurface: PixelColors.lightTextPrimary,
-        primary: PixelColors.orange,
+        primary: PixelColors.primary,
         onPrimary: PixelColors.lightButtonText,
         error: PixelColors.error,
       ),
@@ -206,7 +212,7 @@ class PixelTheme {
 
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: PixelColors.orange,
+          backgroundColor: PixelColors.primary,
           foregroundColor: PixelColors.lightButtonText,
           elevation: 0,
           shadowColor: Colors.transparent,
@@ -224,7 +230,7 @@ class PixelTheme {
 
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: PixelColors.orange,
+          foregroundColor: PixelColors.primary,
           textStyle: const TextStyle(
             fontSize: 15,
             fontWeight: FontWeight.w500,
@@ -256,7 +262,7 @@ class PixelTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: PixelColors.orange, width: 1.5),
+          borderSide: const BorderSide(color: PixelColors.primary, width: 1.5),
         ),
         hintStyle: const TextStyle(fontSize: 15, color: PixelColors.lightTextSecond),
       ),
@@ -269,7 +275,7 @@ class PixelTheme {
 
       bottomNavigationBarTheme: const BottomNavigationBarThemeData(
         backgroundColor: Colors.transparent,
-        selectedItemColor: PixelColors.orange,
+        selectedItemColor: PixelColors.primary,
         unselectedItemColor: PixelColors.lightTextSecond,
         elevation: 0,
         type: BottomNavigationBarType.fixed,
@@ -290,7 +296,7 @@ class PixelTheme {
         surface: PixelColors.darkSurface,
         onBackground: PixelColors.darkTextPrimary,
         onSurface: PixelColors.darkTextPrimary,
-        primary: PixelColors.orange,
+        primary: PixelColors.primary,
         onPrimary: PixelColors.darkButtonText,
         error: PixelColors.error,
       ),
@@ -315,7 +321,7 @@ class PixelTheme {
 
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: PixelColors.orange,
+          backgroundColor: PixelColors.primary,
           foregroundColor: PixelColors.darkButtonText,
           elevation: 0,
           shadowColor: Colors.transparent,
@@ -333,7 +339,7 @@ class PixelTheme {
 
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: PixelColors.orange,
+          foregroundColor: PixelColors.primary,
           textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
         ),
       ),
@@ -362,7 +368,7 @@ class PixelTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: PixelColors.orange, width: 1.5),
+          borderSide: const BorderSide(color: PixelColors.primary, width: 1.5),
         ),
         hintStyle: const TextStyle(fontSize: 15, color: PixelColors.darkTextSecond),
       ),
@@ -375,7 +381,7 @@ class PixelTheme {
 
       bottomNavigationBarTheme: const BottomNavigationBarThemeData(
         backgroundColor: Colors.transparent,
-        selectedItemColor: PixelColors.orange,
+        selectedItemColor: PixelColors.primary,
         unselectedItemColor: PixelColors.darkTextSecond,
         elevation: 0,
         type: BottomNavigationBarType.fixed,

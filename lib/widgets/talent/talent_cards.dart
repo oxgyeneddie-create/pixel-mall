@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../services/talent_service.dart';
+import 'talent_apply_button.dart';
 
 // ─────────────────────────────────────────
 //  PALETTE
@@ -117,21 +118,32 @@ class TalentCategoryVisuals {
 // ─────────────────────────────────────────
 
 class _CardShell extends StatelessWidget {
-  const _CardShell({required this.palette, required this.child});
+  const _CardShell({
+    required this.palette,
+    required this.child,
+    this.onTap,
+  });
 
   final TalentPalette palette;
   final Widget child;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: palette.surface,
+    return Material(
+      color: palette.surface,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: palette.border),
+        side: BorderSide(color: palette.border),
       ),
-      child: child,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: child,
+        ),
+      ),
     );
   }
 }
@@ -224,9 +236,18 @@ class _Footer extends StatelessWidget {
 // ─────────────────────────────────────────
 
 class TalentJobCard extends StatelessWidget {
-  const TalentJobCard({super.key, required this.job});
+  const TalentJobCard({
+    super.key,
+    required this.job,
+    this.onTap,
+    this.showApply = false,
+  });
 
   final Json job;
+  final VoidCallback? onTap;
+
+  /// Adds the Apply button under the footer.
+  final bool showApply;
 
   String get _salary {
     final min = job['budget_min'] as num?;
@@ -252,6 +273,7 @@ class TalentJobCard extends StatelessWidget {
 
     return _CardShell(
       palette: p,
+      onTap: onTap,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
@@ -311,6 +333,7 @@ class TalentJobCard extends StatelessWidget {
             location: location,
             posted: timeAgo(job['created_at']),
           ),
+          if (showApply) TalentApplyButton(job: job),
         ],
       ),
     );
@@ -322,9 +345,10 @@ class TalentJobCard extends StatelessWidget {
 // ─────────────────────────────────────────
 
 class TalentServiceCard extends StatelessWidget {
-  const TalentServiceCard({super.key, required this.service});
+  const TalentServiceCard({super.key, required this.service, this.onTap});
 
   final Json service;
+  final VoidCallback? onTap;
 
   String get _price {
     final price = service['price'];
@@ -354,6 +378,7 @@ class TalentServiceCard extends StatelessWidget {
 
     return _CardShell(
       palette: p,
+      onTap: onTap,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,

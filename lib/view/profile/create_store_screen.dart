@@ -8,7 +8,7 @@
 //   → StoreDashboardScreen (on success)
 //
 // Design rules (Pixel Mall locked system):
-//   Background: #F2F2F7  |  Cards: #FFFFFF
+//   Background: #F3EEE3 (oat)  |  Cards: #FFFFFF
 //   CTA: #FF6B00 (orange, pill shape)
 //   No gradients, no pink, no glow, no blobs
 
@@ -32,12 +32,12 @@ class CreateStoreScreen extends StatefulWidget {
 class _CreateStoreScreenState extends State<CreateStoreScreen> {
 
   // ── Pixel Mall design tokens ──────────────────────────────────
-  static const _bg       = Color(0xFFF2F2F7);
+  static const _bg       = Color(0xFFF3EEE3);
   static const _card     = Color(0xFFFFFFFF);
-  static const _orange   = Color(0xFFFF6B00);
+  static const _orange   = Color(0xFF2563EB);
   static const _textMain = Color(0xFF1C1C1E);
   static const _textSub  = Color(0xFF6C6C70);
-  static const _border   = Color(0xFFE5E5EA);
+  static const _border   = Color(0xFFE6DFD2);
   static const _error    = Color(0xFFFF3B30);
 
   // ── Form state ────────────────────────────────────────────────
@@ -505,7 +505,7 @@ class _CreateStoreScreenState extends State<CreateStoreScreen> {
                   child: _logoFile != null
                       ? Image.file(_logoFile!, fit: BoxFit.cover)
                       : Container(
-                          color: const Color(0xFFE5E5EA),
+                          color: const Color(0xFFE6DFD2),
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: const [

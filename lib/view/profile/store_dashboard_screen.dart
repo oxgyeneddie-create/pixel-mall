@@ -3,13 +3,16 @@
 // Owner-only screen. Shown after store creation and when the
 // owner taps their store card on the Profile tab.
 //
-// Products sprint: "Add New Product" and "My Listings" are now wired
-// to the real products flow (AddProductScreen / ProductListScreen),
-// and the Products stat card shows a live count instead of a
-// hardcoded 0. "Edit Banner & Logo" was already wired. "WhatsApp &
-// Social Links" opens StorePageSettingsScreen. All remaining action
-// handlers (Post Job, Offer a Service, Flash Sales, category/location
-// edit) remain stubs — wired in their own sprints.
+// "Store manager" is a horizontal row of cards: My Products, Add
+// Product, Look for Talents, and More (scrolls down to Store
+// Settings). Flash sales are created inside Add Product; services are
+// offered from the Profile tab's Service managers card, so neither has
+// a row here any more.
+//
+// Look for Talents opens PostJobScreen. That screen's RLS check is
+// poster_id = my_user_id() (users.id, not the auth id), so the id is
+// resolved through DatabaseService.fetchCurrentUser() at tap time
+// instead of assuming store.ownerId is the same value.
 //
 // Uses StoreModel fields from the confirmed schema:
 //   coverUrl, logoUrl, whatsapp, cityCode, cityName, storeNumber,
@@ -20,13 +23,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../models/store_model.dart';
+import '../../models/working_hours.dart';
+import '../../services/database_service.dart';
 import '../../services/store_service.dart';
 import '../../services/product_service.dart';
+import '../../services/working_hours_service.dart';
 import '../../utils/pm_theme.dart';
 import '../../widgets/profile/pm_profile_widgets.dart';
 import 'add_product_screen.dart';
+import 'post_job_screen.dart';
 import 'product_list_screen.dart';
 import 'store_page_settings_screen.dart';
+import 'working_hours_screen.dart';
 
 class StoreDashboardScreen extends StatefulWidget {
   final StoreModel store;
@@ -51,14 +59,54 @@ class _StoreDashboardScreenState extends State<StoreDashboardScreen> {
 
   int _productCount = 0;
   bool _loadingProductCount = true;
+  WorkingHours? _hours;
+  bool _hoursLoading = true;
 
   final _picker = ImagePicker();
+  final _scrollCtrl = ScrollController();
+  final _settingsKey = GlobalKey();
+
+  @override
+  void dispose() {
+    _scrollCtrl.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
     super.initState();
     _store = widget.store;
     _loadProductCount();
+    _loadHours();
+  }
+
+  Future<void> _loadHours() async {
+    try {
+      final hours = await WorkingHoursService.instance.fetch(_store.id);
+      if (!mounted) return;
+      setState(() {
+        _hours = hours;
+        _hoursLoading = false;
+      });
+    } catch (e) {
+      // The row just shows "Not set" — the screen itself still works.
+      debugPrint('DASHBOARD HOURS LOAD ERROR: $e');
+      if (!mounted) return;
+      setState(() => _hoursLoading = false);
+    }
+  }
+
+  Future<void> _openWorkingHours() async {
+    final saved = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => WorkingHoursScreen(storeId: _store.id),
+      ),
+    );
+    if (saved == true) {
+      _snack('Working hours saved.');
+      _loadHours();
+    }
   }
 
   Future<void> _loadProductCount() async {
@@ -98,6 +146,37 @@ class _StoreDashboardScreenState extends State<StoreDashboardScreen> {
     // Refresh regardless of what's returned — deletes inside the
     // listings screen should be reflected here too.
     _loadProductCount();
+  }
+
+  Future<void> _openLookForTalents() async {
+    try {
+      final user = await DatabaseService.instance.fetchCurrentUser();
+      if (!mounted) return;
+      if (user == null) {
+        _snack('Could not find your account. Please sign in again.',
+            isError: true);
+        return;
+      }
+      final posted = await Navigator.push<bool>(
+        context,
+        MaterialPageRoute(builder: (_) => PostJobScreen(userId: user.id)),
+      );
+      if (posted == true) _snack('Job posted.');
+    } catch (e) {
+      debugPrint('LOOK FOR TALENTS ERROR: $e');
+      _snack('Could not open the job form. Please try again.', isError: true);
+    }
+  }
+
+  void _scrollToSettings() {
+    final ctx = _settingsKey.currentContext;
+    if (ctx == null) return;
+    Scrollable.ensureVisible(
+      ctx,
+      duration: const Duration(milliseconds: 350),
+      curve: Curves.easeOutCubic,
+      alignment: 0.05,
+    );
   }
 
   // WhatsApp on/off + social links shown on the public store page.
@@ -284,6 +363,7 @@ class _StoreDashboardScreenState extends State<StoreDashboardScreen> {
       child: Scaffold(
         backgroundColor: PMColors.background,
         body: CustomScrollView(
+          controller: _scrollCtrl,
           slivers: [
             _buildHeader(context),
             SliverToBoxAdapter(
@@ -299,11 +379,14 @@ class _StoreDashboardScreenState extends State<StoreDashboardScreen> {
                     const SizedBox(height: PMSpacing.md),
                     _buildStatsRow(),
                     const SizedBox(height: PMSpacing.lg),
-                    const Text('Manage', style: PMTextStyles.sectionHeader),
+                    const Text('Store manager',
+                        style: PMTextStyles.sectionHeader),
                     const SizedBox(height: PMSpacing.sm),
-                    _buildManageGroup(),
+                    _buildManagerRow(),
                     const SizedBox(height: PMSpacing.lg),
-                    const Text('Store Settings', style: PMTextStyles.sectionHeader),
+                    Text('Store Settings',
+                        key: _settingsKey,
+                        style: PMTextStyles.sectionHeader),
                     const SizedBox(height: PMSpacing.sm),
                     _buildSettingsGroup(),
                     const SizedBox(height: PMSpacing.xl),
@@ -686,45 +769,42 @@ class _StoreDashboardScreenState extends State<StoreDashboardScreen> {
     );
   }
 
-  // ── Manage group ──────────────────────────────────────────────
+  // ── Store manager row ─────────────────────────────────────────
 
-  Widget _buildManageGroup() {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(PMRadius.card),
-      child: Column(
+  Widget _buildManagerRow() {
+    return SizedBox(
+      height: 118,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        clipBehavior: Clip.none,
         children: [
-          PMRowTile(
+          _ManagerCard(
             icon:     Icons.inventory_2_outlined,
-            label:    'My Listings',
-            trailing: PMCountBadge(count: _productCount),
-            isFirst:  true,
+            label:    'My Products',
+            sub:      _loadingProductCount ? '—' : '$_productCount listed',
             onTap:    _openMyListings,
           ),
-          PMRowTile(
+          const SizedBox(width: PMSpacing.sm),
+          _ManagerCard(
             icon:  Icons.add_box_outlined,
-            label: 'Add New Product',
+            label: 'Add Product',
+            sub:   'Photos, price, flash sale',
             onTap: _openAddProduct,
           ),
-          PMRowTile(
-            icon:  Icons.work_outline,
-            label: 'My Jobs & Services',
-            onTap: () {},
+          const SizedBox(width: PMSpacing.sm),
+          _ManagerCard(
+            icon:  Icons.person_search_outlined,
+            label: 'Look for Talents',
+            sub:   'Post a job',
+            onTap: _openLookForTalents,
           ),
-          PMRowTile(
-            icon:  Icons.post_add_outlined,
-            label: 'Post a Job',
-            onTap: () {},
-          ),
-          PMRowTile(
-            icon:  Icons.miscellaneous_services_outlined,
-            label: 'Offer a Service',
-            onTap: () {},
-          ),
-          PMRowTile(
-            icon:   Icons.flash_on_outlined,
-            label:  'Flash Sales',
-            isLast: true,
-            onTap:  () {},
+          const SizedBox(width: PMSpacing.sm),
+          _ManagerCard(
+            icon:  Icons.more_horiz,
+            label: 'More',
+            sub:   'Settings',
+            width: 92,
+            onTap: _scrollToSettings,
           ),
         ],
       ),
@@ -761,6 +841,17 @@ class _StoreDashboardScreenState extends State<StoreDashboardScreen> {
             onTap:    () {},
           ),
           PMRowTile(
+            icon:     Icons.schedule_outlined,
+            label:    'Working Hours',
+            trailing: Text(
+              _hoursLoading
+                  ? '—'
+                  : (_hours?.todayLabel(DateTime.now()) ?? 'Not set'),
+              style: PMTextStyles.caption,
+            ),
+            onTap:    _openWorkingHours,
+          ),
+          PMRowTile(
             icon:     Icons.chat_outlined,
             label:    'WhatsApp & Social Links',
             trailing: Text(
@@ -771,6 +862,79 @@ class _StoreDashboardScreenState extends State<StoreDashboardScreen> {
             onTap:  _openPageSettings,
           ),
         ],
+      ),
+    );
+  }
+}
+
+// ── Store manager card ────────────────────────────────────────
+
+class _ManagerCard extends StatelessWidget {
+  final IconData     icon;
+  final String       label;
+  final String       sub;
+  final double       width;
+  final VoidCallback onTap;
+
+  const _ManagerCard({
+    required this.icon,
+    required this.label,
+    required this.sub,
+    required this.onTap,
+    this.width = 132,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: PMColors.cardLight,
+        borderRadius: BorderRadius.circular(PMRadius.card),
+        boxShadow: PMShadows.card,
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(PMRadius.card),
+          child: Container(
+            width: width,
+            padding: const EdgeInsets.all(PMSpacing.md),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: PMColors.orangeLight,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(icon, size: 20, color: PMColors.orange),
+              ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: PMTextStyles.bodyMedium.copyWith(fontSize: 14),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    sub,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: PMTextStyles.caption,
+                  ),
+                ],
+              ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

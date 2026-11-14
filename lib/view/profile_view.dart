@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/user_model.dart';
 import '../models/store_model.dart';
@@ -22,6 +25,7 @@ import 'profile/career_screen.dart';
 import 'profile/service_manager_screen.dart';
 import 'auth_screen.dart';
 import 'profile/create_store_screen.dart';
+import 'store_public_page.dart';
 
 class ProfileView extends StatefulWidget {
   const ProfileView({super.key});
@@ -40,12 +44,59 @@ class _ProfileViewState extends State<ProfileView> {
 
   // ── Listen to auth state changes so the view rebuilds on login/logout
   late final Stream<AuthState> _authStream;
+  StreamSubscription<AuthState>? _authSub;
+
+  /// The auth uid whose profile is currently loaded (or loading). Lets us
+  /// tell "same account again" from "a different account signed in".
+  String? _loadedAuthId;
 
   @override
   void initState() {
     super.initState();
     _authStream = Supabase.instance.client.auth.onAuthStateChange;
+    _authSub = _authStream.listen(_onAuthChange);
     _loadData();
+  }
+
+  @override
+  void dispose() {
+    _authSub?.cancel();
+    super.dispose();
+  }
+
+  /// Keeps the profile in step with the session no matter HOW it changed:
+  /// the Log Out button, an expired session, or another account signing in.
+  /// Without this, a stale user from the previous session could stay on
+  /// screen and the new account's profile would never load.
+  void _onAuthChange(AuthState state) {
+    if (!mounted) return;
+
+    switch (state.event) {
+      case AuthChangeEvent.signedOut:
+        _loadedAuthId = null;
+        setState(() {
+          _user    = null;
+          _store   = null;
+          _loading = false;
+          _error   = null;
+        });
+        break;
+
+      case AuthChangeEvent.signedIn:
+        final id = state.session?.user.id;
+        if (id != null && id != _loadedAuthId) {
+          setState(() {
+            _user  = null;
+            _store = null;
+            _error = null;
+          });
+          _loadData();
+        }
+        break;
+
+      default:
+        break;
+    }
   }
 
   Future<void> _loadData() async {
@@ -55,18 +106,17 @@ class _ProfileViewState extends State<ProfileView> {
       return;
     }
 
-    setState(() { _loading = true; _error = null; });
+    _loadedAuthId = _db.currentAuthId;
+    if (mounted) setState(() { _loading = true; _error = null; });
     try {
       final user = await _db.fetchCurrentUser();
       if (user == null) throw Exception('User not found');
 
       StoreModel? store;
-      print('LOOKING UP STORE FOR USER ID: ${user.id}');
       try {
         store = await _db.fetchStoreByOwnerId(user.id);
-        print('STORE FOUND: ${store?.name ?? "null"}');
-      } catch (e) {
-        print('STORE FETCH ERROR: $e');
+      } catch (e, st) {
+        debugPrint('[ProfileView] store fetch failed: $e\n$st');
         store = null;
       }
 
@@ -78,7 +128,8 @@ class _ProfileViewState extends State<ProfileView> {
         _store   = store;
         _loading = false;
       });
-    } catch (e) {
+    } catch (e, st) {
+      debugPrint('[ProfileView] profile load failed: $e\n$st');
       if (!mounted) return;
       setState(() {
         _error   = 'Failed to load profile. Please try again.';
@@ -166,6 +217,7 @@ class _ProfileViewState extends State<ProfileView> {
             child: user.hasStore && _store != null
                 ? MyStoreCard(
                     store: _store!,
+                    onTap: () => _go(StorePublicPage(storeId: _store!.id)),
                     onDashboardTap: () => _go(
                       StoreDashboardScreen(store: _store!),
                     ),
@@ -404,17 +456,32 @@ class _ProfileViewState extends State<ProfileView> {
       ),
     );
 
-    if (confirm == true) {
+    if (confirm != true) return;
+
+    // Clear the cached Google account too. Otherwise the next Google
+    // sign-in can silently reuse it, or fail, instead of showing the
+    // account picker. A failure here must never block the real logout.
+    try {
+      await GoogleSignIn().signOut();
+    } catch (e, st) {
+      debugPrint('[ProfileView] Google sign-out failed: $e\n$st');
+    }
+
+    try {
       await Supabase.instance.client.auth.signOut();
-      // Auth stream fires → ProfileView rebuilds → shows AuthScreen automatically
-      if (mounted) {
-        setState(() {
-          _user    = null;
-          _store   = null;
-          _loading = false;
-          _error   = null;
-        });
-      }
+    } catch (e, st) {
+      debugPrint('[ProfileView] sign-out failed: $e\n$st');
+    }
+
+    // _onAuthChange clears the profile and the stream shows AuthScreen.
+    // This is a safety net in case the event is delayed.
+    if (mounted) {
+      setState(() {
+        _user    = null;
+        _store   = null;
+        _loading = false;
+        _error   = null;
+      });
     }
   }
 }

@@ -1,13 +1,27 @@
 // lib/models/product_model.dart
 //
-// Maps 1:1 to the confirmed `products` table (19 columns, verified
-// live via Supabase SQL editor — id, store_id, category_id, title,
+// Maps 1:1 to the `products` table (19 verified columns plus condition,
+// colors, specs from sql/004_product_details.sql — id, store_id, category_id, title,
 // description, price, compare_price, images, video_url, stock,
 // is_active, is_featured, view_count, order_count, rating,
-// review_count, tags, created_at, updated_at).
+// review_count, tags, created_at, updated_at, condition, colors, specs).
 //
 // No `currency` column exists — Pixel Mall is UGX-only, formatted
 // client-side. Do not add fields that aren't in the live schema.
+
+/// One row of the Specifications table, e.g. RAM → 16GB.
+class ProductSpec {
+  final String label;
+  final String value;
+  const ProductSpec({required this.label, required this.value});
+
+  factory ProductSpec.fromMap(Map<String, dynamic> m) => ProductSpec(
+        label: (m['label'] ?? '').toString(),
+        value: (m['value'] ?? '').toString(),
+      );
+
+  Map<String, dynamic> toMap() => {'label': label, 'value': value};
+}
 
 class ProductModel {
   final String id;
@@ -28,6 +42,9 @@ class ProductModel {
   final double rating;
   final int reviewCount;
   final List<String> tags;
+  final String? condition; // 'new' | 'used' | 'refurbished'
+  final List<String> colors;
+  final List<ProductSpec> specs;
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -49,6 +66,9 @@ class ProductModel {
     this.rating = 0,
     this.reviewCount = 0,
     this.tags = const [],
+    this.condition,
+    this.colors = const [],
+    this.specs = const [],
     required this.createdAt,
     required this.updatedAt,
   });
@@ -73,6 +93,9 @@ class ProductModel {
       rating: map['rating'] == null ? 0 : _toDouble(map['rating']),
       reviewCount: map['review_count'] as int? ?? 0,
       tags: _toStringList(map['tags']),
+      condition: map['condition'] as String?,
+      colors: _toStringList(map['colors']),
+      specs: _toSpecs(map['specs']),
       createdAt: DateTime.parse(map['created_at'] as String),
       updatedAt: DateTime.parse(map['updated_at'] as String),
     );
@@ -89,6 +112,15 @@ class ProductModel {
   static List<String> _toStringList(dynamic v) {
     if (v == null) return [];
     return List<String>.from(v as List);
+  }
+
+  static List<ProductSpec> _toSpecs(dynamic v) {
+    if (v is! List) return [];
+    return v
+        .whereType<Map>()
+        .map((m) => ProductSpec.fromMap(Map<String, dynamic>.from(m)))
+        .where((s) => s.label.isNotEmpty && s.value.isNotEmpty)
+        .toList();
   }
 
   ProductModel copyWith({
@@ -121,6 +153,9 @@ class ProductModel {
       rating: rating,
       reviewCount: reviewCount,
       tags: tags,
+      condition: condition,
+      colors: colors,
+      specs: specs,
       createdAt: createdAt,
       updatedAt: updatedAt,
     );
@@ -129,6 +164,18 @@ class ProductModel {
   // ── UI convenience getters ──────────────────────────────────
   bool get hasImages => images.isNotEmpty;
   String get primaryImage => hasImages ? images.first : '';
+
+  /// Photos 1–3 form the swipe gallery at the top of the product page;
+  /// photos 4+ show lower down the page (Amazon/Noon style).
+  static const int galleryCount = 3;
+  List<String> get galleryImages => images.take(galleryCount).toList();
+  List<String> get moreImages => images.skip(galleryCount).toList();
+  String? get conditionLabel => switch (condition) {
+        'new' => 'New',
+        'used' => 'Used',
+        'refurbished' => 'Refurbished',
+        _ => null,
+      };
   bool get inStock => (stock ?? 0) > 0;
   bool get hasDiscount => comparePrice != null && comparePrice! > price;
   int get discountPercent => hasDiscount

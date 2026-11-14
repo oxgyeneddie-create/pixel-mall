@@ -8,25 +8,38 @@
 //   - If WhatsApp is not available, the sheet is skipped and the in-app
 //     path runs directly.
 //
-// The in-app chat screen is not built yet, so that path currently shows a
-// "coming soon" message. Swap [_openInApp] for the real navigation when the
-// messaging sprint lands.
+// The in-app path finds or creates the conversation with the store owner
+// and opens the chat screen.
 
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../services/chat_service.dart';
+import '../../view/chat/chat_screen.dart';
 
 Future<void> showStoreMessageSheet(
   BuildContext context, {
+  required String storeId,
   required String storeName,
   required bool isDark,
+  String? storeLogoUrl,
   String? whatsappNumber,
 }) async {
+  // Captured before any await so they stay valid after the sheet closes.
   final messenger = ScaffoldMessenger.of(context);
+  final navigator = Navigator.of(context);
+
+  Future<void> openInApp() => _openInApp(
+        navigator,
+        messenger,
+        storeId: storeId,
+        storeName: storeName,
+        storeLogoUrl: storeLogoUrl,
+      );
 
   if (whatsappNumber == null) {
-    _openInApp(messenger);
+    await openInApp();
     return;
   }
 
@@ -43,7 +56,7 @@ Future<void> showStoreMessageSheet(
 
   switch (choice) {
     case _MessageChoice.inApp:
-      _openInApp(messenger);
+      await openInApp();
     case _MessageChoice.whatsapp:
       await _openWhatsApp(
         messenger,
@@ -55,10 +68,27 @@ Future<void> showStoreMessageSheet(
   }
 }
 
-void _openInApp(ScaffoldMessengerState messenger) {
-  messenger.showSnackBar(
-    const SnackBar(content: Text('In-app messaging is coming soon.')),
-  );
+Future<void> _openInApp(
+  NavigatorState navigator,
+  ScaffoldMessengerState messenger, {
+  required String storeId,
+  required String storeName,
+  String? storeLogoUrl,
+}) async {
+  try {
+    final conversationId = await ChatService.instance.startWithStore(storeId);
+    await navigator.push(
+      MaterialPageRoute<void>(
+        builder: (_) => ChatScreen(
+          conversationId: conversationId,
+          title: storeName,
+          avatarUrl: storeLogoUrl,
+        ),
+      ),
+    );
+  } on ChatException catch (e) {
+    messenger.showSnackBar(SnackBar(content: Text(e.message)));
+  }
 }
 
 Future<void> _openWhatsApp(

@@ -2,20 +2,27 @@
 //
 // Market tab card widgets: ProductCard and StoreCard.
 //
-// Sizing (from the "Size" spec):
-//   ProductCard  170 x 220 reference            -> aspectRatio 170/220
-//   StoreCard    160 x 200 (4:5), horizontal    -> fixed size
+// ProductCard is photo-led: the product photo fills the whole card with no
+// divider. The lower part of the photo turns into frosted glass (the photo
+// blurred and dimmed, faded in from the top) and the title, price and rating
+// sit on it in white. This is the same blur-fade treatment as the Profile
+// store card.
 //
-// ProductCard is not a fixed size. The grid caps each tile at maxWidth and
-// derives the height from aspectRatio, so the column count adapts to the
-// screen instead of the cards stretching: 2 columns on a ~360-410dp phone,
-// 3 on a ~550dp logical width (large Display size setting, small tablets).
-// A plain 2-column grid made cards ~260dp wide on that last case.
-// The image takes whatever height is left after the fixed text block, which
-// keeps it around 125-140px across those widths (spec range: 120-140px).
+// The frosted layer is a blurred copy of the same image, masked with an alpha
+// ramp. It does not use BackdropFilter, because a BackdropFilter inside a
+// ShaderMask does not reliably see the content behind it, and a blurred copy
+// is cheaper to composite on low-end phones. Both copies share one image
+// cache entry, so the photo is downloaded and decoded once.
 //
-// Both cards read raw Supabase Maps (join results / RPC rows), same as the
-// old private cards in market_view.dart.
+// Sizing:
+//   ProductCard (grid)  170 x 220 reference -> aspectRatio 170/220, width
+//                       capped by the grid's maxCrossAxisExtent.
+//   ProductCard (row)   fixed rowWidth, height derived from the same ratio.
+//   StoreCard           160 x 200 (4:5), horizontal rows.
+//
+// Both cards read raw Supabase maps (join results / RPC rows).
+
+import 'dart:ui' show ImageFilter;
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
@@ -63,12 +70,18 @@ class _CardImage extends StatelessWidget {
     required this.tone,
     required this.fallback,
     this.memCacheWidth = 400,
+    this.placeholderColor,
   });
 
   final String? url;
   final _Tone tone;
   final Widget fallback;
   final int memCacheWidth;
+
+  /// Shown while loading. Defaults to the theme border colour; the product
+  /// card passes a dark colour so white text stays readable before the photo
+  /// arrives.
+  final Color? placeholderColor;
 
   @override
   Widget build(BuildContext context) {
@@ -81,10 +94,89 @@ class _CardImage extends StatelessWidget {
       height: double.infinity,
       fit: BoxFit.cover,
       memCacheWidth: memCacheWidth,
-      placeholder: (_, __) => ColoredBox(color: tone.border),
+      placeholder: (_, __) => ColoredBox(color: placeholderColor ?? tone.border),
       errorWidget: (_, __, ___) => fallback,
     );
   }
+}
+
+// ─────────────────────────────────────────
+//  FROSTED FADE
+// ─────────────────────────────────────────
+
+/// Blurred, dimmed copy of the card photo that fades in from the top of the
+/// card. Place it directly above the sharp photo in a Stack, sized to the
+/// whole card (Positioned.fill).
+class _FrostedFade extends StatelessWidget {
+  const _FrostedFade({
+    required this.url,
+    required this.tone,
+    required this.fallback,
+  });
+
+  final String url;
+  final _Tone tone;
+  final Widget fallback;
+
+  /// Blur radius. The design system caps glass blur at 20.
+  static const double _sigma = 12;
+
+  /// Black dimming under the text. Product photos often have white
+  /// backgrounds, and white text needs this to stay readable. Raise it if
+  /// text still washes out on very bright photos.
+  static const double _tintOpacity = 0.40;
+
+  /// Fraction of card height where the frost starts and where it is fully
+  /// opaque. The text block is ~80px tall: 41% of a 194px row card, 36% of a
+  /// 220px grid card, so it begins below _fadeEnd (0.56) on both.
+  static const double _fadeStart = 0.28;
+  static const double _fadeEnd = 0.56;
+
+  @override
+  Widget build(BuildContext context) {
+    return RepaintBoundary(
+      child: ShaderMask(
+        blendMode: BlendMode.dstIn,
+        shaderCallback: (bounds) => const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Colors.transparent, Colors.black],
+          stops: [_fadeStart, _fadeEnd],
+        ).createShader(bounds),
+        child: ImageFiltered(
+          // Clamp stops the blur from pulling transparent pixels in at the
+          // card edges.
+          imageFilter: ImageFilter.blur(
+            sigmaX: _sigma,
+            sigmaY: _sigma,
+            tileMode: TileMode.clamp,
+          ),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              _CardImage(
+                url: url,
+                tone: tone,
+                fallback: fallback,
+                placeholderColor: _ProductCardColors.photoBase,
+              ),
+              ColoredBox(
+                color: Colors.black.withValues(alpha: _tintOpacity),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ProductCardColors {
+  _ProductCardColors._();
+
+  /// Backdrop behind the photo while loading, and when a product has no
+  /// photo. Dark in both themes because the text on top is always white.
+  static const photoBase = Color(0xFF2C2C2E);
 }
 
 // ─────────────────────────────────────────
@@ -106,8 +198,18 @@ class ProductCard extends StatelessWidget {
   /// Widest a product tile may get. Pass to the grid's maxCrossAxisExtent.
   static const double maxWidth = 190;
 
+  /// Card size inside a horizontal row (category rows on the Market tab).
+  static const double rowWidth = 150;
+  static const double rowHeight = rowWidth / aspectRatio;
+
+  static const double _radius = 12;
+
   // Two title lines at 12.5px * 1.25 line height, rounded up.
   static const double _titleHeight = 32;
+
+  static const List<Shadow> _textShadow = [
+    Shadow(color: Color(0x66000000), blurRadius: 4),
+  ];
 
   final Map<String, dynamic> product;
   final bool isDark;
@@ -125,10 +227,13 @@ class ProductCard extends StatelessWidget {
     final store = product['store'] as Map<String, dynamic>?;
     final storeName = store?['name'] as String? ?? '';
 
-    final imageFallback = ColoredBox(
-      color: tone.border,
-      child: Center(
-        child: Icon(Icons.image_outlined, color: tone.textSecondary),
+    final hasImage = imageUrl != null && imageUrl.isNotEmpty;
+
+    const imageFallback = ColoredBox(
+      color: _ProductCardColors.photoBase,
+      child: Align(
+        alignment: Alignment(0, -0.35),
+        child: Icon(Icons.image_outlined, color: Colors.white38, size: 28),
       ),
     );
 
@@ -136,82 +241,104 @@ class ProductCard extends StatelessWidget {
       onTap: onTap,
       child: _withClampedText(
         context,
-        Container(
-          clipBehavior: Clip.antiAlias,
-          decoration: _cardDecoration(tone),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+        ClipRRect(
+          borderRadius: BorderRadius.circular(_radius),
+          child: Stack(
+            fit: StackFit.expand,
             children: [
-              Expanded(
-                child: _CardImage(
-                  url: imageUrl,
-                  tone: tone,
-                  fallback: imageFallback,
-                ),
+              // 1. Sharp photo, edge to edge.
+              _CardImage(
+                url: imageUrl,
+                tone: tone,
+                fallback: imageFallback,
+                placeholderColor: _ProductCardColors.photoBase,
               ),
-              Padding(
-                padding: const EdgeInsets.all(8),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    SizedBox(
-                      height: _titleHeight,
-                      child: Text(
-                        title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 12.5,
-                          height: 1.25,
-                          fontWeight: FontWeight.w500,
-                          color: tone.textPrimary,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      formatUgx(price),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                        color: PixelColors.orange,
-                      ),
-                    ),
-                    const SizedBox(height: 3),
-                    Row(
-                      children: [
-                        const Icon(
-                          Icons.star,
-                          size: 12,
-                          color: PixelColors.orange,
-                        ),
-                        const SizedBox(width: 3),
-                        Text(
-                          rating > 0 ? rating.toStringAsFixed(1) : 'New',
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w500,
-                            color: tone.textSecondary,
+
+              // 2. Frosted copy of the photo, fading in towards the bottom.
+              //    Skipped when there is no photo: the fallback is already a
+              //    solid dark surface.
+              if (hasImage)
+                Positioned.fill(
+                  child: _FrostedFade(
+                    url: imageUrl,
+                    tone: tone,
+                    fallback: imageFallback,
+                  ),
+                ),
+
+              // 3. Text on the frosted area.
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SizedBox(
+                        height: _titleHeight,
+                        child: Text(
+                          title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            height: 1.25,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.white,
+                            shadows: _textShadow,
                           ),
                         ),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: Text(
-                            storeName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        formatUgx(price),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w800,
+                          color: Colors.white,
+                          shadows: _textShadow,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.star_rounded,
+                            size: 13,
+                            color: Colors.white,
+                          ),
+                          const SizedBox(width: 3),
+                          Text(
+                            rating > 0 ? rating.toStringAsFixed(1) : 'New',
+                            style: const TextStyle(
                               fontSize: 11,
-                              color: tone.textSecondary,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.white,
+                              shadows: _textShadow,
                             ),
                           ),
-                        ),
-                      ],
-                    ),
-                  ],
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              storeName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 11,
+                                color: Colors.white70,
+                                shadows: _textShadow,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ],
@@ -288,7 +415,7 @@ class StoreCard extends StatelessWidget {
                         url: coverUrl,
                         tone: tone,
                         fallback: ColoredBox(
-                          color: PixelColors.orange.withOpacity(0.15),
+                          color: PixelColors.primary.withValues(alpha: 0.15),
                         ),
                       ),
                     ),
@@ -331,7 +458,7 @@ class StoreCard extends StatelessWidget {
                         const Icon(
                           Icons.star,
                           size: 12,
-                          color: PixelColors.orange,
+                          color: PixelColors.primary,
                         ),
                         const SizedBox(width: 3),
                         Text(
@@ -380,7 +507,7 @@ class _StoreLogo extends StatelessWidget {
     final initial = name.isNotEmpty ? name[0].toUpperCase() : '?';
 
     final fallback = ColoredBox(
-      color: PixelColors.orange,
+      color: PixelColors.primary,
       child: Center(
         child: Text(
           initial,

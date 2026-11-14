@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/app_theme.dart';
 import '../../services/talent_service.dart';
 import '../../widgets/talent/talent_cards.dart';
+import 'talent_navigation.dart';
 
 // ─────────────────────────────────────────
 //  TALENT LIST SCREEN
@@ -139,8 +140,16 @@ class _TalentListScreenState extends ConsumerState<TalentListScreen> {
                     itemBuilder: (context, i) {
                       final item = items[i];
                       return item.isJob
-                          ? TalentJobCard(job: item.data)
-                          : TalentServiceCard(service: item.data);
+                          ? TalentJobCard(
+                              job: item.data,
+                              showApply: true,
+                              onTap: () => openJobDetail(context, item.data),
+                            )
+                          : TalentServiceCard(
+                              service: item.data,
+                              onTap: () =>
+                                  openServiceDetail(context, item.data),
+                            );
                     },
                   ),
                 );

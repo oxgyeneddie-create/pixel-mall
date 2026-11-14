@@ -30,6 +30,10 @@ const String _jobColumns = '''
   category:categories!category_id ( id, name )
 ''';
 
+/// Everything the job detail screen shows. The list queries leave out
+/// description and requirements to keep rows small.
+const String _jobDetailColumns = 'description, requirements, $_jobColumns';
+
 const String _serviceColumns = '''
   id, title, description, price, price_type, currency,
   location, is_remote, images, rating, review_count,
@@ -149,4 +153,19 @@ final talentFeedProvider = FutureProvider.autoDispose
   ]..sort((a, b) => b.createdAt.compareTo(a.createdAt));
 
   return items;
+});
+
+/// One job with its full text, for the detail screen.
+final jobDetailProvider =
+    FutureProvider.autoDispose.family<Json?, String>((ref, jobId) async {
+  try {
+    return await _db
+        .from('jobs')
+        .select(_jobDetailColumns)
+        .eq('id', jobId)
+        .maybeSingle();
+  } catch (e, st) {
+    debugPrint('talent_service: fetching job $jobId failed: $e\n$st');
+    rethrow;
+  }
 });

@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:geolocator/geolocator.dart';
 import '../core/theme/app_theme.dart';
 import '../services/location_service.dart';
 import '../utils/currency_format.dart';
@@ -39,30 +38,40 @@ const _categoryIcons = {
 
 final productCategoriesProvider =
     FutureProvider<List<Map<String, dynamic>>>((ref) async {
-  final res = await supabase
-      .from('categories')
-      .select('id, name, slug')
-      .eq('type', 'product')
-      .order('sort_order');
-  return List<Map<String, dynamic>>.from(res);
+  try {
+    final res = await supabase
+        .from('categories')
+        .select('id, name, slug')
+        .eq('type', 'product')
+        .order('sort_order');
+    return List<Map<String, dynamic>>.from(res);
+  } catch (e, st) {
+    debugPrint('productCategoriesProvider failed: $e\n$st');
+    rethrow;
+  }
 });
 
 final flashSalesProvider =
     FutureProvider<List<Map<String, dynamic>>>((ref) async {
-  final now = DateTime.now().toIso8601String();
-  final res = await supabase
-      .from('flash_sales')
-      .select('''
-        id, discount_pct, sale_price, ends_at, sold_count, stock_limit,
-        product:products!product_id (
-          id, title, images, price
-        )
-      ''')
-      .eq('is_active', true)
-      .gte('ends_at', now)
-      .order('ends_at')
-      .limit(10);
-  return List<Map<String, dynamic>>.from(res);
+  try {
+    final now = DateTime.now().toIso8601String();
+    final res = await supabase
+        .from('flash_sales')
+        .select('''
+          id, discount_pct, sale_price, ends_at, sold_count, stock_limit,
+          product:products!product_id (
+            id, title, images, price
+          )
+        ''')
+        .eq('is_active', true)
+        .gte('ends_at', now)
+        .order('ends_at')
+        .limit(10);
+    return List<Map<String, dynamic>>.from(res);
+  } catch (e, st) {
+    debugPrint('flashSalesProvider failed: $e\n$st');
+    rethrow;
+  }
 });
 
 final popularShopsProvider =
@@ -82,28 +91,41 @@ final popularShopsProvider =
   }
 });
 
-final forYouProvider =
-    FutureProvider<List<Map<String, dynamic>>>((ref) async {
-  final res = await supabase
-      .from('products')
-      .select('''
-        id, title, price, images, rating, review_count,
-        store:stores!store_id (
-          id, name
-        )
-      ''')
-      .eq('is_active', true)
-      .order('created_at', ascending: false)
-      .limit(20);
-  return List<Map<String, dynamic>>.from(res);
+/// Newest active products of one category, for that category's row.
+///
+/// A family instance is built the first time its row scrolls into view and
+/// then cached for the session, so a row costs one query, once. Pull to
+/// refresh invalidates the whole family.
+final categoryProductsProvider = FutureProvider.family<
+    List<Map<String, dynamic>>, String>((ref, categoryId) async {
+  try {
+    final res = await supabase
+        .from('products')
+        .select('''
+          id, title, price, images, rating, review_count,
+          store:stores!store_id (
+            id, name
+          )
+        ''')
+        .eq('is_active', true)
+        .eq('category_id', categoryId)
+        .order('created_at', ascending: false)
+        .limit(10);
+    return List<Map<String, dynamic>>.from(res);
+  } catch (e, st) {
+    debugPrint('categoryProductsProvider($categoryId) failed: $e\n$st');
+    rethrow;
+  }
 });
 
 // ─────────────────────────────────────────
 //  LOCATION PROVIDERS
 // ─────────────────────────────────────────
 
+/// Result of the one location request made when the Market tab opens.
+/// Stays unsuccessful if the user denied permission or GPS is off, in which
+/// case the "Shops Near You" row is simply not shown.
 final userPositionProvider = StateProvider<LocationResult?>((ref) => null);
-final nearMeEnabledProvider = StateProvider<bool>((ref) => true);
 
 final nearbyShopsProvider = FutureProvider.family<
     List<Map<String, dynamic>>, ({double lat, double lng})>(
@@ -166,11 +188,13 @@ class _MarketViewState extends ConsumerState<MarketView> {
         result.position!.longitude,
       );
     } else {
-      ref.read(nearMeEnabledProvider.notifier).state = false;
+      debugPrint(
+        'Location unavailable (${result.status.name}): ${result.message}',
+      );
     }
   }
 
-  // ── Flash sale timer ──────────────────────────────────────────
+  // ── Deals timer ───────────────────────────────────────────────
 
   void _startTimer(String endsAt) {
     if (_flashEndsAt == endsAt) return;
@@ -226,6 +250,10 @@ class _MarketViewState extends ConsumerState<MarketView> {
 
   /// Re-fetches every Market section. Runs only when the user pulls down,
   /// so it costs one round of queries per gesture, nothing in the background.
+  ///
+  /// Category rows are invalidated together and refetch themselves as they
+  /// rebuild, so the spinner only waits for the sections that are always on
+  /// screen.
   Future<void> _refresh() async {
     final position = ref.read(userPositionProvider)?.position;
     final nearbyCoords = position == null
@@ -235,7 +263,7 @@ class _MarketViewState extends ConsumerState<MarketView> {
     ref.invalidate(productCategoriesProvider);
     ref.invalidate(flashSalesProvider);
     ref.invalidate(popularShopsProvider);
-    ref.invalidate(forYouProvider);
+    ref.invalidate(categoryProductsProvider);
     if (nearbyCoords != null) {
       ref.invalidate(nearbyShopsProvider(nearbyCoords));
     }
@@ -247,7 +275,6 @@ class _MarketViewState extends ConsumerState<MarketView> {
       _settle(ref.read(productCategoriesProvider.future)),
       _settle(ref.read(flashSalesProvider.future)),
       _settle(ref.read(popularShopsProvider.future)),
-      _settle(ref.read(forYouProvider.future)),
       if (nearbyCoords != null)
         _settle(ref.read(nearbyShopsProvider(nearbyCoords).future)),
     ]);
@@ -266,18 +293,13 @@ class _MarketViewState extends ConsumerState<MarketView> {
     final categoriesAsync = ref.watch(productCategoriesProvider);
     final flashAsync      = ref.watch(flashSalesProvider);
     final shopsAsync      = ref.watch(popularShopsProvider);
-    final forYouAsync     = ref.watch(forYouProvider);
-
-    final userPosition  = ref.watch(userPositionProvider);
-    final nearMeEnabled = ref.watch(nearMeEnabledProvider);
-    final hasLocation   = userPosition?.isSuccess ?? false;
 
     return Scaffold(
       backgroundColor: isDark
           ? PixelColors.darkBackground
           : PixelColors.lightBackground,
       body: RefreshIndicator(
-        color: PixelColors.orange,
+        color: PixelColors.primary,
         backgroundColor: isDark
             ? PixelColors.darkSurface
             : PixelColors.lightSurface,
@@ -288,19 +310,11 @@ class _MarketViewState extends ConsumerState<MarketView> {
             _buildAppBar(isDark),
             _buildSearchBar(isDark),
             _buildCategories(categoriesAsync, isDark),
-            _buildFlashSalesSection(flashAsync, isDark),
-            _buildSectionHeader(
-              hasLocation && nearMeEnabled ? 'Shops Near You' : 'Popular Shops',
-              isDark,
-              trailing: hasLocation
-                  ? _buildNearMeToggle(nearMeEnabled, isDark)
-                  : null,
-            ),
-            hasLocation && nearMeEnabled
-                ? _buildNearbyShops(userPosition!.position!, isDark)
-                : _buildPopularShops(shopsAsync, isDark),
-            _buildSectionHeader('For You', isDark),
-            _buildForYouGrid(forYouAsync, isDark),
+            _buildDealsSection(flashAsync, isDark),
+            _buildNearbyShops(isDark),
+            _buildSectionHeader('Popular Shops', isDark),
+            _buildPopularShops(shopsAsync, isDark),
+            _buildCategoryRows(categoriesAsync, isDark),
             const SliverPadding(padding: EdgeInsets.only(bottom: 100)),
           ],
         ),
@@ -326,7 +340,7 @@ class _MarketViewState extends ConsumerState<MarketView> {
         style: TextStyle(
           fontSize: 22,
           fontWeight: FontWeight.w800,
-          color: PixelColors.orange,
+          color: PixelColors.primary,
           letterSpacing: -0.5,
         ),
       ),
@@ -414,7 +428,7 @@ class _MarketViewState extends ConsumerState<MarketView> {
   }
 
   // ─────────────────────────────────────────
-  //  CATEGORIES
+  //  CATEGORY CHIPS
   // ─────────────────────────────────────────
 
   Widget _buildCategories(
@@ -430,9 +444,10 @@ class _MarketViewState extends ConsumerState<MarketView> {
               width: 20,
               height: 20,
               child: CircularProgressIndicator(
-                  strokeWidth: 2, color: PixelColors.orange),
+                  strokeWidth: 2, color: PixelColors.primary),
             ),
           ),
+          // The rows section below shows the message and the Retry button.
           error: (_, __) => const SizedBox.shrink(),
           data: (categories) => ListView.builder(
             scrollDirection: Axis.horizontal,
@@ -453,14 +468,14 @@ class _MarketViewState extends ConsumerState<MarketView> {
                       horizontal: 14, vertical: 8),
                   decoration: BoxDecoration(
                     color: isActive
-                        ? PixelColors.orange
+                        ? PixelColors.primary
                         : (isDark
                             ? PixelColors.darkSurface
                             : PixelColors.lightSurface),
                     borderRadius: BorderRadius.circular(20),
                     border: Border.all(
                       color: isActive
-                          ? PixelColors.orange
+                          ? PixelColors.primary
                           : (isDark
                               ? PixelColors.darkBorder
                               : PixelColors.lightBorder),
@@ -509,98 +524,17 @@ class _MarketViewState extends ConsumerState<MarketView> {
   //  SECTION HEADER
   // ─────────────────────────────────────────
 
-  Widget _buildSectionHeader(
-    String title,
-    bool isDark, {
-    Widget? trailing,
-  }) {
+  Widget _buildSectionHeader(String title, bool isDark) {
     return SliverToBoxAdapter(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 20, 16, 10),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              title,
-              style: TextStyle(
-                fontSize: 17,
-                fontWeight: FontWeight.w700,
-                color: isDark
-                    ? PixelColors.darkTextPrimary
-                    : PixelColors.lightTextPrimary,
-                letterSpacing: -0.2,
-              ),
-            ),
-            if (trailing != null) trailing,
-          ],
-        ),
-      ),
+      child: _SectionHeader(title: title, isDark: isDark),
     );
   }
 
   // ─────────────────────────────────────────
-  //  NEAR ME TOGGLE
+  //  DEALS FOR YOU (flash sales)
   // ─────────────────────────────────────────
 
-  Widget _buildNearMeToggle(bool enabled, bool isDark) {
-    return GestureDetector(
-      onTap: () =>
-          ref.read(nearMeEnabledProvider.notifier).state = !enabled,
-      child: Container(
-        padding:
-            const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-        decoration: BoxDecoration(
-          color: enabled
-              ? PixelColors.orange
-              : (isDark
-                  ? PixelColors.darkSurface
-                  : PixelColors.lightSurface),
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: enabled
-                ? PixelColors.orange
-                : (isDark
-                    ? PixelColors.darkBorder
-                    : PixelColors.lightBorder),
-            width: 1,
-          ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.near_me,
-              size: 13,
-              color: enabled
-                  ? Colors.white
-                  : (isDark
-                      ? PixelColors.darkTextSecond
-                      : PixelColors.lightTextSecond),
-            ),
-            const SizedBox(width: 4),
-            Text(
-              'Near Me',
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: enabled
-                    ? Colors.white
-                    : (isDark
-                        ? PixelColors.darkTextSecond
-                        : PixelColors.lightTextSecond),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  // ─────────────────────────────────────────
-  //  FLASH SALES
-  // ─────────────────────────────────────────
-
-  Widget _buildFlashSalesSection(
+  Widget _buildDealsSection(
     AsyncValue<List<Map<String, dynamic>>> flashAsync,
     bool isDark,
   ) {
@@ -621,25 +555,10 @@ class _MarketViewState extends ConsumerState<MarketView> {
         return SliverMainAxisGroup(
           slivers: [
             SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 20, 16, 10),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      'Flash Sales 🔥',
-                      style: TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w700,
-                        color: isDark
-                            ? PixelColors.darkTextPrimary
-                            : PixelColors.lightTextPrimary,
-                        letterSpacing: -0.2,
-                      ),
-                    ),
-                    _buildTimer(isDark),
-                  ],
-                ),
+              child: _SectionHeader(
+                title: 'Deals for You',
+                isDark: isDark,
+                trailing: _buildTimer(),
               ),
             ),
             SliverToBoxAdapter(
@@ -670,12 +589,12 @@ class _MarketViewState extends ConsumerState<MarketView> {
     );
   }
 
-  Widget _buildTimer(bool isDark) {
+  Widget _buildTimer() {
     return Container(
       padding:
           const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: PixelColors.orange.withOpacity(0.12),
+        color: PixelColors.primary.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(8),
       ),
       child: Text(
@@ -683,7 +602,7 @@ class _MarketViewState extends ConsumerState<MarketView> {
         style: const TextStyle(
           fontSize: 13,
           fontWeight: FontWeight.w700,
-          color: PixelColors.orange,
+          color: PixelColors.primary,
           letterSpacing: 1,
         ),
       ),
@@ -691,54 +610,76 @@ class _MarketViewState extends ConsumerState<MarketView> {
   }
 
   // ─────────────────────────────────────────
-  //  SHOPS (popular + nearby share one row)
+  //  SHOPS NEAR YOU
   // ─────────────────────────────────────────
 
-  // Card height plus the list's 4px vertical padding top and bottom.
-  static const double _shopRowHeight = StoreCard.height + 8;
+  /// Loads on its own once the location fix arrives; there is no button.
+  /// The whole section stays out of the list while the position is unknown
+  /// (permission denied, GPS off), while loading, and when no store is in
+  /// range. Only a failed request is shown, with a Retry.
+  Widget _buildNearbyShops(bool isDark) {
+    final position = ref.watch(userPositionProvider)?.position;
+    if (position == null) {
+      return const SliverToBoxAdapter(child: SizedBox.shrink());
+    }
+
+    final coords = (lat: position.latitude, lng: position.longitude);
+    final async = ref.watch(nearbyShopsProvider(coords));
+
+    return async.when(
+      loading: () => const SliverToBoxAdapter(child: SizedBox.shrink()),
+      error: (_, __) => SliverMainAxisGroup(
+        slivers: [
+          _buildSectionHeader('Shops Near You', isDark),
+          SliverToBoxAdapter(
+            child: _SectionError(
+              message: "Couldn't load nearby shops",
+              isDark: isDark,
+              onRetry: () => ref.invalidate(nearbyShopsProvider(coords)),
+            ),
+          ),
+        ],
+      ),
+      data: (shops) {
+        if (shops.isEmpty) {
+          return const SliverToBoxAdapter(child: SizedBox.shrink());
+        }
+        return SliverMainAxisGroup(
+          slivers: [
+            _buildSectionHeader('Shops Near You', isDark),
+            SliverToBoxAdapter(
+              child: _ShopList(
+                shops: shops,
+                isDark: isDark,
+                onOpen: _openStore,
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  // ─────────────────────────────────────────
+  //  POPULAR SHOPS
+  // ─────────────────────────────────────────
 
   Widget _buildPopularShops(
     AsyncValue<List<Map<String, dynamic>>> async,
     bool isDark,
   ) {
-    return _buildShopRow(
-      async: async,
-      isDark: isDark,
-      emptyLabel: 'No shops yet',
-      onRetry: () => ref.invalidate(popularShopsProvider),
-    );
-  }
-
-  Widget _buildNearbyShops(Position position, bool isDark) {
-    final coords = (lat: position.latitude, lng: position.longitude);
-    final async = ref.watch(nearbyShopsProvider(coords));
-
-    return _buildShopRow(
-      async: async,
-      isDark: isDark,
-      emptyLabel: 'No shops nearby yet',
-      onRetry: () => ref.invalidate(nearbyShopsProvider(coords)),
-    );
-  }
-
-  Widget _buildShopRow({
-    required AsyncValue<List<Map<String, dynamic>>> async,
-    required bool isDark,
-    required String emptyLabel,
-    required VoidCallback onRetry,
-  }) {
     return SliverToBoxAdapter(
       child: async.when(
         loading: () => const SizedBox(
-          height: _shopRowHeight,
+          height: _ShopList.height,
           child: Center(
-            child: CircularProgressIndicator(color: PixelColors.orange),
+            child: CircularProgressIndicator(color: PixelColors.primary),
           ),
         ),
         error: (_, __) => _SectionError(
           message: "Couldn't load shops",
           isDark: isDark,
-          onRetry: onRetry,
+          onRetry: () => ref.invalidate(popularShopsProvider),
         ),
         data: (shops) {
           if (shops.isEmpty) {
@@ -746,7 +687,7 @@ class _MarketViewState extends ConsumerState<MarketView> {
               padding: const EdgeInsets.symmetric(vertical: 16),
               child: Center(
                 child: Text(
-                  emptyLabel,
+                  'No shops yet',
                   style: TextStyle(
                     fontSize: 13,
                     color: isDark
@@ -757,19 +698,10 @@ class _MarketViewState extends ConsumerState<MarketView> {
               ),
             );
           }
-          return SizedBox(
-            height: _shopRowHeight,
-            child: ListView.builder(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(
-                  horizontal: 12, vertical: 4),
-              itemCount: shops.length,
-              itemBuilder: (context, i) => StoreCard(
-                shop: shops[i],
-                isDark: isDark,
-                onTap: () => _openStore(shops[i]['id'] as String),
-              ),
-            ),
+          return _ShopList(
+            shops: shops,
+            isDark: isDark,
+            onOpen: _openStore,
           );
         },
       ),
@@ -777,78 +709,201 @@ class _MarketViewState extends ConsumerState<MarketView> {
   }
 
   // ─────────────────────────────────────────
-  //  FOR YOU GRID
+  //  CATEGORY ROWS
   // ─────────────────────────────────────────
 
-  Widget _buildForYouGrid(
+  /// One horizontal row of products per category. Rows build lazily as the
+  /// user scrolls, and a category with no products draws nothing.
+  Widget _buildCategoryRows(
     AsyncValue<List<Map<String, dynamic>>> async,
     bool isDark,
   ) {
     return async.when(
-      loading: () => const SliverToBoxAdapter(
-        child: Padding(
-          padding: EdgeInsets.all(32),
-          child: Center(
-            child:
-                CircularProgressIndicator(color: PixelColors.orange),
-          ),
+      loading: () => const SliverToBoxAdapter(child: SizedBox.shrink()),
+      error: (_, __) => SliverToBoxAdapter(
+        child: _SectionError(
+          message: "Couldn't load categories",
+          isDark: isDark,
+          onRetry: () => ref.invalidate(productCategoriesProvider),
         ),
       ),
-      error: (e, _) => SliverToBoxAdapter(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Center(
-            child: Text(
-              'Failed to load products\n$e',
-              style: const TextStyle(
-                  color: PixelColors.error, fontSize: 13),
-              textAlign: TextAlign.center,
+      data: (categories) => SliverList.builder(
+        itemCount: categories.length,
+        itemBuilder: (context, i) {
+          final category = categories[i];
+          return _CategoryProductsRow(
+            key: ValueKey(category['id']),
+            categoryId: category['id'] as String,
+            name: category['name'] as String,
+            isDark: isDark,
+            onOpenProduct: _openProduct,
+          );
+        },
+      ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────
+//  SECTION HEADER
+// ─────────────────────────────────────────
+
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader({
+    required this.title,
+    required this.isDark,
+    this.trailing,
+  });
+
+  final String title;
+  final bool isDark;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 20, 16, 10),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            title,
+            style: TextStyle(
+              fontSize: 17,
+              fontWeight: FontWeight.w700,
+              color: isDark
+                  ? PixelColors.darkTextPrimary
+                  : PixelColors.lightTextPrimary,
+              letterSpacing: -0.2,
             ),
           ),
+          if (trailing != null) trailing!,
+        ],
+      ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────
+//  SHOP ROW (Popular + Near You)
+// ─────────────────────────────────────────
+
+class _ShopList extends StatelessWidget {
+  const _ShopList({
+    required this.shops,
+    required this.isDark,
+    required this.onOpen,
+  });
+
+  final List<Map<String, dynamic>> shops;
+  final bool isDark;
+  final ValueChanged<String> onOpen;
+
+  /// Card height plus the list's 4px vertical padding top and bottom.
+  static const double height = StoreCard.height + 8;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: height,
+      child: ListView.builder(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+        itemCount: shops.length,
+        itemBuilder: (context, i) => StoreCard(
+          shop: shops[i],
+          isDark: isDark,
+          onTap: () => onOpen(shops[i]['id'] as String),
         ),
       ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────
+//  CATEGORY PRODUCTS ROW
+// ─────────────────────────────────────────
+
+class _CategoryProductsRow extends ConsumerWidget {
+  const _CategoryProductsRow({
+    super.key,
+    required this.categoryId,
+    required this.name,
+    required this.isDark,
+    required this.onOpenProduct,
+  });
+
+  final String categoryId;
+  final String name;
+  final bool isDark;
+  final ValueChanged<String> onOpenProduct;
+
+  // Card height plus the list's 4px vertical padding top and bottom.
+  static const double _rowHeight = ProductCard.rowHeight + 8;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final async = ref.watch(categoryProductsProvider(categoryId));
+
+    return async.when(
+      loading: () => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _SectionHeader(title: name, isDark: isDark),
+          const SizedBox(
+            height: _rowHeight,
+            child: Center(
+              child: SizedBox(
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: PixelColors.primary,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+      error: (_, __) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _SectionHeader(title: name, isDark: isDark),
+          _SectionError(
+            message: "Couldn't load $name",
+            isDark: isDark,
+            onRetry: () => ref.invalidate(categoryProductsProvider(categoryId)),
+          ),
+        ],
+      ),
       data: (products) {
-        if (products.isEmpty) {
-          return SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 32),
-              child: Center(
-                child: Text(
-                  'No products yet',
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: isDark
-                        ? PixelColors.darkTextSecond
-                        : PixelColors.lightTextSecond,
+        if (products.isEmpty) return const SizedBox.shrink();
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _SectionHeader(title: name, isDark: isDark),
+            SizedBox(
+              height: _rowHeight,
+              child: ListView.builder(
+                scrollDirection: Axis.horizontal,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                itemCount: products.length,
+                itemBuilder: (context, i) => Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: SizedBox(
+                    width: ProductCard.rowWidth,
+                    child: ProductCard(
+                      product: products[i],
+                      isDark: isDark,
+                      onTap: () => onOpenProduct(products[i]['id'] as String),
+                    ),
                   ),
                 ),
               ),
             ),
-          );
-        }
-        return SliverPadding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          sliver: SliverGrid(
-            delegate: SliverChildBuilderDelegate(
-              (context, i) => ProductCard(
-                product: products[i],
-                isDark: isDark,
-                onTap: () =>
-                    _openProduct(products[i]['id'] as String),
-              ),
-              childCount: products.length,
-            ),
-            gridDelegate:
-                const SliverGridDelegateWithMaxCrossAxisExtent(
-              // Caps tile width so wide logical screens get more columns
-              // instead of oversized cards. 170 x 220 reference from the
-              // Size spec.
-              maxCrossAxisExtent: ProductCard.maxWidth,
-              mainAxisSpacing: 8,
-              crossAxisSpacing: 8,
-              childAspectRatio: ProductCard.aspectRatio,
-            ),
-          ),
+          ],
         );
       },
     );
@@ -888,7 +943,7 @@ class _SectionError extends StatelessWidget {
           TextButton(
             onPressed: onRetry,
             style: TextButton.styleFrom(
-              foregroundColor: PixelColors.orange,
+              foregroundColor: PixelColors.primary,
             ),
             child: const Text('Retry'),
           ),
@@ -899,7 +954,7 @@ class _SectionError extends StatelessWidget {
 }
 
 // ─────────────────────────────────────────
-//  FLASH SALE CARD
+//  FLASH SALE CARD (shown under "Deals for You")
 // ─────────────────────────────────────────
 
 class _FlashSaleCard extends StatelessWidget {
@@ -1021,7 +1076,7 @@ class _FlashSaleCard extends StatelessWidget {
                     style: const TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
-                      color: PixelColors.orange,
+                      color: PixelColors.primary,
                     ),
                   ),
                   const SizedBox(height: 2),

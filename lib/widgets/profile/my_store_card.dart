@@ -1,15 +1,17 @@
 // lib/widgets/profile/my_store_card.dart
 //
-// Updated to match new StoreModel fields:
-//   store.coverUrl     (was store.bannerUrl)
-//   store.categoryName (was store.category)
-//   store.isActive     (was store.isOpen)
-//   store.totalSales   (unchanged)
-//   store.followerCount (new field)
-//   store.rating        (unchanged)
+// Profile store card.
+//   • The cover photo fills the whole card.
+//   • The lower part of the photo blurs and darkens (fade, no hard edge) so the
+//     name, stats and dashboard button stay readable on any photo.
+//   • The logo stays centred.
+//   • Tapping anywhere on the card (outside the dashboard button) calls
+//     [onTap], which the Profile screen uses to open the public store page.
 //
-// Layout unchanged — cover banner + overlapping logo DP +
-// store name + category + stats + dashboard button.
+// Store fields used: coverUrl, hasCover, logoUrl, name, categoryName,
+// cityName, isActive, totalSales, followerCount, formattedRevenue, rating.
+
+import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 import '../../models/store_model.dart';
@@ -19,170 +21,201 @@ import 'pm_profile_widgets.dart';
 class MyStoreCard extends StatelessWidget {
   final StoreModel store;
   final VoidCallback onDashboardTap;
+  final VoidCallback? onTap;
 
   const MyStoreCard({
     super.key,
     required this.store,
     required this.onDashboardTap,
+    this.onTap,
   });
+
+  // Space above the logo so the photo shows before the content begins.
+  static const double _photoLead = 88;
 
   @override
   Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(PMRadius.card);
+
     return Container(
       margin: const EdgeInsets.fromLTRB(
         PMSpacing.md, PMSpacing.md, PMSpacing.md, 0,
       ),
       decoration: BoxDecoration(
-        color:        PMColors.cardLight,
-        borderRadius: BorderRadius.circular(PMRadius.card),
-        boxShadow:    PMShadows.card,
+        borderRadius: radius,
+        boxShadow: PMShadows.card,
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-
-          // ── Cover banner + overlapping logo ─────────────────
-          Stack(
-            clipBehavior: Clip.none,
+      child: ClipRRect(
+        borderRadius: radius,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: Stack(
             children: [
+              // ── Photo, blurred copy and scrim (all fill the card)
+              Positioned.fill(child: _CoverBackdrop(store: store)),
 
-              // Cover banner
-              ClipRRect(
-                borderRadius: const BorderRadius.vertical(
-                  top: Radius.circular(PMRadius.card),
+              // ── Content (defines the card height)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  PMSpacing.md, _photoLead, PMSpacing.md, PMSpacing.md,
                 ),
-                child: store.hasCover
-                    ? Image.network(
-                        store.coverUrl!,
-                        height:           90,
-                        width:            double.infinity,
-                        fit:              BoxFit.cover,
-                        errorBuilder: (_, __, ___) =>
-                            _BannerPlaceholder(storeName: store.name),
-                      )
-                    : _BannerPlaceholder(storeName: store.name),
-              ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _StoreLogo(
+                      logoUrl: store.logoUrl,
+                      storeName: store.name,
+                    ),
+                    const SizedBox(height: 12),
 
-              // Logo — centered on the bottom border of the banner
-              Positioned(
-                bottom: -28,
-                left:   0,
-                right:  0,
-                child: Center(
-                  child: _StoreLogo(
-                    logoUrl:   store.logoUrl,
-                    storeName: store.name,
-                  ),
+                    // Name + open/closed badge
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Flexible(
+                          child: Text(
+                            store.name,
+                            style: PMTextStyles.headline2.copyWith(
+                              color: Colors.white,
+                            ),
+                            textAlign: TextAlign.center,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        _StatusBadge(isActive: store.isActive),
+                      ],
+                    ),
+
+                    const SizedBox(height: 4),
+
+                    Text(
+                      '${store.categoryName} · ${store.cityName}',
+                      style: PMTextStyles.caption.copyWith(
+                        color: Colors.white70,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+
+                    const SizedBox(height: 14),
+
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                      children: [
+                        _StoreStat(
+                          value: '${store.totalSales}',
+                          label: 'Sales',
+                        ),
+                        _StoreStat(
+                          value: '${store.followerCount}',
+                          label: 'Followers',
+                        ),
+                        _StoreStat(
+                          value: store.formattedRevenue,
+                          label: 'Revenue',
+                        ),
+                        _StoreStat(
+                          value: store.rating > 0
+                              ? store.rating.toStringAsFixed(1)
+                              : '—',
+                          label: 'Rating',
+                          isRating: store.rating > 0,
+                        ),
+                      ],
+                    ),
+
+                    const SizedBox(height: 16),
+
+                    PMOrangeButton(
+                      label: 'View Dashboard',
+                      width: double.infinity,
+                      onTap: onDashboardTap,
+                    ),
+                  ],
                 ),
               ),
             ],
           ),
-
-          // Space for the overlapping logo
-          const SizedBox(height: 36),
-
-          // ── Store info ───────────────────────────────────────
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              PMSpacing.md, 0, PMSpacing.md, PMSpacing.md,
-            ),
-            child: Column(
-              children: [
-
-                // Store name + open/closed badge
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Flexible(
-                      child: Text(
-                        store.name,
-                        style:     PMTextStyles.headline2,
-                        textAlign: TextAlign.center,
-                        overflow:  TextOverflow.ellipsis,
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 7, vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: store.isActive
-                            ? PMColors.success.withOpacity(0.12)
-                            : PMColors.error.withOpacity(0.12),
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Text(
-                        store.isActive ? 'Open' : 'Closed',
-                        style: TextStyle(
-                          fontSize:   11,
-                          fontWeight: FontWeight.w600,
-                          color: store.isActive
-                              ? PMColors.success
-                              : PMColors.error,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-
-                const SizedBox(height: 4),
-
-                // Category + city
-                Text(
-                  '${store.categoryName} · ${store.cityName}',
-                  style:     PMTextStyles.caption,
-                  textAlign: TextAlign.center,
-                ),
-
-                const SizedBox(height: 12),
-
-                // Quick stats row
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  children: [
-                    _StoreStat(
-                      value: '${store.totalSales}',
-                      label: 'Sales',
-                    ),
-                    _StoreStat(
-                      value: '${store.followerCount}',
-                      label: 'Followers',
-                    ),
-                    _StoreStat(
-                      value: store.formattedRevenue,
-                      label: 'Revenue',
-                    ),
-                    _StoreStat(
-                      value:    store.rating > 0
-                          ? store.rating.toStringAsFixed(1)
-                          : '—',
-                      label:    'Rating',
-                      isRating: store.rating > 0,
-                    ),
-                  ],
-                ),
-
-                const SizedBox(height: 14),
-
-                // Dashboard button
-                PMOrangeButton(
-                  label: 'View Dashboard',
-                  width: double.infinity,
-                  onTap: onDashboardTap,
-                ),
-              ],
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
 }
 
 // ─────────────────────────────────────────────
-// Open a Store CTA — shown when user has no store
-// No changes needed here.
+// Cover backdrop: sharp photo → blurred copy faded in from the middle
+// down → dark scrim for text contrast.
+//
+// The blurred copy is a second render of the same image, masked with a
+// gradient. (A BackdropFilter inside a ShaderMask would sample an empty
+// layer and show no blur, so it is not used here.) Flutter's image cache
+// serves both from one download.
+// ─────────────────────────────────────────────
+class _CoverBackdrop extends StatelessWidget {
+  final StoreModel store;
+  const _CoverBackdrop({required this.store});
+
+  @override
+  Widget build(BuildContext context) {
+    if (!store.hasCover) {
+      return const DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0xFF3A3A3C), Color(0xFF1C1C1E)],
+          ),
+        ),
+      );
+    }
+
+    Widget photo() => Image.network(
+          store.coverUrl!,
+          fit: BoxFit.cover,
+          errorBuilder: (_, __, ___) =>
+              const ColoredBox(color: Color(0xFF1C1C1E)),
+        );
+
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        const ColoredBox(color: Color(0xFF1C1C1E)),
+        photo(),
+
+        // Blur that fades in from transparent (top) to full (bottom).
+        ShaderMask(
+          blendMode: BlendMode.dstIn,
+          shaderCallback: (bounds) => const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Colors.transparent, Colors.black],
+            stops: [0.25, 0.7],
+          ).createShader(bounds),
+          child: ImageFiltered(
+            imageFilter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+            child: photo(),
+          ),
+        ),
+
+        // Scrim so white text reads on bright photos.
+        const DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Color(0x00000000), Color(0x99000000)],
+              stops: [0.3, 1.0],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+// ─────────────────────────────────────────────
+// Open a Store CTA — shown when user has no store (unchanged)
 // ─────────────────────────────────────────────
 
 class OpenStoreCard extends StatelessWidget {
@@ -253,25 +286,25 @@ class OpenStoreCard extends StatelessWidget {
 // Internal widgets
 // ─────────────────────────────────────────────
 
-class _BannerPlaceholder extends StatelessWidget {
-  final String storeName;
-  const _BannerPlaceholder({required this.storeName});
+class _StatusBadge extends StatelessWidget {
+  final bool isActive;
+  const _StatusBadge({required this.isActive});
 
   @override
   Widget build(BuildContext context) {
+    final color = isActive ? PMColors.success : PMColors.error;
     return Container(
-      height: 90,
-      width:  double.infinity,
-      color:  const Color(0xFF1C1C1E),
-      child: Center(
-        child: Text(
-          storeName,
-          style: const TextStyle(
-            color:       Colors.white38,
-            fontSize:    13,
-            fontWeight:  FontWeight.w600,
-            letterSpacing: 1,
-          ),
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+      decoration: BoxDecoration(
+        color: Colors.white.withOpacity(0.9),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Text(
+        isActive ? 'Open' : 'Closed',
+        style: TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w600,
+          color: color,
         ),
       ),
     );
@@ -285,7 +318,7 @@ class _StoreLogo extends StatelessWidget {
 
   String get _initials {
     final words = storeName.trim().split(' ');
-    if (words.length >= 2) {
+    if (words.length >= 2 && words[0].isNotEmpty && words[1].isNotEmpty) {
       return '${words[0][0]}${words[1][0]}'.toUpperCase();
     }
     return storeName.isNotEmpty ? storeName[0].toUpperCase() : '?';
@@ -293,33 +326,34 @@ class _StoreLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final hasLogo = logoUrl != null && logoUrl!.isNotEmpty;
     return Container(
-      width:  56,
-      height: 56,
+      width:  64,
+      height: 64,
       decoration: BoxDecoration(
         shape:     BoxShape.circle,
         color:     PMColors.cardLight,
         boxShadow: PMShadows.avatar,
-        border:    Border.all(color: PMColors.cardLight, width: 3),
-        image: logoUrl != null
+        border:    Border.all(color: Colors.white, width: 3),
+        image: hasLogo
             ? DecorationImage(
                 image: NetworkImage(logoUrl!),
                 fit:   BoxFit.cover,
               )
             : null,
       ),
-      child: logoUrl == null
-          ? Center(
+      child: hasLogo
+          ? null
+          : Center(
               child: Text(
                 _initials,
                 style: const TextStyle(
-                  fontSize:   16,
+                  fontSize:   18,
                   fontWeight: FontWeight.w700,
                   color:      PMColors.orange,
                 ),
               ),
-            )
-          : null,
+            ),
     );
   }
 }
@@ -340,6 +374,7 @@ class _StoreStat extends StatelessWidget {
     return Column(
       children: [
         Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
             if (isRating) ...[
               const Icon(Icons.star_rounded,
@@ -351,13 +386,16 @@ class _StoreStat extends StatelessWidget {
               style: const TextStyle(
                 fontSize:   14,
                 fontWeight: FontWeight.w700,
-                color:      PMColors.textPrimary,
+                color:      Colors.white,
               ),
             ),
           ],
         ),
         const SizedBox(height: 2),
-        Text(label, style: PMTextStyles.statLabel),
+        Text(
+          label,
+          style: PMTextStyles.statLabel.copyWith(color: Colors.white70),
+        ),
       ],
     );
   }

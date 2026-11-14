@@ -4,13 +4,19 @@ class PMColors {
   PMColors._();
 
   // Core
-  static const Color background   = Color(0xFFF2F2F7);
+  static const Color background   = Color(0xFFF3EEE3);
   static const Color cardLight    = Color(0xFFFFFFFF);
   static const Color cardDark     = Color(0xFF1C1C1E);
 
   // Brand
-  static const Color orange       = Color(0xFFFF6B00);
-  static const Color orangeLight  = Color(0xFFFFF0E6);
+  static const Color primary      = Color(0xFF2563EB);
+  static const Color primaryLight = Color(0xFFE8F0FE);
+
+  /// Legacy names from when the brand colour was orange. Same values as
+  /// [primary] / [primaryLight]; kept so the Profile screens recolour
+  /// without edits. New code should use [primary] / [primaryLight].
+  static const Color orange       = primary;
+  static const Color orangeLight  = primaryLight;
 
   // Semantic
   static const Color success      = Color(0xFF34C759);
@@ -24,10 +30,10 @@ class PMColors {
   static const Color textTertiary  = Color(0xFFAEAEB2);
 
   // Divider
-  static const Color divider = Color(0xFFE5E5EA);
+  static const Color divider = Color(0xFFE6DFD2);
 
   // Badge backgrounds
-  static const Color badgeGrey = Color(0xFFE5E5EA);
+  static const Color badgeGrey = Color(0xFFE6DFD2);
 }
 
 class PMTextStyles {

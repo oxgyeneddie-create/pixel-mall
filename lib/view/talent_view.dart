@@ -4,9 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../core/theme/app_theme.dart';
+import '../services/talent_apply_service.dart';
 import '../services/talent_service.dart';
 import '../widgets/talent/talent_cards.dart';
 import 'talent/talent_list_screen.dart';
+import 'talent/talent_navigation.dart';
 
 // ─────────────────────────────────────────
 //  WER HAND-OFF
@@ -18,6 +20,11 @@ import 'talent/talent_list_screen.dart';
 // ─────────────────────────────────────────
 const String _werDeepLink = '';
 const String _werStoreUrl = '';
+
+/// Services shown in the mixed "Latest services" list under the category row.
+const TalentFeedQuery _latestServicesQuery =
+    TalentFeedQuery(kind: TalentKind.services);
+const int _latestServicesShown = 8;
 
 // ─────────────────────────────────────────
 //  TALENT VIEW
@@ -32,10 +39,13 @@ class TalentView extends ConsumerWidget {
   Future<void> _refresh(WidgetRef ref) async {
     ref.invalidate(careersProvider);
     ref.invalidate(talentCategoriesProvider);
+    ref.invalidate(talentFeedProvider(_latestServicesQuery));
+    ref.invalidate(appliedJobIdsProvider);
     try {
       await Future.wait([
         ref.read(careersProvider.future),
         ref.read(talentCategoriesProvider.future),
+        ref.read(talentFeedProvider(_latestServicesQuery).future),
       ]);
     } catch (e) {
       debugPrint('TalentView refresh failed: $e');
@@ -87,6 +97,7 @@ class TalentView extends ConsumerWidget {
     final p = TalentPalette.of(context);
     final careers = ref.watch(careersProvider);
     final categories = ref.watch(talentCategoriesProvider);
+    final latestServices = ref.watch(talentFeedProvider(_latestServicesQuery));
 
     return Scaffold(
       backgroundColor: p.background,
@@ -159,7 +170,7 @@ class TalentView extends ConsumerWidget {
             ),
             SliverToBoxAdapter(
               child: SizedBox(
-                height: 176,
+                height: 224, // card + Apply button
                 child: careers.when(
                   loading: () => const Center(
                     child: CircularProgressIndicator(color: PixelColors.orange),
@@ -178,7 +189,11 @@ class TalentView extends ConsumerWidget {
                       separatorBuilder: (_, __) => const SizedBox(width: 12),
                       itemBuilder: (context, i) => SizedBox(
                         width: 280,
-                        child: TalentJobCard(job: jobs[i]),
+                        child: TalentJobCard(
+                          job: jobs[i],
+                          showApply: true,
+                          onTap: () => openJobDetail(context, jobs[i]),
+                        ),
                       ),
                     );
                   },
@@ -244,6 +259,62 @@ class TalentView extends ConsumerWidget {
                   ),
                 ),
               ),
+            ),
+
+            // ── Latest services (every category mixed, newest first)
+            SliverToBoxAdapter(
+              child: _SectionHeader(
+                title: 'Latest services',
+                palette: p,
+                onSeeMore: () => _push(
+                  context,
+                  const TalentListScreen(
+                    title: 'Services',
+                    initialKind: TalentKind.services,
+                  ),
+                ),
+              ),
+            ),
+            latestServices.when(
+              loading: () => const SliverToBoxAdapter(
+                child: SizedBox(
+                  height: 120,
+                  child: Center(
+                    child: CircularProgressIndicator(color: PixelColors.orange),
+                  ),
+                ),
+              ),
+              error: (e, _) => SliverToBoxAdapter(
+                child: SizedBox(
+                  height: 120,
+                  child: TalentErrorState(
+                    onRetry: () =>
+                        ref.invalidate(talentFeedProvider(_latestServicesQuery)),
+                  ),
+                ),
+              ),
+              data: (items) {
+                if (items.isEmpty) {
+                  return const SliverToBoxAdapter(
+                    child: SizedBox(
+                      height: 120,
+                      child: TalentEmptyState(label: 'No services posted yet'),
+                    ),
+                  );
+                }
+                final shown = items.take(_latestServicesShown).toList();
+                return SliverPadding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  sliver: SliverList.separated(
+                    itemCount: shown.length,
+                    separatorBuilder: (_, __) => const SizedBox(height: 12),
+                    itemBuilder: (context, i) => TalentServiceCard(
+                      service: shown[i].data,
+                      onTap: () => openServiceDetail(context, shown[i].data),
+                    ),
+                  ),
+                );
+              },
             ),
 
             // Clears the floating bottom nav.
