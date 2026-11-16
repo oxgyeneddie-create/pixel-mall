@@ -8,6 +8,7 @@ import '../core/theme/app_theme.dart';
 import '../services/location_service.dart';
 import '../utils/currency_format.dart';
 import '../widgets/market/market_cards.dart';
+import '../widgets/market/services_section.dart';
 import 'product_detail_screen.dart';
 import 'store_public_page.dart';
 
@@ -82,6 +83,7 @@ final popularShopsProvider =
         .select(
             'id, name, store_slug, logo_url, cover_url, rating, review_count')
         .eq('is_active', true)
+         .eq('store_type', 'product')
         .order('total_sales', ascending: false)
         .limit(10);
     return List<Map<String, dynamic>>.from(res);
@@ -263,6 +265,7 @@ class _MarketViewState extends ConsumerState<MarketView> {
     ref.invalidate(productCategoriesProvider);
     ref.invalidate(flashSalesProvider);
     ref.invalidate(popularShopsProvider);
+     ref.invalidate(serviceCategoryCountsProvider);
     ref.invalidate(categoryProductsProvider);
     if (nearbyCoords != null) {
       ref.invalidate(nearbyShopsProvider(nearbyCoords));
@@ -312,6 +315,7 @@ class _MarketViewState extends ConsumerState<MarketView> {
             _buildCategories(categoriesAsync, isDark),
             _buildDealsSection(flashAsync, isDark),
             _buildNearbyShops(isDark),
+                        const ServicesSection(),
             _buildSectionHeader('Popular Shops', isDark),
             _buildPopularShops(shopsAsync, isDark),
             _buildCategoryRows(categoriesAsync, isDark),
@@ -326,45 +330,42 @@ class _MarketViewState extends ConsumerState<MarketView> {
   //  APP BAR
   // ─────────────────────────────────────────
 
-  Widget _buildAppBar(bool isDark) {
+   Widget _buildAppBar(bool isDark) {
+    final iconColor =
+        isDark ? PixelColors.darkTextPrimary : PixelColors.lightTextPrimary;
+
     return SliverAppBar(
-      floating: true,
-      snap: true,
+      pinned: true,
+      expandedHeight: 150, // same as Talent; change to taste
       backgroundColor:
           isDark ? PixelColors.darkBackground : PixelColors.lightBackground,
+      surfaceTintColor: Colors.transparent,
       elevation: 0,
       scrolledUnderElevation: 0,
-      titleSpacing: 16,
-      title: const Text(
-        'Pixel Mall',
-        style: TextStyle(
-          fontSize: 22,
-          fontWeight: FontWeight.w800,
-          color: PixelColors.primary,
-          letterSpacing: -0.5,
-        ),
-      ),
       actions: [
         IconButton(
-          icon: Icon(
-            Icons.notifications_outlined,
-            color: isDark
-                ? PixelColors.darkTextPrimary
-                : PixelColors.lightTextPrimary,
-          ),
+          icon: Icon(Icons.notifications_outlined, color: iconColor),
           onPressed: () {},
         ),
         IconButton(
-          icon: Icon(
-            Icons.shopping_cart_outlined,
-            color: isDark
-                ? PixelColors.darkTextPrimary
-                : PixelColors.lightTextPrimary,
-          ),
+          icon: Icon(Icons.shopping_cart_outlined, color: iconColor),
           onPressed: () {},
         ),
         const SizedBox(width: 4),
       ],
+      flexibleSpace: const FlexibleSpaceBar(
+        centerTitle: false,
+        titlePadding: EdgeInsetsDirectional.only(start: 16, bottom: 14),
+        title: Text(
+          'Pixel Mall',
+          style: TextStyle(
+            fontSize: 22,
+            fontWeight: FontWeight.w800,
+            color: PixelColors.primary,
+            letterSpacing: -0.5,
+          ),
+        ),
+      ),
     );
   }
 

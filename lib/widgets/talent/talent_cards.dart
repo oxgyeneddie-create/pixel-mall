@@ -93,20 +93,19 @@ String _sentenceCase(String raw) {
 class TalentCategoryVisuals {
   TalentCategoryVisuals._();
 
-  static const Map<String, IconData> _icons = {
-    'tech': Icons.computer_outlined,
-    'design': Icons.palette_outlined,
-    'marketing': Icons.campaign_outlined,
+   static const Map<String, IconData> _icons = {
     'finance': Icons.account_balance_outlined,
-    'construction': Icons.construction_outlined,
-    'education': Icons.school_outlined,
-    'healthcare': Icons.medical_services_outlined,
     'transport': Icons.local_taxi_outlined,
-    'hospitality': Icons.hotel_outlined,
+    'education': Icons.school_outlined,
+    'food-beverage': Icons.restaurant_outlined,
+    'tech': Icons.computer_outlined,
+    'art-craft': Icons.palette_outlined,
+    'real-estate-accommodation': Icons.apartment_outlined,
     'agri-talent': Icons.agriculture_outlined,
+    'engineering': Icons.engineering_outlined,
+    'entertainment': Icons.celebration_outlined,
     'mdd': Icons.music_note_outlined,
   };
-
   static IconData iconFor(String? slug) => _icons[slug] ?? Icons.work_outline;
 
   static String imageFor(String? slug) =>

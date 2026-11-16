@@ -89,6 +89,7 @@ class DatabaseService {
         'categories!category_id(name)',
       )
       .eq('owner_id', ownerId)
+       .eq('store_type', 'product')
       .maybeSingle();
 
   if (response == null) return null;

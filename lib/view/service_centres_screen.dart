@@ -1,0 +1,161 @@
+// lib/view/service_centres_screen.dart
+//
+// Opened from a "Pick your pick" category card on the Market tab. Lists
+// the active service centres of one category as wide cards.
+//
+// A service centre is a row in `stores` with store_type = 'service' and
+// exactly one category_id. For now a tap opens the standard store page;
+// the dedicated service centre page comes later.
+
+import 'package:flutter/foundation.dart' show debugPrint;
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../core/theme/app_theme.dart';
+import '../widgets/market/service_centre_card.dart';
+import 'store_public_page.dart';
+
+/// Active service centres of one category: featured first, then best
+/// rated. Capped at 50 until paging is needed.
+final serviceCentresProvider =
+    FutureProvider.family<List<Map<String, dynamic>>, String>(
+        (ref, categoryId) async {
+  try {
+    final rows = await Supabase.instance.client
+        .from('stores')
+        .select('id, name, store_slug, logo_url, cover_url, rating, '
+            'review_count, location, starting_price')
+        .eq('store_type', 'service')
+        .eq('category_id', categoryId)
+        .eq('is_active', true)
+        .order('is_featured', ascending: false)
+        .order('rating', ascending: false)
+        .limit(50);
+    return List<Map<String, dynamic>>.from(rows);
+  } catch (e, st) {
+    debugPrint('serviceCentresProvider($categoryId) failed: $e\n$st');
+    rethrow;
+  }
+});
+
+class ServiceCentresScreen extends ConsumerWidget {
+  const ServiceCentresScreen({
+    super.key,
+    required this.categoryId,
+    required this.categoryName,
+  });
+
+  final String categoryId;
+  final String categoryName;
+
+  Future<void> _refresh(WidgetRef ref) async {
+    ref.invalidate(serviceCentresProvider(categoryId));
+    try {
+      await ref.read(serviceCentresProvider(categoryId).future);
+    } catch (_) {
+      // The error state below already shows it, with a Retry.
+    }
+  }
+
+  void _open(BuildContext context, String storeId) {
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => StorePublicPage(storeId: storeId)),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bg =
+        isDark ? PixelColors.darkBackground : PixelColors.lightBackground;
+    final textPrimary =
+        isDark ? PixelColors.darkTextPrimary : PixelColors.lightTextPrimary;
+    final textSecond =
+        isDark ? PixelColors.darkTextSecond : PixelColors.lightTextSecond;
+    final async = ref.watch(serviceCentresProvider(categoryId));
+
+    return Scaffold(
+      backgroundColor: bg,
+      appBar: AppBar(
+        backgroundColor: bg,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        iconTheme: IconThemeData(color: textPrimary),
+        title: Text(
+          categoryName,
+          style: TextStyle(
+            fontSize: 20,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -0.4,
+            color: textPrimary,
+          ),
+        ),
+      ),
+      body: RefreshIndicator(
+        color: PixelColors.primary,
+        onRefresh: () => _refresh(ref),
+        child: async.when(
+          loading: () => const Center(
+            child: CircularProgressIndicator(color: PixelColors.primary),
+          ),
+          error: (_, __) => _Message(
+            text: "Couldn't load service centres",
+            color: textSecond,
+            action: TextButton(
+              onPressed: () =>
+                  ref.invalidate(serviceCentresProvider(categoryId)),
+              child: const Text('Retry'),
+            ),
+          ),
+          data: (centres) {
+            if (centres.isEmpty) {
+              return _Message(
+                text: 'No service centres in $categoryName yet',
+                color: textSecond,
+              );
+            }
+            return ListView.separated(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+              itemCount: centres.length,
+              separatorBuilder: (_, __) => const SizedBox(height: 12),
+              itemBuilder: (context, i) => ServiceCentreCard(
+                centre: centres[i],
+                onTap: () => _open(context, centres[i]['id'] as String),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+/// Centred message that stays pull-to-refresh friendly.
+class _Message extends StatelessWidget {
+  const _Message({required this.text, required this.color, this.action});
+
+  final String text;
+  final Color color;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      children: [
+        SizedBox(height: MediaQuery.of(context).size.height * 0.25),
+        Center(
+          child: Text(
+            text,
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 15, color: color),
+          ),
+        ),
+        if (action != null) Center(child: action),
+      ],
+    );
+  }
+}

@@ -173,6 +173,7 @@ class StoreService {
             'categories!category_id(name)',
           )
           .eq('owner_id', user.id)
+            .eq('store_type', 'product')
           .eq('is_active', true)
           .maybeSingle();
 
