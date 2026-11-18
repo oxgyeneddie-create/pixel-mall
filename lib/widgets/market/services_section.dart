@@ -1,6 +1,6 @@
 // lib/widgets/market/services_section.dart
 //
-// "Pick your pick": the Services row on the Market tab. One tall image
+// "Service providers": the Services row on the Market tab. One tall image
 // card per category (the same 10 talent categories as the Talent tab),
 // each with a count of its service centres. Tapping a card opens that
 // category's list of service centres.
@@ -95,7 +95,7 @@ class ServicesSection extends ConsumerWidget {
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 20, 16, 10),
                 child: Text(
-                  'Pick your pick',
+                  'Service providers',
                   style: TextStyle(
                     fontSize: 17,
                     fontWeight: FontWeight.w700,

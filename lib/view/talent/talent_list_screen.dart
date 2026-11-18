@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/app_theme.dart';
 import '../../services/talent_service.dart';
 import '../../widgets/talent/talent_cards.dart';
+import '../../widgets/talent/talent_service_tile.dart';
 import 'talent_navigation.dart';
 
 // ─────────────────────────────────────────
@@ -23,11 +24,16 @@ class TalentListScreen extends ConsumerStatefulWidget {
     required this.title,
     this.categoryId,
     this.initialKind = TalentKind.all,
+    this.showKindFilter = true,
   });
 
   final String title;
   final String? categoryId;
   final TalentKind initialKind;
+
+  /// False for a drill-down that must stay on one kind (a Services
+  /// category, Careers), so jobs never show up under services.
+  final bool showKindFilter;
 
   @override
   ConsumerState<TalentListScreen> createState() => _TalentListScreenState();
@@ -90,17 +96,18 @@ class _TalentListScreenState extends ConsumerState<TalentListScreen> {
       ),
       body: Column(
         children: [
-          _ChipRow(
-            chips: [
-              for (final entry in _kinds.entries)
-                _FilterChip(
-                  label: entry.value,
-                  selected: _kind == entry.key,
-                  palette: p,
-                  onTap: () => setState(() => _kind = entry.key),
-                ),
-            ],
-          ),
+          if (widget.showKindFilter)
+            _ChipRow(
+              chips: [
+                for (final entry in _kinds.entries)
+                  _FilterChip(
+                    label: entry.value,
+                    selected: _kind == entry.key,
+                    palette: p,
+                    onTap: () => setState(() => _kind = entry.key),
+                  ),
+              ],
+            ),
           if (categories.isNotEmpty)
             _ChipRow(
               chips: [
@@ -145,11 +152,7 @@ class _TalentListScreenState extends ConsumerState<TalentListScreen> {
                               showApply: true,
                               onTap: () => openJobDetail(context, item.data),
                             )
-                          : TalentServiceCard(
-                              service: item.data,
-                              onTap: () =>
-                                  openServiceDetail(context, item.data),
-                            );
+                          : TalentServiceTile(item: item);
                     },
                   ),
                 );

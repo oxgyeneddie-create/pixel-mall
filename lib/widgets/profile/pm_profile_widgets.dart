@@ -277,3 +277,105 @@ class PMOrangeButton extends StatelessWidget {
     );
   }
 }
+
+// ─────────────────────────────────────────────
+// FLAT ROW — icon · label · badge · chevron, sitting directly on the
+// page background (no card). Used by the Profile menu.
+// ─────────────────────────────────────────────
+class PMFlatRow extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String? subtitle;
+  final Widget? trailing;
+  final VoidCallback? onTap;
+
+  /// Red label and no chevron, for actions such as Log Out.
+  final bool destructive;
+
+  const PMFlatRow({
+    super.key,
+    required this.icon,
+    required this.label,
+    this.subtitle,
+    this.trailing,
+    this.onTap,
+    this.destructive = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final color = destructive ? PMColors.error : PMColors.textPrimary;
+
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: PMSpacing.md,
+          vertical: 13,
+        ),
+        child: Row(
+          children: [
+            Icon(
+              icon,
+              size: 22,
+              color: destructive ? PMColors.error : PMColors.textSecondary,
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    style: PMTextStyles.bodyRegular.copyWith(color: color),
+                  ),
+                  if (subtitle != null) ...[
+                    const SizedBox(height: 2),
+                    Text(subtitle!, style: PMTextStyles.caption),
+                  ],
+                ],
+              ),
+            ),
+            if (trailing != null) trailing!,
+            if (!destructive) ...[
+              const SizedBox(width: 6),
+              const Icon(
+                Icons.chevron_right,
+                size: 18,
+                color: PMColors.textTertiary,
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────────
+// FLAT GROUP — rows separated by thin divider lines, no box around them
+// ─────────────────────────────────────────────
+class PMFlatGroup extends StatelessWidget {
+  final List<Widget> children;
+
+  const PMFlatGroup({super.key, required this.children});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        for (var i = 0; i < children.length; i++) ...[
+          children[i],
+          if (i < children.length - 1)
+            const Divider(
+              height: 1,
+              thickness: 1,
+              indent: 52,
+              endIndent: PMSpacing.md,
+              color: PMColors.divider,
+            ),
+        ],
+      ],
+    );
+  }
+}

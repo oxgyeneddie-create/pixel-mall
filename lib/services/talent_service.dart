@@ -6,8 +6,11 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 //  TALENT SERVICE
 //  Data access for the Talent tab: careers row,
 //  talent categories, and the mixed jobs/services feed.
-//  Columns verified against the live schema
-//  (categories, jobs, services).
+//
+//  Services come from two places and appear together:
+//    - service centres: `stores` rows with store_type = 'service',
+//      the same source as the Market tab's "Pick your service" row
+//    - posted services: rows in `services`, offered by a person
 // ─────────────────────────────────────────
 
 typedef Json = Map<String, dynamic>;
@@ -34,6 +37,7 @@ const String _jobColumns = '''
 /// description and requirements to keep rows small.
 const String _jobDetailColumns = 'description, requirements, $_jobColumns';
 
+/// Columns the posted-service card and detail screen need.
 const String _serviceColumns = '''
   id, title, description, price, price_type, currency,
   location, is_remote, images, rating, review_count,
@@ -41,6 +45,12 @@ const String _serviceColumns = '''
   provider:users!provider_id ( id, display_name, username, avatar_url ),
   category:categories!category_id ( id, name )
 ''';
+
+/// Columns a service centre card needs, plus created_at for the
+/// newest-first merge with jobs.
+const String _serviceCentreColumns = 'id, name, store_slug, logo_url, '
+    'cover_url, rating, review_count, location, starting_price, '
+    'category_id, created_at';
 
 Future<List<Json>> _fetchJobs({String? categoryId, required int limit}) async {
   try {
@@ -56,7 +66,7 @@ Future<List<Json>> _fetchJobs({String? categoryId, required int limit}) async {
   }
 }
 
-Future<List<Json>> _fetchServices({
+Future<List<Json>> _fetchPostedServices({
   String? categoryId,
   required int limit,
 }) async {
@@ -69,7 +79,28 @@ Future<List<Json>> _fetchServices({
     final rows = await query.order('created_at', ascending: false).limit(limit);
     return List<Json>.from(rows);
   } catch (e, st) {
-    debugPrint('talent_service: fetching services failed: $e\n$st');
+    debugPrint('talent_service: fetching posted services failed: $e\n$st');
+    rethrow;
+  }
+}
+
+Future<List<Json>> _fetchServiceCentres({
+  String? categoryId,
+  required int limit,
+}) async {
+  try {
+    var query = _db
+        .from('stores')
+        .select(_serviceCentreColumns)
+        .eq('store_type', 'service')
+        .eq('is_active', true);
+    if (categoryId != null) {
+      query = query.eq('category_id', categoryId);
+    }
+    final rows = await query.order('created_at', ascending: false).limit(limit);
+    return List<Json>.from(rows);
+  } catch (e, st) {
+    debugPrint('talent_service: fetching service centres failed: $e\n$st');
     rethrow;
   }
 }
@@ -78,13 +109,18 @@ Future<List<Json>> _fetchServices({
 //  FEED MODELS
 // ─────────────────────────────────────────
 
-/// One row in the mixed feed: either a job or a service.
-class TalentItem {
-  const TalentItem.job(this.data) : isJob = true;
-  const TalentItem.service(this.data) : isJob = false;
+enum TalentItemType { job, post, centre }
 
-  final bool isJob;
+/// One row in the mixed feed: a job, a posted service or a service centre.
+class TalentItem {
+  const TalentItem.job(this.data) : type = TalentItemType.job;
+  const TalentItem.post(this.data) : type = TalentItemType.post;
+  const TalentItem.centre(this.data) : type = TalentItemType.centre;
+
+  final TalentItemType type;
   final Json data;
+
+  bool get isJob => type == TalentItemType.job;
 
   DateTime get createdAt =>
       DateTime.tryParse(data['created_at']?.toString() ?? '') ??
@@ -135,21 +171,27 @@ final careersProvider = FutureProvider<List<Json>>(
   (ref) => _fetchJobs(limit: kCareersRowLimit),
 );
 
-/// Jobs and services merged newest-first. Both queries run in parallel.
+/// Jobs, posted services and service centres merged newest-first.
+/// The queries run in parallel.
 final talentFeedProvider = FutureProvider.autoDispose
     .family<List<TalentItem>, TalentFeedQuery>((ref, query) async {
   final Future<List<Json>> jobsFuture = query.kind == TalentKind.services
       ? Future.value(<Json>[])
       : _fetchJobs(categoryId: query.categoryId, limit: kFeedLimit);
-  final Future<List<Json>> servicesFuture = query.kind == TalentKind.jobs
-      ? Future.value(<Json>[])
-      : _fetchServices(categoryId: query.categoryId, limit: kFeedLimit);
+  final bool wantServices = query.kind != TalentKind.jobs;
+  final Future<List<Json>> postsFuture = wantServices
+      ? _fetchPostedServices(categoryId: query.categoryId, limit: kFeedLimit)
+      : Future.value(<Json>[]);
+  final Future<List<Json>> centresFuture = wantServices
+      ? _fetchServiceCentres(categoryId: query.categoryId, limit: kFeedLimit)
+      : Future.value(<Json>[]);
 
-  final results = await Future.wait([jobsFuture, servicesFuture]);
+  final results = await Future.wait([jobsFuture, postsFuture, centresFuture]);
 
   final items = <TalentItem>[
     ...results[0].map(TalentItem.job),
-    ...results[1].map(TalentItem.service),
+    ...results[1].map(TalentItem.post),
+    ...results[2].map(TalentItem.centre),
   ]..sort((a, b) => b.createdAt.compareTo(a.createdAt));
 
   return items;

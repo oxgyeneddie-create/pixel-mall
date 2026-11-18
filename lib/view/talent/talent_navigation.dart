@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../services/talent_service.dart';
+import '../store_public_page.dart';
 import 'job_detail_screen.dart';
 import 'service_detail_screen.dart';
 
@@ -16,8 +17,21 @@ void openJobDetail(BuildContext context, Json job) {
   );
 }
 
+/// A service is a service centre, so it opens the store page, the same
+/// destination as the Market tab's service cards.
+void openServiceCentre(BuildContext context, Json centre) {
+  Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => StorePublicPage(storeId: centre['id'] as String),
+    ),
+  );
+}
+
+/// A posted service opens its own detail screen.
 void openServiceDetail(BuildContext context, Json service) {
   Navigator.of(context).push(
-    MaterialPageRoute<void>(builder: (_) => ServiceDetailScreen(service: service)),
+    MaterialPageRoute<void>(
+      builder: (_) => ServiceDetailScreen(service: service),
+    ),
   );
 }

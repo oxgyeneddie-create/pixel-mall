@@ -1,6 +1,6 @@
 // lib/view/service_centres_screen.dart
 //
-// Opened from a "Pick your pick" category card on the Market tab. Lists
+// Opened from a "Service providers" category card on the Market tab. Lists
 // the active service centres of one category as wide cards.
 //
 // A service centre is a row in `stores` with store_type = 'service' and

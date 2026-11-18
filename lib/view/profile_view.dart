@@ -11,8 +11,6 @@ import '../utils/pm_theme.dart';
 import '../widgets/profile/pm_profile_widgets.dart';
 import '../widgets/profile/profile_identity_card.dart';
 import '../widgets/profile/my_store_card.dart';
-import '../widgets/profile/my_cv_card.dart';
-import '../widgets/profile/talent_profile_widgets.dart';
 import 'profile/my_applications_screen.dart';
 import 'profile/messages_screen.dart';
 import 'profile/store_dashboard_screen.dart';
@@ -142,6 +140,13 @@ class _ProfileViewState extends State<ProfileView> {
     Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
   }
 
+  /// Rows whose screens are not built yet say so, instead of doing nothing.
+  void _comingSoon(String what) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text('$what is coming soon')));
+  }
+
   Future<void> _onEditProfile() async {
     if (_user == null) return;
     final updated = await Navigator.push<UserModel>(
@@ -203,10 +208,6 @@ class _ProfileViewState extends State<ProfileView> {
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
           SliverToBoxAdapter(
-            child: _ProfileAppBar(onNotificationsTap: () {}),
-          ),
-
-          SliverToBoxAdapter(
             child: ProfileIdentityCard(
               user: user,
               onEditTap: _onEditProfile,
@@ -232,129 +233,129 @@ class _ProfileViewState extends State<ProfileView> {
                   }),
           ),
 
-          // ── Talent: anyone can post, with or without a store
-          SliverToBoxAdapter(
-            child: TalentHubCard(
-              icon: Icons.work_outline,
-              title: 'Career',
-              caption: 'Post jobs and manage your listings',
-              onTap: () => _go(CareerScreen(userId: user.id)),
-            ),
-          ),
-
-          SliverToBoxAdapter(
-            child: TalentHubCard(
-              icon: Icons.handyman_outlined,
-              title: 'Service managers',
-              caption: 'Offer services and manage them',
-              onTap: () => _go(ServiceManagerScreen(userId: user.id)),
-            ),
-          ),
-
-          SliverToBoxAdapter(
-            child: MyCvCard(
-              user: user,
-              onUploadTap: () async {
-                final updated = await Navigator.push<UserModel>(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => CvUploadScreen(user: user),
-                  ),
-                );
-                if (updated != null) setState(() => _user = updated);
-              },
-              onPreviewTap: user.hasCv ? () {} : null,
-            ),
-          ),
-
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(
-                PMSpacing.md, PMSpacing.lg, PMSpacing.md, 0,
-              ),
-              child: _ActionGroup(
-                children: [
-                  PMRowTile(
-                    icon: Icons.folder_open_outlined,
-                    label: 'My Applications',
-                    trailing: user.applicationsCount > 0
-                        ? const PMStatusDot()
-                        : null,
-                    isFirst: true,
-                    onTap: () => _go(MyApplicationsScreen(userId: user.id)),
-                  ),
-                  PMRowTile(
-                    icon: Icons.chat_bubble_outline,
-                    label: 'Messages',
-                    trailing: user.unreadMessages > 0
-                        ? PMCountBadge(
-                            count: user.unreadMessages,
-                            color: PMColors.error,
-                            textColor: Colors.white,
-                          )
-                        : null,
-                    onTap: () => _go(MessagesScreen(userId: user.id)),
-                  ),
-                  PMRowTile(
-                    icon: Icons.favorite_border,
-                    label: 'Wishlist',
-                    trailing: user.wishlistCount > 0
-                        ? PMCountBadge(count: user.wishlistCount)
-                        : null,
-                    onTap: () => _go(WishlistScreen(userId: user.id)),
-                  ),
-                  PMRowTile(
-                    icon: Icons.receipt_long_outlined,
-                    label: 'Order History',
-                    trailing: user.orderCount > 0
-                        ? PMCountBadge(count: user.orderCount)
-                        : null,
-                    isLast: true,
-                    onTap: () => _go(OrderHistoryScreen(userId: user.id)),
-                  ),
-                ],
-              ),
-            ),
-          ),
-
+          // ── Management: everything the user creates or edits
           const SliverToBoxAdapter(
-            child: PMSectionHeader(title: 'Settings'),
+            child: PMSectionHeader(title: 'Management'),
+          ),
+          SliverToBoxAdapter(
+            child: PMFlatGroup(
+              children: [
+                PMFlatRow(
+                  icon: Icons.person_outline,
+                  label: 'Edit profile',
+                  onTap: _onEditProfile,
+                ),
+                PMFlatRow(
+                  icon: Icons.work_outline,
+                  label: 'Career',
+                  subtitle: 'Post jobs and manage your listings',
+                  onTap: () => _go(CareerScreen(userId: user.id)),
+                ),
+                PMFlatRow(
+                  icon: Icons.handyman_outlined,
+                  label: 'Service managers',
+                  subtitle: 'Offer services and manage them',
+                  onTap: () => _go(ServiceManagerScreen(userId: user.id)),
+                ),
+                PMFlatRow(
+                  icon: Icons.description_outlined,
+                  label: 'My CV',
+                  trailing: Text(
+                    user.hasCv ? 'Uploaded' : 'Not uploaded',
+                    style: PMTextStyles.caption.copyWith(
+                      color: user.hasCv ? PMColors.success : PMColors.error,
+                    ),
+                  ),
+                  onTap: () async {
+                    final updated = await Navigator.push<UserModel>(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => CvUploadScreen(user: user),
+                      ),
+                    );
+                    if (updated != null) setState(() => _user = updated);
+                  },
+                ),
+              ],
+            ),
           ),
 
+          // ── Activity
+          const SliverToBoxAdapter(
+            child: PMSectionHeader(title: 'My activity'),
+          ),
           SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: PMSpacing.md),
-              child: _ActionGroup(
-                children: [
-                  PMRowTile(
-                    icon: Icons.person_outline,
-                    label: 'Account Settings',
-                    isFirst: true,
-                    onTap: () => _go(AccountSettingsScreen(user: user)),
-                  ),
-                  PMRowTile(
-                    icon: Icons.notifications_none_outlined,
-                    label: 'Notifications',
-                    onTap: () {},
-                  ),
-                  PMRowTile(
-                    icon: Icons.payment_outlined,
-                    label: 'Payment Methods',
-                    onTap: () {},
-                  ),
-                  PMRowTile(
-                    icon: Icons.access_time_outlined,
-                    label: 'Business Hours',
-                    onTap: () {},
-                  ),
-                  PMRowTile(
-                    icon: Icons.logout,
-                    label: 'Log Out',
-                    isLast: true,
-                    onTap: _confirmLogout,
-                  ),
-                ],
-              ),
+            child: PMFlatGroup(
+              children: [
+                PMFlatRow(
+                  icon: Icons.folder_open_outlined,
+                  label: 'My Applications',
+                  trailing: user.applicationsCount > 0
+                      ? const PMStatusDot()
+                      : null,
+                  onTap: () => _go(MyApplicationsScreen(userId: user.id)),
+                ),
+                PMFlatRow(
+                  icon: Icons.chat_bubble_outline,
+                  label: 'Messages',
+                  trailing: user.unreadMessages > 0
+                      ? PMCountBadge(
+                          count: user.unreadMessages,
+                          color: PMColors.error,
+                          textColor: Colors.white,
+                        )
+                      : null,
+                  onTap: () => _go(MessagesScreen(userId: user.id)),
+                ),
+                PMFlatRow(
+                  icon: Icons.favorite_border,
+                  label: 'Favourites',
+                  trailing: user.wishlistCount > 0
+                      ? PMCountBadge(count: user.wishlistCount)
+                      : null,
+                  onTap: () => _go(WishlistScreen(userId: user.id)),
+                ),
+                PMFlatRow(
+                  icon: Icons.receipt_long_outlined,
+                  label: 'Order History',
+                  trailing: user.orderCount > 0
+                      ? PMCountBadge(count: user.orderCount)
+                      : null,
+                  onTap: () => _go(OrderHistoryScreen(userId: user.id)),
+                ),
+              ],
+            ),
+          ),
+
+          // ── Preferences
+          const SliverToBoxAdapter(
+            child: PMSectionHeader(title: 'Preferences'),
+          ),
+          SliverToBoxAdapter(
+            child: PMFlatGroup(
+              children: [
+                PMFlatRow(
+                  icon: Icons.settings_outlined,
+                  label: 'Settings',
+                  onTap: () => _go(AccountSettingsScreen(user: user)),
+                ),
+                PMFlatRow(
+                  icon: Icons.help_outline,
+                  label: 'Help & support',
+                  onTap: () => _comingSoon('Help & support'),
+                ),
+                PMFlatRow(
+                  icon: Icons.lock_outline,
+                  label: 'Privacy',
+                  onTap: () => _comingSoon('Privacy'),
+                ),
+                PMFlatRow(
+                  icon: Icons.logout,
+                  label: 'Log out',
+                  destructive: true,
+                  onTap: _confirmLogout,
+                ),
+              ],
             ),
           ),
 
@@ -374,15 +375,14 @@ class _ProfileViewState extends State<ProfileView> {
       physics: const NeverScrollableScrollPhysics(),
       child: Column(
         children: [
-          _ProfileAppBar(onNotificationsTap: () {}),
-          const SizedBox(height: PMSpacing.md),
-          _SkeletonBox(height: 180, margin: PMSpacing.md, radius: PMRadius.card),
+          const SizedBox(height: PMSpacing.lg),
+          _SkeletonBox(height: 56,  margin: PMSpacing.md, radius: PMRadius.card),
           const SizedBox(height: PMSpacing.md),
           _SkeletonBox(height: 220, margin: PMSpacing.md, radius: PMRadius.card),
-          const SizedBox(height: PMSpacing.md),
-          _SkeletonBox(height: 72,  margin: PMSpacing.md, radius: PMRadius.card),
           const SizedBox(height: PMSpacing.lg),
           _SkeletonBox(height: 200, margin: PMSpacing.md, radius: PMRadius.card),
+          const SizedBox(height: PMSpacing.lg),
+          _SkeletonBox(height: 160, margin: PMSpacing.md, radius: PMRadius.card),
         ],
       ),
     );
@@ -483,63 +483,6 @@ class _ProfileViewState extends State<ProfileView> {
         _error   = null;
       });
     }
-  }
-}
-
-// ─────────────────────────────────────────────
-// APP BAR
-// ─────────────────────────────────────────────
-class _ProfileAppBar extends StatelessWidget {
-  final VoidCallback onNotificationsTap;
-  const _ProfileAppBar({required this.onNotificationsTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: PMSpacing.md,
-        vertical: PMSpacing.sm,
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          const Text('Pixel Mall', style: PMTextStyles.headline1),
-          GestureDetector(
-            onTap: onNotificationsTap,
-            child: Container(
-              width: 38,
-              height: 38,
-              decoration: BoxDecoration(
-                color: PMColors.cardLight,
-                borderRadius: BorderRadius.circular(12),
-                boxShadow: PMShadows.card,
-              ),
-              child: const Icon(
-                Icons.notifications_none_outlined,
-                size: 20,
-                color: PMColors.textSecondary,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-// ─────────────────────────────────────────────
-// ACTION GROUP
-// ─────────────────────────────────────────────
-class _ActionGroup extends StatelessWidget {
-  final List<Widget> children;
-  const _ActionGroup({required this.children});
-
-  @override
-  Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(PMRadius.card),
-      child: Column(children: children),
-    );
   }
 }
 

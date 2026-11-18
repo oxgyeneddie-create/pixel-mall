@@ -7,6 +7,7 @@ import '../core/theme/app_theme.dart';
 import '../services/talent_apply_service.dart';
 import '../services/talent_service.dart';
 import '../widgets/talent/talent_cards.dart';
+import '../widgets/talent/talent_service_tile.dart';
 import 'talent/talent_list_screen.dart';
 import 'talent/talent_navigation.dart';
 
@@ -164,6 +165,7 @@ class TalentView extends ConsumerWidget {
                   const TalentListScreen(
                     title: 'Careers',
                     initialKind: TalentKind.jobs,
+                    showKindFilter: false,
                   ),
                 ),
               ),
@@ -204,13 +206,14 @@ class TalentView extends ConsumerWidget {
             // ── Services
             SliverToBoxAdapter(
               child: _SectionHeader(
-                title: 'Services',
+                title: 'Service providers',
                 palette: p,
                 onSeeMore: () => _push(
                   context,
                   const TalentListScreen(
-                    title: 'Services',
+                    title: 'Service providers',
                     initialKind: TalentKind.services,
+                    showKindFilter: false,
                   ),
                 ),
               ),
@@ -252,6 +255,8 @@ class TalentView extends ConsumerWidget {
                           TalentListScreen(
                             title: name,
                             categoryId: row['id'] as String?,
+                            initialKind: TalentKind.services,
+                            showKindFilter: false,
                           ),
                         ),
                       );
@@ -264,13 +269,14 @@ class TalentView extends ConsumerWidget {
             // ── Latest services (every category mixed, newest first)
             SliverToBoxAdapter(
               child: _SectionHeader(
-                title: 'Latest services',
+                title: 'Latest service providers',
                 palette: p,
                 onSeeMore: () => _push(
                   context,
                   const TalentListScreen(
-                    title: 'Services',
+                    title: 'Service providers',
                     initialKind: TalentKind.services,
+                    showKindFilter: false,
                   ),
                 ),
               ),
@@ -308,10 +314,8 @@ class TalentView extends ConsumerWidget {
                   sliver: SliverList.separated(
                     itemCount: shown.length,
                     separatorBuilder: (_, __) => const SizedBox(height: 12),
-                    itemBuilder: (context, i) => TalentServiceCard(
-                      service: shown[i].data,
-                      onTap: () => openServiceDetail(context, shown[i].data),
-                    ),
+                    itemBuilder: (context, i) =>
+                        TalentServiceTile(item: shown[i]),
                   ),
                 );
               },
