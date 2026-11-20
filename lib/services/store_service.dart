@@ -47,6 +47,22 @@ class StoreService {
     }
   }
 
+  /// Service categories: the talent categories, in admin order. Used by
+  /// the "Open a service centre" picker. Product categories share the
+  /// table and must never appear there.
+  Future<List<Map<String, dynamic>>> fetchServiceCategories() async {
+    try {
+      final rows = await _db
+          .from('categories')
+          .select('id, name, slug, sort_order')
+          .eq('type', 'talent')
+          .order('sort_order', ascending: true);
+      return List<Map<String, dynamic>>.from(rows);
+    } on PostgrestException catch (e) {
+      throw StoreException(_translatePostgrestError(e));
+    }
+  }
+
   // ─────────────────────────────────────────────────────────────
   // CREATE
   // ─────────────────────────────────────────────────────────────
@@ -70,6 +86,7 @@ class StoreService {
     String?         location,
     double?         lat,
     double?         lng,
+    String          storeType = 'product', // 'product' | 'service'
   }) async {
     final user = _db.auth.currentUser;
     if (user == null) throw const StoreException('Not authenticated.');
@@ -77,7 +94,9 @@ class StoreService {
     try {
       // Step 1 — Create the store row via RPC
       final rpcResult = await _db.rpc(
-        'create_store_with_id',
+        storeType == 'service'
+            ? 'create_service_centre_with_id'
+            : 'create_store_with_id',
         params: {
           'p_owner_id':    user.id,
           'p_name':        name.trim(),
@@ -175,6 +194,34 @@ class StoreService {
           .eq('owner_id', user.id)
             .eq('store_type', 'product')
           .eq('is_active', true)
+          .maybeSingle();
+
+      if (row == null) return null;
+      return StoreModel.fromMap(row);
+    } on PostgrestException catch (e) {
+      throw StoreException(_translatePostgrestError(e));
+    }
+  }
+
+  /// Returns the service centre owned by the current user, or null.
+  Future<StoreModel?> fetchMyServiceCentre() async {
+    final user = _db.auth.currentUser;
+    if (user == null) return null;
+
+    try {
+      final row = await _db
+          .from('stores')
+          .select(
+            'id, owner_id, name, description, cover_url, logo_url, '
+            'category_id, city_code, store_number, store_slug, '
+            'whatsapp, location, lat, lng, follower_count, total_sales, '
+            'rating, review_count, is_active, created_at, '
+            'categories!category_id(name)',
+          )
+          .eq('owner_id', user.id)
+          .eq('store_type', 'service')
+          .order('created_at')
+          .limit(1)
           .maybeSingle();
 
       if (row == null) return null;

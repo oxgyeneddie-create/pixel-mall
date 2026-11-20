@@ -8,21 +8,12 @@ class DatabaseService {
   static final DatabaseService instance = DatabaseService._();
 
   // ─────────────────────────────────────────────
-  // LAZY CLIENT GETTER  ← the only change from the original
+  // LAZY CLIENT GETTER
   //
-  // WHY THIS MATTERS:
-  //   final SupabaseClient _db = Supabase.instance.client;   ← OLD (field)
-  //
-  // A field initializer runs the moment the singleton is constructed,
-  // i.e. the first time DatabaseService.instance is accessed — which
-  // happens in ProfileView.initState(), which fires before main() has
-  // awaited Supabase.initialize().  Result: "_isInitialized" crash.
-  //
-  //   SupabaseClient get _db => Supabase.instance.client;    ← NEW (getter)
-  //
-  // A getter is evaluated lazily — only when a method actually calls it.
-  // By that point main() has already completed the await, so
-  // Supabase.instance is fully initialized and the client is ready.
+  // A getter is evaluated lazily, only when a method actually calls it.
+  // By then main() has finished awaiting Supabase.initialize(), so
+  // Supabase.instance is ready. (A field initializer would run as soon as
+  // the singleton is first accessed, which can be before initialization.)
   // ─────────────────────────────────────────────
   SupabaseClient get _db => Supabase.instance.client;
 
@@ -40,7 +31,7 @@ class DatabaseService {
     if (authId == null) return null;
     final response = await _db
         .from('users')
-        .select('id, username, display_name, avatar_url, bio, location, phone, is_verified, created_at')
+        .select('id, username, display_name, avatar_url, bio, location, phone, is_verified, created_at, gender, cv_url')
         .eq('auth_id', authId)
         .maybeSingle();
     if (response == null) return null;
@@ -50,7 +41,7 @@ class DatabaseService {
   Future<UserModel?> fetchUserById(String userId) async {
     final response = await _db
         .from('users')
-        .select('id, username, display_name, avatar_url, bio, location, phone, is_verified, created_at')
+        .select('id, username, display_name, avatar_url, bio, location, phone, is_verified, created_at, gender, cv_url')
         .eq('id', userId)
         .maybeSingle();
     if (response == null) return null;
@@ -64,6 +55,7 @@ class DatabaseService {
     String? bio,
     String? location,
     String? avatarUrl,
+    String? gender,
   }) async {
     final updates = <String, dynamic>{};
     if (displayName != null) updates['display_name'] = displayName;
@@ -71,6 +63,7 @@ class DatabaseService {
     if (bio != null) updates['bio'] = bio;
     if (location != null) updates['location'] = location;
     if (avatarUrl != null) updates['avatar_url'] = avatarUrl;
+    if (gender != null) updates['gender'] = gender;
     if (updates.isEmpty) return;
     await _db.from('users').update(updates).eq('id', userId);
   }
@@ -78,25 +71,25 @@ class DatabaseService {
   // ─────────────────────────────────────────────
   // STORES
   // ─────────────────────────────────────────────
- Future<StoreModel?> fetchStoreByOwnerId(String ownerId) async {
-  final response = await _db
-      .from('stores')
-      .select(
-        'id, owner_id, name, description, logo_url, cover_url, '
-        'location, whatsapp, is_active, total_sales, rating, '
-        'review_count, created_at, store_number, store_slug, '
-        'city_code, category_id, follower_count, '
-        'categories!category_id(name)',
-      )
-      .eq('owner_id', ownerId)
-       .eq('store_type', 'product')
-      .maybeSingle();
+  Future<StoreModel?> fetchStoreByOwnerId(String ownerId) async {
+    final response = await _db
+        .from('stores')
+        .select(
+          'id, owner_id, name, description, logo_url, cover_url, '
+          'location, whatsapp, is_active, total_sales, rating, '
+          'review_count, created_at, store_number, store_slug, '
+          'city_code, category_id, follower_count, '
+          'categories!category_id(name)',
+        )
+        .eq('owner_id', ownerId)
+        .eq('store_type', 'product')
+        .maybeSingle();
 
-  if (response == null) return null;
-  return StoreModel.fromMap(
-    Map<String, dynamic>.from(response as Map),
-  );
-}
+    if (response == null) return null;
+    return StoreModel.fromMap(
+      Map<String, dynamic>.from(response as Map),
+    );
+  }
 
   Future<StoreModel?> createStore({
     required String ownerId,

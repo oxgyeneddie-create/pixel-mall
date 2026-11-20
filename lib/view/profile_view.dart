@@ -7,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/user_model.dart';
 import '../models/store_model.dart';
 import '../services/database_service.dart';
+import '../services/store_service.dart';
 import '../utils/pm_theme.dart';
 import '../widgets/profile/pm_profile_widgets.dart';
 import '../widgets/profile/profile_identity_card.dart';
@@ -15,7 +16,7 @@ import 'profile/my_applications_screen.dart';
 import 'profile/messages_screen.dart';
 import 'profile/store_dashboard_screen.dart';
 import 'profile/edit_profile_screen.dart';
-import 'profile/cv_upload_screen.dart';
+import 'profile/user_details_screen.dart';
 import 'profile/wishlist_screen.dart';
 import 'profile/order_history_screen.dart';
 import 'profile/account_settings_screen.dart';
@@ -37,6 +38,7 @@ class _ProfileViewState extends State<ProfileView> {
 
   UserModel? _user;
   StoreModel? _store;
+  StoreModel? _serviceCentre;
   bool _loading = true;
   String? _error;
 
@@ -73,10 +75,11 @@ class _ProfileViewState extends State<ProfileView> {
       case AuthChangeEvent.signedOut:
         _loadedAuthId = null;
         setState(() {
-          _user    = null;
-          _store   = null;
-          _loading = false;
-          _error   = null;
+          _user          = null;
+          _store         = null;
+          _serviceCentre = null;
+          _loading       = false;
+          _error         = null;
         });
         break;
 
@@ -84,9 +87,10 @@ class _ProfileViewState extends State<ProfileView> {
         final id = state.session?.user.id;
         if (id != null && id != _loadedAuthId) {
           setState(() {
-            _user  = null;
-            _store = null;
-            _error = null;
+            _user          = null;
+            _store         = null;
+            _serviceCentre = null;
+            _error         = null;
           });
           _loadData();
         }
@@ -118,12 +122,20 @@ class _ProfileViewState extends State<ProfileView> {
         store = null;
       }
 
+      StoreModel? serviceCentre;
+      try {
+        serviceCentre = await StoreService.instance.fetchMyServiceCentre();
+      } catch (e, st) {
+        debugPrint('[ProfileView] service centre fetch failed: $e\n$st');
+      }
+
       final unread = await _db.fetchUnreadMessageCount(user.id);
 
       if (!mounted) return;
       setState(() {
         _user    = user.copyWith(unreadMessages: unread, hasStore: store != null);
         _store   = store;
+        _serviceCentre = serviceCentre;
         _loading = false;
       });
     } catch (e, st) {
@@ -140,6 +152,15 @@ class _ProfileViewState extends State<ProfileView> {
     Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
   }
 
+  /// For screens that can change what Profile shows (a new store, a new
+  /// job): reload when the person comes back.
+  void _goThenReload(Widget screen) {
+    Navigator.push(context, MaterialPageRoute(builder: (_) => screen))
+        .then((_) {
+      if (mounted) _loadData();
+    });
+  }
+
   /// Rows whose screens are not built yet say so, instead of doing nothing.
   void _comingSoon(String what) {
     ScaffoldMessenger.of(context)
@@ -152,6 +173,16 @@ class _ProfileViewState extends State<ProfileView> {
     final updated = await Navigator.push<UserModel>(
       context,
       MaterialPageRoute(builder: (_) => EditProfileScreen(user: _user!)),
+    );
+    if (updated != null) setState(() => _user = updated);
+  }
+
+  /// Avatar tap: read-only user details (with a pencil to edit).
+  Future<void> _onOpenDetails() async {
+    if (_user == null) return;
+    final updated = await Navigator.push<UserModel>(
+      context,
+      MaterialPageRoute(builder: (_) => UserDetailsScreen(user: _user!)),
     );
     if (updated != null) setState(() => _user = updated);
   }
@@ -207,10 +238,13 @@ class _ProfileViewState extends State<ProfileView> {
       child: CustomScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
+          // Space above the header, like the Market and Showroom tabs.
+          const SliverToBoxAdapter(child: SizedBox(height: PMSpacing.lg)),
+
           SliverToBoxAdapter(
             child: ProfileIdentityCard(
               user: user,
-              onEditTap: _onEditProfile,
+              onEditTap: _onOpenDetails,
             ),
           ),
 
@@ -233,6 +267,17 @@ class _ProfileViewState extends State<ProfileView> {
                   }),
           ),
 
+          // A service centre shows on Profile as a store card.
+          if (_serviceCentre != null)
+            SliverToBoxAdapter(
+              child: MyStoreCard(
+                store: _serviceCentre!,
+                onTap: () =>
+                    _go(StorePublicPage(storeId: _serviceCentre!.id)),
+                onDashboardTap: () => _comingSoon('Service centre dashboard'),
+              ),
+            ),
+
           // ── Management: everything the user creates or edits
           const SliverToBoxAdapter(
             child: PMSectionHeader(title: 'Management'),
@@ -246,35 +291,24 @@ class _ProfileViewState extends State<ProfileView> {
                   onTap: _onEditProfile,
                 ),
                 PMFlatRow(
-                  icon: Icons.work_outline,
-                  label: 'Career',
-                  subtitle: 'Post jobs and manage your listings',
-                  onTap: () => _go(CareerScreen(userId: user.id)),
-                ),
-                PMFlatRow(
                   icon: Icons.handyman_outlined,
-                  label: 'Service managers',
-                  subtitle: 'Offer services and manage them',
-                  onTap: () => _go(ServiceManagerScreen(userId: user.id)),
-                ),
-                PMFlatRow(
-                  icon: Icons.description_outlined,
-                  label: 'My CV',
-                  trailing: Text(
-                    user.hasCv ? 'Uploaded' : 'Not uploaded',
-                    style: PMTextStyles.caption.copyWith(
-                      color: user.hasCv ? PMColors.success : PMColors.error,
+                  label: 'Service management',
+                  subtitle: 'Open a store, register a service',
+                  onTap: () => _goThenReload(
+                    ServiceManagerScreen(
+                      userId: user.id,
+                      showOpenStore: !user.hasStore,
+                      showOpenServiceCentre: _serviceCentre == null,
                     ),
                   ),
-                  onTap: () async {
-                    final updated = await Navigator.push<UserModel>(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => CvUploadScreen(user: user),
-                      ),
-                    );
-                    if (updated != null) setState(() => _user = updated);
-                  },
+                ),
+                PMFlatRow(
+                  icon: Icons.work_outline,
+                  label: 'Careers',
+                  subtitle: 'Hiring and open for work',
+                  onTap: () => _goThenReload(
+                    CareerScreen(userId: user.id, user: user),
+                  ),
                 ),
               ],
             ),
@@ -368,7 +402,7 @@ class _ProfileViewState extends State<ProfileView> {
   }
 
   // ─────────────────────────────────────────────
-  // SKELETON
+  // SKELETON — header, store card, then the three menu groups
   // ─────────────────────────────────────────────
   Widget _buildSkeleton() {
     return SingleChildScrollView(
@@ -380,9 +414,11 @@ class _ProfileViewState extends State<ProfileView> {
           const SizedBox(height: PMSpacing.md),
           _SkeletonBox(height: 220, margin: PMSpacing.md, radius: PMRadius.card),
           const SizedBox(height: PMSpacing.lg),
-          _SkeletonBox(height: 200, margin: PMSpacing.md, radius: PMRadius.card),
+          _SkeletonBox(height: 170, margin: PMSpacing.md, radius: PMRadius.card),
           const SizedBox(height: PMSpacing.lg),
-          _SkeletonBox(height: 160, margin: PMSpacing.md, radius: PMRadius.card),
+          _SkeletonBox(height: 220, margin: PMSpacing.md, radius: PMRadius.card),
+          const SizedBox(height: PMSpacing.lg),
+          _SkeletonBox(height: 220, margin: PMSpacing.md, radius: PMRadius.card),
         ],
       ),
     );
@@ -477,10 +513,11 @@ class _ProfileViewState extends State<ProfileView> {
     // This is a safety net in case the event is delayed.
     if (mounted) {
       setState(() {
-        _user    = null;
-        _store   = null;
-        _loading = false;
-        _error   = null;
+        _user          = null;
+        _store         = null;
+        _serviceCentre = null;
+        _loading       = false;
+        _error         = null;
       });
     }
   }

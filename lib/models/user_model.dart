@@ -15,6 +15,7 @@ class UserModel {
   final bool hasCv;
   final DateTime? cvUpdatedAt;
   final bool hasStore;
+  final String? gender; // 'male' | 'female' | 'other' | null
 
   const UserModel({
     required this.id,
@@ -33,6 +34,7 @@ class UserModel {
     required this.hasCv,
     this.cvUpdatedAt,
     required this.hasStore,
+    this.gender,
   });
 
   /// Construct from Supabase response map
@@ -56,6 +58,7 @@ class UserModel {
           ? DateTime.parse(map['cv_updated_at'] as String)
           : null,
       hasStore: map['has_store'] as bool? ?? false,
+      gender: map['gender'] as String?,
     );
   }
 
@@ -73,6 +76,7 @@ class UserModel {
     int? orderCount,
     int? applicationsCount,
     int? reviewsCount,
+    String? gender,
   }) {
     return UserModel(
       id: id,
@@ -91,6 +95,7 @@ class UserModel {
       hasCv: hasCv ?? this.hasCv,
       cvUpdatedAt: cvUpdatedAt ?? this.cvUpdatedAt,
       hasStore: hasStore ?? this.hasStore,
+      gender: gender ?? this.gender,
     );
   }
 }

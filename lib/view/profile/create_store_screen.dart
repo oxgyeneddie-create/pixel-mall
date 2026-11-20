@@ -1,6 +1,7 @@
 // lib/view/profile/create_store_screen.dart
 //
-// Shown when a user taps "Open a Store" on the Profile tab.
+// Shown for "Open a store" (product store) and, with a service category,
+// for "Open a service centre" (store_type = 'service').
 // This is the only place where store creation happens.
 //
 // Flow:
@@ -23,7 +24,15 @@ import '../../services/location_service.dart';
 import 'store_dashboard_screen.dart';
 
 class CreateStoreScreen extends StatefulWidget {
-  const CreateStoreScreen({super.key});
+  const CreateStoreScreen({
+    super.key,
+    this.serviceCategoryId,
+    this.serviceCategoryName,
+  });
+
+  /// Set when opening a service centre: the kind chosen in the picker.
+  final String? serviceCategoryId;
+  final String? serviceCategoryName;
 
   @override
   State<CreateStoreScreen> createState() => _CreateStoreScreenState();
@@ -39,6 +48,8 @@ class _CreateStoreScreenState extends State<CreateStoreScreen> {
   static const _textSub  = Color(0xFF6C6C70);
   static const _border   = Color(0xFFE6DFD2);
   static const _error    = Color(0xFFFF3B30);
+
+  bool get _isService => widget.serviceCategoryId != null;
 
   // ── Form state ────────────────────────────────────────────────
   final _formKey     = GlobalKey<FormState>();
@@ -77,6 +88,8 @@ class _CreateStoreScreenState extends State<CreateStoreScreen> {
   @override
   void initState() {
     super.initState();
+    _categoryId   = widget.serviceCategoryId;
+    _categoryName = widget.serviceCategoryName;
     _loadDropdowns();
     _prefillWhatsApp();
     _captureLocationSilently();
@@ -160,7 +173,12 @@ class _CreateStoreScreenState extends State<CreateStoreScreen> {
       return;
     }
     if (_categoryId == null) {
-      _snack('Please select what you sell.', isError: true);
+      _snack(
+        _isService
+            ? 'Please choose the kind of service.'
+            : 'Please select what you sell.',
+        isError: true,
+      );
       return;
     }
 
@@ -177,6 +195,7 @@ class _CreateStoreScreenState extends State<CreateStoreScreen> {
         logoFile:       _logoFile,
         lat:            _lat,
         lng:            _lng,
+        storeType:      _isService ? 'service' : 'product',
       );
 
       if (!mounted) return;
@@ -205,6 +224,13 @@ class _CreateStoreScreenState extends State<CreateStoreScreen> {
         createdAt:     DateTime.now(),
       );
 
+      // A service centre has no product dashboard: hand control back to
+      // the picker / Service management, which close themselves.
+      if (_isService) {
+        Navigator.pop(context, true);
+        return;
+      }
+
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(
@@ -217,7 +243,12 @@ class _CreateStoreScreenState extends State<CreateStoreScreen> {
       final msg = e.toString().replaceAll('Exception: ', '');
 
       if (msg.contains('USER_ALREADY_HAS_STORE')) {
-        _snack('You already have a store on Pixel Mall.', isError: true);
+        _snack(
+          _isService
+              ? 'You already have a service centre on Pixel Mall.'
+              : 'You already have a store on Pixel Mall.',
+          isError: true,
+        );
       } else if (msg.contains('INVALID_CITY_CODE')) {
         _snack('That city is not operational yet.', isError: true);
       } else if (msg.contains('INVALID_CATEGORY')) {
@@ -230,6 +261,35 @@ class _CreateStoreScreenState extends State<CreateStoreScreen> {
     } finally {
       if (mounted) setState(() => _submitting = false);
     }
+  }
+
+  /// The kind of service chosen in the picker. Read-only here.
+  Widget _lockedCategory() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      decoration: BoxDecoration(
+        color: _card,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: _border),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.check_circle, size: 20, color: _orange),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              _categoryName ?? 'Service',
+              style: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+                color: _textMain,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   void _snack(String msg, {bool isError = false}) {
@@ -297,6 +357,12 @@ class _CreateStoreScreenState extends State<CreateStoreScreen> {
                               ],
                             ),
                           ),
+                          if (_isService)
+                            _section(
+                              label: 'Kind of service',
+                              child: _lockedCategory(),
+                            ),
+                          if (!_isService)
                           _section(
                             label: 'What you sell',
                             child: _dropdown(
@@ -462,7 +528,7 @@ class _CreateStoreScreenState extends State<CreateStoreScreen> {
           right:  0,
           child: Center(
             child: Text(
-              'Open your store',
+              _isService ? 'Open your service centre' : 'Open your store',
               style: TextStyle(
                 color:      Colors.white.withOpacity(0.92),
                 fontSize:   20,
@@ -696,8 +762,8 @@ class _CreateStoreScreenState extends State<CreateStoreScreen> {
                     color: Colors.white, strokeWidth: 2.5,
                   ),
                 )
-              : const Text(
-                  'Open store',
+              : Text(
+                  _isService ? 'Open service centre' : 'Open store',
                   style: TextStyle(
                     fontSize:      16,
                     fontWeight:    FontWeight.w600,
