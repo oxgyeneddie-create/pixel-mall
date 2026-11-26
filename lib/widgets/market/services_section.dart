@@ -38,7 +38,7 @@ final serviceCategoryCountsProvider =
 });
 
 /// Image + label + count + gap.
-const double _kRowHeight = 296;
+const double _kRowHeight = 261;
 
 /// A sliver: drop it straight into the Market CustomScrollView.
 class ServicesSection extends ConsumerWidget {

@@ -203,11 +203,12 @@ class StoreService {
     }
   }
 
-  /// Returns the service centre owned by the current user, or null.
-  Future<StoreModel?> fetchMyServiceCentre() async {
-    final user = _db.auth.currentUser;
-    if (user == null) return null;
-
+  /// Returns the service centre owned by [ownerId], or null.
+  ///
+  /// [ownerId] must be public.users.id, which is what stores.owner_id holds
+  /// (the create RPC translates the auth uid into it). The auth uid matches
+  /// no store, so never pass it here.
+  Future<StoreModel?> fetchMyServiceCentre({required String ownerId}) async {
     try {
       final row = await _db
           .from('stores')
@@ -218,7 +219,7 @@ class StoreService {
             'rating, review_count, is_active, created_at, '
             'categories!category_id(name)',
           )
-          .eq('owner_id', user.id)
+          .eq('owner_id', ownerId)
           .eq('store_type', 'service')
           .order('created_at')
           .limit(1)

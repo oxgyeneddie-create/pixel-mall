@@ -39,6 +39,7 @@ import '../widgets/store/store_message_sheet.dart';
 import '../widgets/store/store_products_section.dart';
 import '../widgets/store/store_reviews_section.dart';
 import 'product_detail_screen.dart';
+import 'service_centre_page.dart';
      import '../widgets/store/store_hours_section.dart';
 
 // ─────────────────────────────────────────
@@ -105,7 +106,19 @@ class StorePublicPage extends ConsumerWidget {
           child: CircularProgressIndicator(color: PixelColors.orange),
         ),
         error: (e, _) => _ErrorBody(message: e.toString()),
-        data: (store) => _StoreBody(store: store, isDark: isDark),
+        // Service centres get a page designed for their kind of service;
+        // everything else keeps the standard store page.
+        data: (store) => store.isServiceCentre
+                            ? ServiceCentrePage(
+                store: store,
+                isDark: isDark,
+                followRow: ({required bool showFollow}) => _FollowRow(
+                  store: store,
+                  isDark: isDark,
+                  showFollow: showFollow,
+                ),
+              )
+            : _StoreBody(store: store, isDark: isDark),
       ),
     );
   }

@@ -1,17 +1,25 @@
 // lib/view/profile/service_category_picker_screen.dart
 //
-// First window of "Open a service centre": the person chooses the kind of
-// service they will offer (the service categories: food, delivery and
-// transport, and so on). The choice opens the centre form with that kind
-// locked in. Pops with true once the centre has been created.
+// Second window of "Open a service centre" (after the welcome screen): the
+// person chooses the kind of service they will offer. One photo card per
+// kind, two across. The choice opens the centre form with that kind locked
+// in. Pops with true once the centre has been created.
+//
+// Card photos are the bundled assets/categories/<slug>.webp (no egress); a
+// missing photo keeps the category icon. Card proportions follow
+// kCategoryCardWidth / kCategoryCardImageHeight so this grid matches the
+// Services row on the Market and Talent tabs.
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../services/store_service.dart';
 import '../../utils/pm_theme.dart';
+import '../../utils/service_type.dart';
 import '../../widgets/profile/pm_profile_widgets.dart';
-import 'create_store_screen.dart';
+import '../../widgets/talent/talent_cards.dart'
+    show TalentCategoryVisuals, kCategoryCardWidth, kCategoryCardImageHeight;
+import 'service_centre_setup_screen.dart';
 
 class ServiceCategoryPickerScreen extends StatefulWidget {
   const ServiceCategoryPickerScreen({super.key});
@@ -23,6 +31,9 @@ class ServiceCategoryPickerScreen extends StatefulWidget {
 
 class _ServiceCategoryPickerScreenState
     extends State<ServiceCategoryPickerScreen> {
+  /// Label height under each photo (gap + two lines of 15 px text).
+  static const double _labelSpace = 51;
+
   List<Map<String, dynamic>> _categories = [];
   bool _loading = true;
   bool _failed = false;
@@ -59,35 +70,13 @@ class _ServiceCategoryPickerScreenState
     final created = await Navigator.push<bool>(
       context,
       MaterialPageRoute(
-        builder: (_) => CreateStoreScreen(
+        builder: (_) => ServiceCentreSetupScreen(
           serviceCategoryId: category['id'] as String,
           serviceCategoryName: category['name'] as String,
         ),
       ),
     );
     if (created == true && mounted) Navigator.pop(context, true);
-  }
-
-  /// Icon by category name; unknown names fall back to a generic one.
-  static IconData _iconFor(String name) {
-    final n = name.toLowerCase();
-    if (n.contains('food') || n.contains('restaurant')) {
-      return Icons.restaurant_outlined;
-    }
-    if (n.contains('transport') || n.contains('deliver')) {
-      return Icons.local_shipping_outlined;
-    }
-    if (n.contains('financ')) return Icons.account_balance_outlined;
-    if (n.contains('educat')) return Icons.school_outlined;
-    if (n.contains('tech')) return Icons.devices_outlined;
-    if (n.contains('art') || n.contains('craft')) return Icons.palette_outlined;
-    if (n.contains('real estate') || n.contains('accommodation')) {
-      return Icons.apartment_outlined;
-    }
-    if (n.contains('agri')) return Icons.agriculture_outlined;
-    if (n.contains('engineer')) return Icons.engineering_outlined;
-    if (n.contains('entertain')) return Icons.theater_comedy_outlined;
-    return Icons.handyman_outlined;
   }
 
   Widget _body() {
@@ -103,11 +92,9 @@ class _ServiceCategoryPickerScreenState
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
+              const Text(
                 "Couldn't load the service kinds.",
-                style: PMTextStyles.bodyRegular.copyWith(
-                  color: PMColors.textSecondary,
-                ),
+                style: ServiceType.body,
               ),
               const SizedBox(height: PMSpacing.md),
               PMOrangeButton(label: 'Try Again', onTap: _load),
@@ -116,40 +103,54 @@ class _ServiceCategoryPickerScreenState
         ),
       );
     }
-    return ListView(
-      padding: const EdgeInsets.only(bottom: PMSpacing.xl),
-      children: [
-        Padding(
+    return CustomScrollView(
+      slivers: [
+        const SliverToBoxAdapter(
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(
+              PMSpacing.md, PMSpacing.sm, PMSpacing.md, PMSpacing.md,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'What kind of service will you offer?',
+                  style: ServiceType.screenHeading,
+                ),
+                SizedBox(height: PMSpacing.xs + 2),
+                Text(
+                  'Pick one. You can open another centre for a different '
+                  'kind later.',
+                  style: ServiceType.body,
+                ),
+              ],
+            ),
+          ),
+        ),
+        SliverPadding(
           padding: const EdgeInsets.fromLTRB(
-            PMSpacing.md, PMSpacing.sm, PMSpacing.md, 0,
+            PMSpacing.md, 0, PMSpacing.md, PMSpacing.xl,
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-        Text(
-          'What kind of service will you offer?',
-          style: PMTextStyles.headline2,
-        ),
-        const SizedBox(height: PMSpacing.xs),
-        Text(
-          'Pick one. You can open another centre for a different kind later.',
-          style: PMTextStyles.bodyRegular.copyWith(
-            color: PMColors.textSecondary,
+          sliver: SliverGrid(
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 2,
+              crossAxisSpacing: 12,
+              mainAxisSpacing: PMSpacing.md,
+              childAspectRatio:
+                  kCategoryCardWidth / (kCategoryCardImageHeight + _labelSpace),
+            ),
+            delegate: SliverChildBuilderDelegate(
+              (context, i) {
+                final category = _categories[i];
+                return _KindCard(
+                  label: category['name'] as String,
+                  slug: category['slug'] as String?,
+                  onTap: () => _choose(category),
+                );
+              },
+              childCount: _categories.length,
+            ),
           ),
-        ),
-            ],
-          ),
-        ),
-        const SizedBox(height: PMSpacing.sm),
-        PMFlatGroup(
-          children: [
-            for (final category in _categories)
-              PMFlatRow(
-                icon: _iconFor(category['name'] as String),
-                label: category['name'] as String,
-                onTap: () => _choose(category),
-              ),
-          ],
         ),
       ],
     );
@@ -167,11 +168,80 @@ class _ServiceCategoryPickerScreenState
         surfaceTintColor: Colors.transparent,
         title: const Text(
           'Open a service centre',
-          style: PMTextStyles.headline2,
+          style: ServiceType.centreName,
         ),
         centerTitle: false,
       ),
       body: _body(),
+    );
+  }
+}
+
+// ─────────────────────────────────────────
+//  KIND CARD: photo with the name underneath
+// ─────────────────────────────────────────
+
+class _KindCard extends StatelessWidget {
+  const _KindCard({
+    required this.label,
+    required this.slug,
+    required this.onTap,
+  });
+
+  final String label;
+  final String? slug;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: label,
+      child: GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Container(
+                width: double.infinity,
+                clipBehavior: Clip.antiAlias,
+                decoration: BoxDecoration(
+                  color: PMColors.primaryLight,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    Center(
+                      child: Icon(
+                        TalentCategoryVisuals.iconFor(slug),
+                        size: 40,
+                        color: PMColors.primary,
+                      ),
+                    ),
+                    Image.asset(
+                      TalentCategoryVisuals.imageFor(slug),
+                      fit: BoxFit.cover,
+                      // A missing photo keeps the icon underneath.
+                      errorBuilder: (context, error, stackTrace) =>
+                          const SizedBox.shrink(),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              label,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: ServiceType.categoryName,
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

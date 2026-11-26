@@ -16,6 +16,7 @@ import 'profile/my_applications_screen.dart';
 import 'profile/messages_screen.dart';
 import 'profile/store_dashboard_screen.dart';
 import 'profile/edit_profile_screen.dart';
+import 'profile/edit_service_centre_screen.dart';
 import 'profile/user_details_screen.dart';
 import 'profile/wishlist_screen.dart';
 import 'profile/order_history_screen.dart';
@@ -124,7 +125,8 @@ class _ProfileViewState extends State<ProfileView> {
 
       StoreModel? serviceCentre;
       try {
-        serviceCentre = await StoreService.instance.fetchMyServiceCentre();
+        serviceCentre = await StoreService.instance
+            .fetchMyServiceCentre(ownerId: user.id);
       } catch (e, st) {
         debugPrint('[ProfileView] service centre fetch failed: $e\n$st');
       }
@@ -274,7 +276,10 @@ class _ProfileViewState extends State<ProfileView> {
                 store: _serviceCentre!,
                 onTap: () =>
                     _go(StorePublicPage(storeId: _serviceCentre!.id)),
-                onDashboardTap: () => _comingSoon('Service centre dashboard'),
+                actionLabel: 'Edit service centre',
+                onDashboardTap: () => _goThenReload(
+                  EditServiceCentreScreen(centre: _serviceCentre!),
+                ),
               ),
             ),
 

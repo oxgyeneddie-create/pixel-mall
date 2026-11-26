@@ -341,16 +341,16 @@ class TalentJobCard extends StatelessWidget {
 
 // ─────────────────────────────────────────
 //  CATEGORY CARD
-//  Portrait photo card (150 x 225) with the label underneath,
+//  Photo card (180 x 190) with the label underneath,
 //  for the horizontal row on the Talent tab. If the photo asset
 //  is missing, the card shows the category icon instead.
 // ─────────────────────────────────────────
 
-const double kCategoryCardWidth = 150;
-const double kCategoryCardImageHeight = 225;
+const double kCategoryCardWidth = 180;
+const double kCategoryCardImageHeight = 190;
 
 /// Card + two lines of label: the height of the horizontal row.
-const double kCategoryRowHeight = 276;
+const double kCategoryRowHeight = 241;
 
 class TalentCategoryCard extends StatelessWidget {
   const TalentCategoryCard({

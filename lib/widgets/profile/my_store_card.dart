@@ -23,11 +23,16 @@ class MyStoreCard extends StatelessWidget {
   final VoidCallback onDashboardTap;
   final VoidCallback? onTap;
 
+  /// Label of the button at the bottom of the card. A product store says
+  /// "View Dashboard"; a service centre says "Edit service centre".
+  final String actionLabel;
+
   const MyStoreCard({
     super.key,
     required this.store,
     required this.onDashboardTap,
     this.onTap,
+    this.actionLabel = 'View Dashboard',
   });
 
   // Space above the logo so the photo shows before the content begins.
@@ -128,7 +133,7 @@ class MyStoreCard extends StatelessWidget {
                     const SizedBox(height: 16),
 
                     PMOrangeButton(
-                      label: 'View Dashboard',
+                      label: actionLabel,
                       width: double.infinity,
                       onTap: onDashboardTap,
                     ),

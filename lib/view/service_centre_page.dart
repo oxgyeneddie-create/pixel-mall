@@ -1,0 +1,523 @@
+// lib/view/service_centre_page.dart
+//
+// Buyer-facing page of a service centre (a `stores` row with
+// store_type = 'service'). Opened by StorePublicPage, which hands service
+// rows over to this widget, so every existing entry point keeps working.
+//
+// Deliberately different from the product store page:
+//   - shorter flat cover, no fade, no glass identity card
+//   - square rounded DP on the left, name under it on the page background
+//   - no products block, ever
+//   - blocks and their order come from ServiceLayoutSpec, chosen by the
+//     centre's service category (hospitality, education, health, mobile,
+//     general). See utils/service_layout.dart.
+//
+// Layout (top -> bottom):
+//   1. Cover photo, square DP overlapping its bottom edge
+//   2. Name, "kind · city · rating", followers + Follow
+//   3. (mobile layout only) contact buttons
+//   4. Blocks in spec order: about, hours, location, reviews
+//   Pinned at the bottom (all layouts except mobile): contact bar.
+//
+// Not here yet: what the centre offers (menu, rooms, programmes,
+// departments). That needs its own table and is the next step.
+
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../core/theme/app_theme.dart';
+import '../models/store_model.dart';
+import '../services/store_page_service.dart';
+import '../utils/directions_launcher.dart';
+import '../utils/service_layout.dart';
+import '../widgets/store/fnb_menu_section.dart';
+import '../widgets/store/glass.dart';
+import '../widgets/store/image_viewer.dart';
+import '../widgets/store/store_hours_section.dart';
+import '../widgets/store/store_info_sections.dart';
+import '../widgets/store/store_message_sheet.dart';
+import '../widgets/store/store_reviews_section.dart';
+
+// ─────────────────────────────────────────
+//  PROVIDERS
+// ─────────────────────────────────────────
+
+/// Social links + the owner's WhatsApp on/off switch.
+final _extrasProvider = FutureProvider.autoDispose
+    .family<StorePageExtras, String>((ref, storeId) {
+  return StorePageService.instance.fetchExtras(storeId);
+});
+
+/// City code -> display name (KLA -> Kampala).
+final _cityNameProvider =
+    FutureProvider.autoDispose.family<String?, String>((ref, code) {
+  if (code.isEmpty) return Future<String?>.value(null);
+  return StorePageService.instance.fetchCityName(code);
+});
+
+// ─────────────────────────────────────────
+//  PAGE
+// ─────────────────────────────────────────
+
+class ServiceCentrePage extends ConsumerWidget {
+  const ServiceCentrePage({
+    super.key,
+    required this.store,
+    required this.isDark,
+    required this.followRow,
+  });
+
+  final StoreModel store;
+  final bool isDark;
+
+  /// Followers + Follow button. Built by StorePublicPage because the
+  /// follow state lives there.
+  final Widget Function({required bool showFollow}) followRow;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final spec = ServiceLayoutSpec.forCategory(store.categoryName);
+
+    final extras = ref.watch(_extrasProvider(store.id)).valueOrNull ??
+        StorePageExtras.empty;
+    final isOwn =
+        ref.watch(reviewSummaryProvider(store.id)).valueOrNull?.isOwnStore ??
+            false;
+    final cityName =
+        ref.watch(_cityNameProvider(store.cityCode)).valueOrNull ??
+            store.cityName;
+
+    // WhatsApp is offered only when the owner switched it on AND saved a number.
+    final number = store.whatsapp?.trim() ?? '';
+    final whatsappNumber =
+        (extras.whatsappEnabled && number.isNotEmpty) ? number : null;
+
+    final inlineActions = spec.actionsFirst && !isOwn;
+    final pinnedActions = !spec.actionsFirst && !isOwn;
+    final topPad = MediaQuery.of(context).padding.top;
+
+    final actions = _ContactActions(
+      store: store,
+      label: spec.actionLabel,
+      whatsappNumber: whatsappNumber,
+      isDark: isDark,
+    );
+
+    return Stack(
+      children: [
+        CustomScrollView(
+          slivers: [
+            SliverToBoxAdapter(
+              child: _Header(
+                store: store,
+                spec: spec,
+                cityName: cityName,
+                isDark: isDark,
+                followRow: followRow(showFollow: !isOwn),
+              ),
+            ),
+            if (inlineActions)
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                  child: actions,
+                ),
+              ),
+            for (final section in spec.sections)
+              SliverToBoxAdapter(
+                child: _buildSection(
+                  section,
+                  spec: spec,
+                  extras: extras,
+                  cityName: cityName,
+                ),
+              ),
+            SliverPadding(
+              padding: EdgeInsets.only(bottom: pinnedActions ? 120 : 48),
+            ),
+          ],
+        ),
+        Positioned(
+          left: 12,
+          top: topPad + 8,
+          child: GlassIconButton(
+            icon: Icons.arrow_back,
+            label: 'Back',
+            onTap: () => Navigator.of(context).maybePop(),
+          ),
+        ),
+        if (pinnedActions)
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: Glass(
+              borderRadius:
+                  const BorderRadius.vertical(top: Radius.circular(20)),
+              padding: EdgeInsets.fromLTRB(
+                16,
+                12,
+                16,
+                12 + MediaQuery.of(context).padding.bottom,
+              ),
+              child: actions,
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildSection(
+    ServiceSection section, {
+    required ServiceLayoutSpec spec,
+    required StorePageExtras extras,
+    required String cityName,
+  }) {
+    switch (section) {
+      case ServiceSection.menu:
+        return FnbMenuSection(
+          storeId: store.id,
+          storeName: store.name,
+          isDark: isDark,
+        );
+      case ServiceSection.about:
+        return _AboutBlock(store: store, extras: extras, isDark: isDark);
+      case ServiceSection.hours:
+        return StoreHoursSection(storeId: store.id, isDark: isDark);
+      case ServiceSection.location:
+        return StoreLocationSection(
+          store: store,
+          cityName: cityName,
+          isDark: isDark,
+          title: spec.locationTitle,
+          showMap: spec.showMap,
+        );
+      case ServiceSection.reviews:
+        return StoreReviewsSection(storeId: store.id, isDark: isDark);
+    }
+  }
+}
+
+// ─────────────────────────────────────────
+//  HEADER: cover, DP, name
+// ─────────────────────────────────────────
+
+class _Header extends StatelessWidget {
+  const _Header({
+    required this.store,
+    required this.spec,
+    required this.cityName,
+    required this.isDark,
+    required this.followRow,
+  });
+
+  final StoreModel store;
+  final ServiceLayoutSpec spec;
+  final String cityName;
+  final bool isDark;
+  final Widget followRow;
+
+  static const double _dpSize = 88;
+  static const double _dpOverlap = 44;
+
+  @override
+  Widget build(BuildContext context) {
+    final background =
+        isDark ? PixelColors.darkBackground : PixelColors.lightBackground;
+    final textPrimary =
+        isDark ? PixelColors.darkTextPrimary : PixelColors.lightTextPrimary;
+    final textSecond =
+        isDark ? PixelColors.darkTextSecond : PixelColors.lightTextSecond;
+
+    final meta = <String>[
+      if (store.categoryName.isNotEmpty) store.categoryName,
+      if (cityName.isNotEmpty) cityName,
+      if (store.reviewCount > 0)
+        '${store.rating.toStringAsFixed(1)} (${store.reviewCount})',
+    ].join(' · ');
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          height: spec.coverHeight + _dpOverlap,
+          child: Stack(
+            children: [
+              Positioned(
+                left: 0,
+                right: 0,
+                top: 0,
+                height: spec.coverHeight,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: store.hasCover
+                      ? () => showImageViewer(
+                            context,
+                            imageUrl: store.coverUrl!,
+                            heroTag: 'service-cover-${store.id}',
+                          )
+                      : null,
+                  child: store.hasCover
+                      ? CachedNetworkImage(
+                          imageUrl: store.coverUrl!,
+                          fit: BoxFit.cover,
+                          memCacheWidth: 1080,
+                          errorWidget: (_, __, ___) => ColoredBox(
+                            color: PixelColors.primary.withOpacity(0.12),
+                          ),
+                        )
+                      : ColoredBox(
+                          color: PixelColors.primary.withOpacity(0.12),
+                        ),
+                ),
+              ),
+              Positioned(
+                left: 16,
+                bottom: 0,
+                child: GestureDetector(
+                  onTap: store.hasLogo
+                      ? () => showImageViewer(
+                            context,
+                            imageUrl: store.logoUrl!,
+                            heroTag: 'service-logo-${store.id}',
+                          )
+                      : null,
+                  child: _Dp(
+                    logoUrl: store.logoUrl,
+                    name: store.name,
+                    size: _dpSize,
+                    ringColor: background,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                store.name,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.4,
+                  color: textPrimary,
+                ),
+              ),
+              if (meta.isNotEmpty) ...[
+                const SizedBox(height: 2),
+                Text(
+                  meta,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 13, color: textSecond),
+                ),
+              ],
+              const SizedBox(height: 12),
+              followRow,
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Square rounded DP. Falls back to the first letter of the name.
+class _Dp extends StatelessWidget {
+  const _Dp({
+    required this.logoUrl,
+    required this.name,
+    required this.size,
+    required this.ringColor,
+  });
+
+  final String? logoUrl;
+  final String name;
+  final double size;
+  final Color ringColor;
+
+  static const double _ring = 3;
+  static const double _radius = 22;
+
+  @override
+  Widget build(BuildContext context) {
+    final hasLogo = logoUrl != null && logoUrl!.isNotEmpty;
+    final initial = ColoredBox(
+      color: PixelColors.primary,
+      child: Center(
+        child: Text(
+          name.isNotEmpty ? name[0].toUpperCase() : '?',
+          style: const TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.w700,
+            fontSize: 32,
+          ),
+        ),
+      ),
+    );
+
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: ringColor,
+        borderRadius: BorderRadius.circular(_radius),
+        border: Border.all(color: ringColor, width: _ring),
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(_radius - _ring),
+        child: hasLogo
+            ? CachedNetworkImage(
+                imageUrl: logoUrl!,
+                fit: BoxFit.cover,
+                memCacheWidth: 240,
+                errorWidget: (_, __, ___) => initial,
+              )
+            : initial,
+      ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────
+//  ABOUT
+// ─────────────────────────────────────────
+
+class _AboutBlock extends StatelessWidget {
+  const _AboutBlock({
+    required this.store,
+    required this.extras,
+    required this.isDark,
+  });
+
+  final StoreModel store;
+  final StorePageExtras extras;
+  final bool isDark;
+
+  @override
+  Widget build(BuildContext context) {
+    final description = store.description.trim();
+    final hasLinks = extras.socialLinks.isNotEmpty;
+    if (description.isEmpty && !hasLinks) return const SizedBox.shrink();
+
+    final textPrimary =
+        isDark ? PixelColors.darkTextPrimary : PixelColors.lightTextPrimary;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 24, 16, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'About',
+            style: TextStyle(
+              fontSize: 17,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -0.2,
+              color: textPrimary,
+            ),
+          ),
+          const SizedBox(height: 8),
+          if (description.isNotEmpty)
+            StoreExpandableText(text: description, isDark: isDark),
+          if (hasLinks) ...[
+            const SizedBox(height: 14),
+            StoreSocialLinks(links: extras.socialLinks, isDark: isDark),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────
+//  CONTACT BUTTONS
+// ─────────────────────────────────────────
+
+/// Main contact button (opens the message sheet) plus a directions shortcut
+/// when the centre has a pin.
+class _ContactActions extends StatelessWidget {
+  const _ContactActions({
+    required this.store,
+    required this.label,
+    required this.whatsappNumber,
+    required this.isDark,
+  });
+
+  final StoreModel store;
+  final String label;
+  final String? whatsappNumber;
+  final bool isDark;
+
+  @override
+  Widget build(BuildContext context) {
+    final border = isDark ? PixelColors.darkBorder : PixelColors.lightBorder;
+    final surface = isDark ? PixelColors.darkSurface : PixelColors.lightSurface;
+    final iconColor =
+        isDark ? PixelColors.darkTextPrimary : PixelColors.lightTextPrimary;
+
+    return Row(
+      children: [
+        Expanded(
+          child: SizedBox(
+            height: 48,
+            child: ElevatedButton(
+              onPressed: () => showStoreMessageSheet(
+                context,
+                storeId: store.id,
+                storeName: store.name,
+                storeLogoUrl: store.logoUrl,
+                isDark: isDark,
+                whatsappNumber: whatsappNumber,
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: PixelColors.primary,
+                foregroundColor: Colors.white,
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              child: Text(
+                label,
+                style:
+                    const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+              ),
+            ),
+          ),
+        ),
+        if (store.hasLocation) ...[
+          const SizedBox(width: 10),
+          Semantics(
+            button: true,
+            label: 'Get directions',
+            child: GestureDetector(
+              onTap: () => DirectionsLauncher.openDirections(
+                lat: store.lat!,
+                lng: store.lng!,
+              ),
+              child: Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: surface,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: border),
+                ),
+                child: Icon(Icons.directions_outlined, color: iconColor),
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}

@@ -14,7 +14,7 @@ import '../../utils/pm_theme.dart';
 import '../../widgets/profile/pm_profile_widgets.dart';
 import 'create_store_screen.dart';
 import 'my_services_screen.dart';
-import 'service_category_picker_screen.dart';
+import 'service_welcome_screen.dart';
 
 class ServiceManagerScreen extends StatelessWidget {
   const ServiceManagerScreen({
@@ -45,7 +45,7 @@ class ServiceManagerScreen extends StatelessWidget {
   Future<void> _openServiceCentre(BuildContext context) async {
     final created = await Navigator.push<bool>(
       context,
-      MaterialPageRoute(builder: (_) => const ServiceCategoryPickerScreen()),
+      MaterialPageRoute(builder: (_) => const ServiceWelcomeScreen()),
     );
     if (created == true && context.mounted) {
       // Back to Profile, which reloads and shows the new centre as a card.
