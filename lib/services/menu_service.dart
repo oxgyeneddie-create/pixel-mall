@@ -2,7 +2,8 @@
 //
 // Data access for Food & Beverages service centres: the menu
 // (public.menu_items), the dine-in / takeaway / delivery options
-// (stores.service_details) and menu photos (storage bucket `menu-images`).
+// (stores.service_details), menu photos (storage bucket `menu-images`) and
+// the number customers send their order to.
 //
 // Owner-only writes are enforced by RLS. RLS blocks silently (0 rows, no
 // error), so every write checks that a row actually came back.
@@ -31,7 +32,7 @@ class MenuService {
   static const String _bucket = 'menu-images';
   static const String _columns =
       'id, store_id, name, description, price, section, image_url, '
-      'is_available, ingredients';
+      'image_urls, is_available, ingredients, spice_levels';
 
   /// A menu is read in one request; this cap only guards against a runaway
   /// row count.
@@ -82,8 +83,9 @@ class MenuService {
     required num price,
     required String section,
     required bool isAvailable,
-    String? imageUrl,
+    required List<String> imageUrls,
     List<String> ingredients = const [],
+    List<SpiceLevel> spiceLevels = const [],
   }) async {
     final values = <String, dynamic>{
       'name': name.trim(),
@@ -91,8 +93,11 @@ class MenuService {
       'price': price,
       'section': section.trim(),
       'is_available': isAvailable,
-      'image_url': imageUrl,
+      // image_url mirrors the first photo so older readers keep working.
+      'image_url': imageUrls.isEmpty ? null : imageUrls.first,
+      'image_urls': imageUrls,
       'ingredients': ingredients,
+      'spice_levels': [for (final level in spiceLevels) level.key],
     };
 
     try {
@@ -137,7 +142,7 @@ class MenuService {
     }
   }
 
-  /// Deletes the item and, best effort, its photo.
+  /// Deletes the item and, best effort, its photos.
   Future<void> deleteItem(MenuItem item) async {
     try {
       final rows = await _db
@@ -152,7 +157,7 @@ class MenuService {
       debugPrint('MenuService.deleteItem failed: $e\n$st');
       throw MenuException(_translate(e));
     }
-    if (item.hasImage) await removeImage(item.imageUrl!);
+    await removeImages(item.imageUrls);
   }
 
   // ── Photos ────────────────────────────────────────────────────
@@ -160,7 +165,7 @@ class MenuService {
   /// Uploads a picked photo and returns its public URL.
   Future<String> uploadImage(String storeId, XFile file) async {
     final ext = file.path.split('.').last.toLowerCase();
-    final path = '$storeId/${DateTime.now().millisecondsSinceEpoch}.$ext';
+    final path = '$storeId/${DateTime.now().microsecondsSinceEpoch}.$ext';
     try {
       final bytes = await file.readAsBytes();
       await _db.storage.from(_bucket).uploadBinary(
@@ -182,6 +187,33 @@ class MenuService {
       publicUrl: publicUrl,
     );
     if (!ok) debugPrint('MenuService.removeImage: could not remove $publicUrl');
+  }
+
+  Future<void> removeImages(Iterable<String> publicUrls) async {
+    for (final url in publicUrls) {
+      await removeImage(url);
+    }
+  }
+
+  // ── Ordering ──────────────────────────────────────────────────
+
+  /// The number orders are sent to, or null when the owner has not switched
+  /// WhatsApp on or has not saved a number.
+  Future<String?> fetchWhatsappNumber(String storeId) async {
+    try {
+      final row = await _db
+          .from('stores')
+          .select('whatsapp, whatsapp_enabled')
+          .eq('id', storeId)
+          .maybeSingle();
+      if (row == null) return null;
+      final enabled = row['whatsapp_enabled'] as bool? ?? false;
+      final number = (row['whatsapp'] as String?)?.trim() ?? '';
+      return enabled && number.isNotEmpty ? number : null;
+    } on PostgrestException catch (e, st) {
+      debugPrint('MenuService.fetchWhatsappNumber failed: $e\n$st');
+      throw MenuException(_translate(e));
+    }
   }
 
   // ── Options ───────────────────────────────────────────────────
@@ -258,4 +290,10 @@ final fnbHasMenuProvider =
 final fnbOptionsProvider =
     FutureProvider.autoDispose.family<FnbOptions, String>((ref, storeId) {
   return MenuService.instance.fetchOptions(storeId);
+});
+
+/// Where a customer's order goes. Null = no WhatsApp ordering for this centre.
+final fnbWhatsappProvider =
+    FutureProvider.autoDispose.family<String?, String>((ref, storeId) {
+  return MenuService.instance.fetchWhatsappNumber(storeId);
 });

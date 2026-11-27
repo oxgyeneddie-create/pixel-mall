@@ -16,6 +16,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../services/chat_service.dart';
+import '../../utils/whatsapp_number.dart';
 import '../../view/chat/chat_screen.dart';
 
 Future<void> showStoreMessageSheet(
@@ -97,24 +98,13 @@ Future<void> _openWhatsApp(
   required String storeName,
 }) async {
   final text = Uri.encodeComponent('Hi, I found $storeName on Pixel Mall!');
-  final uri = Uri.parse('https://wa.me/${_waNumber(number)}?text=$text');
+  final uri = Uri.parse('https://wa.me/${whatsappDigits(number)}?text=$text');
   final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
   if (!ok) {
     messenger.showSnackBar(
       const SnackBar(content: Text('Could not open WhatsApp.')),
     );
   }
-}
-
-/// wa.me needs the full international number, digits only.
-///   +256 771 234567 -> 256771234567
-///   0771234567      -> 256771234567 (Uganda default for local numbers)
-String _waNumber(String raw) {
-  final trimmed = raw.trim();
-  final digits = trimmed.replaceAll(RegExp(r'\D'), '');
-  if (trimmed.startsWith('+')) return digits;
-  if (digits.startsWith('0')) return '256${digits.substring(1)}';
-  return digits;
 }
 
 enum _MessageChoice { inApp, whatsapp }

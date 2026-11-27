@@ -4,9 +4,13 @@
 // Pops true when something changed (saved or deleted) so the menu list
 // reloads.
 //
-// Photo handling: the new photo is uploaded first, then the row is saved,
-// then the replaced photo is removed. If the save fails the fresh upload is
+// Photos: up to [kMaxMenuPhotos], all shown equally when the dish is opened.
+// The first one is the small picture on the menu card. New photos are uploaded first, then the row is saved, then photos
+// the owner removed are deleted. If the save fails the fresh uploads are
 // removed again, so a failed save never leaves an orphaned file behind.
+//
+// Spice level: the owner ticks the levels customers may choose from. None
+// ticked means the dish has no spice choice.
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart' show Uint8List, debugPrint;
@@ -49,9 +53,8 @@ class _MenuItemFormScreenState extends State<MenuItemFormScreen> {
   late final TextEditingController _section;
 
   late bool _available;
-  XFile? _newPhoto;
-  Uint8List? _newPhotoBytes; // preview of _newPhoto, read once on pick
-  late String? _photoUrl; // current saved photo, null once removed
+  late final List<_Photo> _photos; // in the order added
+  late final Set<SpiceLevel> _spice;
   bool _saving = false;
 
   bool get _editing => widget.item != null;
@@ -70,7 +73,10 @@ class _MenuItemFormScreenState extends State<MenuItemFormScreen> {
     );
     _section = TextEditingController(text: item?.section ?? kMenuSections[1]);
     _available = item?.isAvailable ?? true;
-    _photoUrl = item?.imageUrl;
+    _photos = [
+      for (final url in item?.imageUrls ?? const <String>[]) _Photo.saved(url),
+    ];
+    _spice = {...?item?.spiceLevels};
   }
 
   @override
@@ -97,22 +103,28 @@ class _MenuItemFormScreenState extends State<MenuItemFormScreen> {
       ..showSnackBar(SnackBar(content: Text(message)));
   }
 
-  Future<void> _pickPhoto() async {
+  Future<void> _pickPhotos() async {
+    final room = kMaxMenuPhotos - _photos.length;
+    if (room <= 0) return;
     try {
-      final file = await _picker.pickImage(
-        source: ImageSource.gallery,
+      final picked = await _picker.pickMultiImage(
         maxWidth: 1000,
         imageQuality: 80,
       );
-      if (file == null) return;
-      final bytes = await file.readAsBytes();
+      if (picked.isEmpty) return;
+      final files = picked.take(room).toList();
+      final bytes = await Future.wait(files.map((f) => f.readAsBytes()));
       if (!mounted) return;
       setState(() {
-        _newPhoto = file;
-        _newPhotoBytes = bytes;
+        for (var i = 0; i < files.length; i++) {
+          _photos.add(_Photo.picked(files[i], bytes[i]));
+        }
       });
+      if (picked.length > room) {
+        _snack('An item can have $kMaxMenuPhotos photos. The rest were skipped.');
+      }
     } catch (e, st) {
-      debugPrint('MenuItemForm: pick photo failed: $e\n$st');
+      debugPrint('MenuItemForm: pick photos failed: $e\n$st');
       if (mounted) _snack("Couldn't open your photos.");
     }
   }
@@ -122,14 +134,19 @@ class _MenuItemFormScreenState extends State<MenuItemFormScreen> {
     setState(() => _saving = true);
 
     final service = MenuService.instance;
-    final oldUrl = widget.item?.imageUrl;
-    String? uploaded;
+    final uploaded = <String>[];
 
     try {
-      var imageUrl = _photoUrl;
-      if (_newPhoto != null) {
-        uploaded = await service.uploadImage(widget.storeId, _newPhoto!);
-        imageUrl = uploaded;
+      final urls = <String>[];
+      for (final photo in _photos) {
+        final file = photo.file;
+        if (file == null) {
+          urls.add(photo.url!);
+        } else {
+          final url = await service.uploadImage(widget.storeId, file);
+          uploaded.add(url);
+          urls.add(url);
+        }
       }
 
       await service.saveItem(
@@ -140,24 +157,29 @@ class _MenuItemFormScreenState extends State<MenuItemFormScreen> {
         price: parsePriceInput(_price.text)!,
         section: _section.text,
         isAvailable: _available,
-        imageUrl: imageUrl,
+        imageUrls: urls,
         ingredients: parseIngredients(_ingredients.text),
+        spiceLevels: [
+          for (final level in SpiceLevel.values)
+            if (_spice.contains(level)) level,
+        ],
       );
 
-      // The row now points at the new photo (or none): drop the old file.
-      if (oldUrl != null && oldUrl != imageUrl) {
-        await service.removeImage(oldUrl);
-      }
+      // The row now points at the new list: drop the photos that left it.
+      await service.removeImages([
+        for (final url in widget.item?.imageUrls ?? const <String>[])
+          if (!urls.contains(url)) url,
+      ]);
       if (mounted) Navigator.pop(context, true);
     } on MenuException catch (e) {
-      if (uploaded != null) await service.removeImage(uploaded);
+      await service.removeImages(uploaded);
       if (mounted) {
         setState(() => _saving = false);
         _snack(e.message);
       }
     } catch (e, st) {
       debugPrint('MenuItemForm: save failed: $e\n$st');
-      if (uploaded != null) await service.removeImage(uploaded);
+      await service.removeImages(uploaded);
       if (mounted) {
         setState(() => _saving = false);
         _snack("Couldn't save this item. Please try again.");
@@ -224,84 +246,161 @@ class _MenuItemFormScreenState extends State<MenuItemFormScreen> {
     );
   }
 
-  Widget _photoBox() {
-    final Widget content;
-    if (_newPhotoBytes != null) {
-      content = Image.memory(_newPhotoBytes!, fit: BoxFit.cover);
-    } else if (_photoUrl != null && _photoUrl!.isNotEmpty) {
-      content = CachedNetworkImage(
-        imageUrl: _photoUrl!,
-        fit: BoxFit.cover,
-        memCacheWidth: 288,
-        fadeInDuration: Duration.zero,
-        errorWidget: (_, __, ___) => const Center(
-          child: Icon(Icons.broken_image_outlined,
-              color: PMColors.textSecondary),
-        ),
-      );
-    } else {
-      content = const Center(
-        child: Icon(
-          Icons.add_a_photo_outlined,
-          size: 30,
-          color: PMColors.textSecondary,
-        ),
-      );
-    }
+  Widget _photoStrip() {
+    const tile = 88.0;
+    final canAdd = _photos.length < kMaxMenuPhotos;
 
-    final hasPhoto =
-        _newPhoto != null || (_photoUrl != null && _photoUrl!.isNotEmpty);
-
-    return Row(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        GestureDetector(
-          onTap: _saving ? null : _pickPhoto,
-          child: Container(
-            width: 96,
-            height: 96,
-            clipBehavior: Clip.antiAlias,
-            decoration: BoxDecoration(
-              color: PMColors.cardLight,
-              borderRadius: BorderRadius.circular(PMRadius.card),
-            ),
-            child: content,
-          ),
+        Text('PHOTOS', style: PMTextStyles.sectionHeader),
+        const SizedBox(height: 2),
+        Text(
+          'Up to $kMaxMenuPhotos photos. The first one is the small picture '
+          'on your menu.',
+          style: PMTextStyles.caption,
         ),
-        const SizedBox(width: PMSpacing.md),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+        const SizedBox(height: PMSpacing.sm),
+        SizedBox(
+          height: tile,
+          child: ListView(
+            scrollDirection: Axis.horizontal,
             children: [
-              Text(
-                hasPhoto ? 'Photo added' : 'Add a photo',
-                style: PMTextStyles.bodyMedium,
-              ),
-              const SizedBox(height: 2),
-              Text(
-                'Optional. Dishes with photos get more orders.',
-                style: PMTextStyles.caption,
-              ),
-              if (hasPhoto)
-                TextButton(
-                  onPressed: _saving
-                      ? null
-                      : () => setState(() {
-                            _newPhoto = null;
-                            _newPhotoBytes = null;
-                            _photoUrl = null;
-                          }),
-                  style: TextButton.styleFrom(
-                    padding: EdgeInsets.zero,
-                    minimumSize: const Size(0, 32),
-                    alignment: Alignment.centerLeft,
-                  ),
-                  child: const Text(
-                    'Remove photo',
-                    style: TextStyle(color: PMColors.error),
+              for (var i = 0; i < _photos.length; i++)
+                Padding(
+                  padding: const EdgeInsets.only(right: PMSpacing.sm),
+                  child: _photoTile(i, tile),
+                ),
+              if (canAdd)
+                GestureDetector(
+                  onTap: _saving ? null : _pickPhotos,
+                  child: Container(
+                    width: tile,
+                    height: tile,
+                    decoration: BoxDecoration(
+                      color: PMColors.cardLight,
+                      borderRadius: BorderRadius.circular(PMRadius.card),
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(
+                          Icons.add_a_photo_outlined,
+                          size: 26,
+                          color: PMColors.textSecondary,
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          '${_photos.length}/$kMaxMenuPhotos',
+                          style: PMTextStyles.caption,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
             ],
           ),
+        ),
+      ],
+    );
+  }
+
+  Widget _photoTile(int index, double size) {
+    final photo = _photos[index];
+    final Widget image = photo.bytes != null
+        ? Image.memory(photo.bytes!, fit: BoxFit.cover)
+        : CachedNetworkImage(
+            imageUrl: photo.url!,
+            fit: BoxFit.cover,
+            memCacheWidth: 264,
+            fadeInDuration: Duration.zero,
+            errorWidget: (_, __, ___) => const Center(
+              child: Icon(
+                Icons.broken_image_outlined,
+                color: PMColors.textSecondary,
+              ),
+            ),
+          );
+
+    return SizedBox(
+      width: size,
+      height: size,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(PMRadius.card),
+            child: ColoredBox(color: PMColors.cardLight, child: image),
+          ),
+          Positioned(
+            top: 0,
+            right: 0,
+            child: Semantics(
+              button: true,
+              label: 'Remove photo ${index + 1}',
+              child: GestureDetector(
+                onTap: _saving
+                    ? null
+                    : () => setState(() => _photos.removeAt(index)),
+                behavior: HitTestBehavior.opaque,
+                child: Padding(
+                  padding: const EdgeInsets.all(5),
+                  child: Container(
+                    width: 22,
+                    height: 22,
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.6),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(Icons.close, size: 14, color: Colors.white),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _spiceSection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('SPICE LEVEL', style: PMTextStyles.sectionHeader),
+        const SizedBox(height: 2),
+        Text(
+          'Tick the levels a customer can choose from. '
+          'Leave all empty if there is no choice.',
+          style: PMTextStyles.caption,
+        ),
+        const SizedBox(height: PMSpacing.sm),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final level in SpiceLevel.values)
+              FilterChip(
+                label: Text(level.label),
+                selected: _spice.contains(level),
+                onSelected: _saving
+                    ? null
+                    : (on) => setState(
+                          () => on ? _spice.add(level) : _spice.remove(level),
+                        ),
+                selectedColor: PMColors.primaryLight,
+                backgroundColor: PMColors.cardLight,
+                side: BorderSide.none,
+                showCheckmark: false,
+                labelStyle: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                  color: _spice.contains(level)
+                      ? PMColors.primary
+                      : PMColors.textPrimary,
+                ),
+              ),
+          ],
         ),
       ],
     );
@@ -330,7 +429,7 @@ class _MenuItemFormScreenState extends State<MenuItemFormScreen> {
             PMSpacing.md, PMSpacing.sm, PMSpacing.md, PMSpacing.xl,
           ),
           children: [
-            _photoBox(),
+            _photoStrip(),
             const SizedBox(height: PMSpacing.lg),
             TextFormField(
               controller: _name,
@@ -428,6 +527,8 @@ class _MenuItemFormScreenState extends State<MenuItemFormScreen> {
               validator: (v) =>
                   (v == null || v.trim().isEmpty) ? 'Pick a section' : null,
             ),
+            const SizedBox(height: PMSpacing.md),
+            _spiceSection(),
             const SizedBox(height: PMSpacing.sm),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
@@ -487,4 +588,17 @@ class _MenuItemFormScreenState extends State<MenuItemFormScreen> {
       ),
     );
   }
+}
+
+/// One photo slot in the form: either already saved (a URL) or freshly
+/// picked (the file to upload plus its bytes for the preview).
+class _Photo {
+  const _Photo.saved(String this.url)
+      : file = null,
+        bytes = null;
+  const _Photo.picked(XFile this.file, Uint8List this.bytes) : url = null;
+
+  final String? url;
+  final XFile? file;
+  final Uint8List? bytes;
 }

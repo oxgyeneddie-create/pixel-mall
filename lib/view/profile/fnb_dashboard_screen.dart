@@ -2,6 +2,7 @@
 //
 // Owner hub for a Food & Beverages centre, opened from the dashboard button
 // on the centre's Profile card:
+//   - Orders         (customer orders; a badge counts the ones still new)
 //   - Menu           (dishes, drinks, prices, photos)
 //   - Opening hours  (the same screen stores use)
 //   - What you offer (dine-in / takeaway / delivery, saved as you tap)
@@ -9,14 +10,17 @@
 
 import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../models/menu_item.dart';
 import '../../models/store_model.dart';
 import '../../services/menu_service.dart';
+import '../../services/order_service.dart';
 import '../../utils/pm_theme.dart';
 import '../../widgets/profile/pm_profile_widgets.dart';
 import '../store_public_page.dart';
 import 'menu_manager_screen.dart';
+import 'store_orders_screen.dart';
 import 'working_hours_screen.dart';
 
 class FnbDashboardScreen extends StatefulWidget {
@@ -31,6 +35,8 @@ class FnbDashboardScreen extends StatefulWidget {
 class _FnbDashboardScreenState extends State<FnbDashboardScreen> {
   FnbOptions? _options; // null while loading
   bool _optionsFailed = false;
+  int _newOrders = 0;
+  RealtimeChannel? _ordersChannel;
 
   String get _storeId => widget.store.id;
 
@@ -38,6 +44,45 @@ class _FnbDashboardScreenState extends State<FnbDashboardScreen> {
   void initState() {
     super.initState();
     _loadOptions();
+    _loadNewOrders();
+    _ordersChannel = OrderService.instance.subscribe(
+      _storeId,
+      onChange: _loadNewOrders,
+      onNewOrder: _announceNewOrder,
+    );
+  }
+
+  @override
+  void dispose() {
+    final channel = _ordersChannel;
+    if (channel != null) OrderService.instance.unsubscribe(channel);
+    super.dispose();
+  }
+
+  Future<void> _loadNewOrders() async {
+    try {
+      final count = await OrderService.instance.countNew(_storeId);
+      if (!mounted) return;
+      setState(() => _newOrders = count);
+    } catch (e, st) {
+      // The badge is a convenience: keep the last count if this fails.
+      debugPrint('FnbDashboard: load new orders failed: $e\n$st');
+    }
+  }
+
+  void _announceNewOrder() {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(const SnackBar(content: Text('New order received')));
+  }
+
+  Future<void> _openOrders() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => StoreOrdersScreen(storeId: _storeId)),
+    );
+    if (mounted) _loadNewOrders();
   }
 
   Future<void> _loadOptions() async {
@@ -157,6 +202,13 @@ class _FnbDashboardScreenState extends State<FnbDashboardScreen> {
           PMFlatGroup(
             children: [
               PMFlatRow(
+                icon: Icons.receipt_long_outlined,
+                label: 'Orders',
+                subtitle: 'Customer orders and their status',
+                trailing: _newOrders > 0 ? _NewOrdersBadge(_newOrders) : null,
+                onTap: _openOrders,
+              ),
+              PMFlatRow(
                 icon: Icons.menu_book_outlined,
                 label: 'Menu',
                 subtitle: 'Dishes, drinks, prices and photos',
@@ -178,6 +230,32 @@ class _FnbDashboardScreenState extends State<FnbDashboardScreen> {
           const PMSectionHeader(title: 'WHAT YOU OFFER'),
           _offerSection(),
         ],
+      ),
+    );
+  }
+}
+
+/// "3 new" pill on the Orders row.
+class _NewOrdersBadge extends StatelessWidget {
+  const _NewOrdersBadge(this.count);
+
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: PMColors.primary,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Text(
+        '$count new',
+        style: const TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+          color: Colors.white,
+        ),
       ),
     );
   }
