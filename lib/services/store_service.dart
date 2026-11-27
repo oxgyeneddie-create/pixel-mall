@@ -241,7 +241,7 @@ class StoreService {
             'id, owner_id, name, description, cover_url, logo_url, '
             'category_id, city_code, store_number, store_slug, '
             'whatsapp, location, lat, lng, follower_count, total_sales, '
-            'rating, review_count, is_active, created_at, '
+            'rating, review_count, is_active, created_at, store_type, '
             'categories!category_id(name)',
           )
           .eq('id', storeId)

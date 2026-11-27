@@ -7,6 +7,7 @@
 //   - Opening hours  (the same screen stores use)
 //   - What you offer (dine-in / takeaway / delivery, saved as you tap)
 //   - View public page
+//   - Service settings (name, photos, description, WhatsApp: the edit screen)
 
 import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter/material.dart';
@@ -19,6 +20,7 @@ import '../../services/order_service.dart';
 import '../../utils/pm_theme.dart';
 import '../../widgets/profile/pm_profile_widgets.dart';
 import '../store_public_page.dart';
+import 'edit_service_centre_screen.dart';
 import 'menu_manager_screen.dart';
 import 'store_orders_screen.dart';
 import 'working_hours_screen.dart';
@@ -75,6 +77,18 @@ class _FnbDashboardScreenState extends State<FnbDashboardScreen> {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(const SnackBar(content: Text('New order received')));
+  }
+
+  /// The edit screen changes what this page shows (name, photos), so after
+  /// a save the dashboard closes and Profile reloads with the new details.
+  Future<void> _openSettings() async {
+    final saved = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => EditServiceCentreScreen(centre: widget.store),
+      ),
+    );
+    if (saved == true && mounted) Navigator.pop(context, true);
   }
 
   Future<void> _openOrders() async {
@@ -224,6 +238,12 @@ class _FnbDashboardScreenState extends State<FnbDashboardScreen> {
                 label: 'View public page',
                 subtitle: 'See what customers see',
                 onTap: () => _go(StorePublicPage(storeId: _storeId)),
+              ),
+              PMFlatRow(
+                icon: Icons.settings_outlined,
+                label: 'Service settings',
+                subtitle: 'Name, photos, description and WhatsApp',
+                onTap: _openSettings,
               ),
             ],
           ),

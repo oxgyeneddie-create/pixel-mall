@@ -9,6 +9,7 @@ import '../models/store_model.dart';
 import '../services/database_service.dart';
 import '../services/store_service.dart';
 import '../utils/pm_theme.dart';
+import '../utils/service_kind.dart';
 import '../widgets/profile/pm_profile_widgets.dart';
 import '../widgets/profile/profile_identity_card.dart';
 import '../widgets/profile/my_store_card.dart';
@@ -17,6 +18,7 @@ import 'profile/messages_screen.dart';
 import 'profile/store_dashboard_screen.dart';
 import 'profile/edit_profile_screen.dart';
 import 'profile/edit_service_centre_screen.dart';
+import 'profile/fnb_dashboard_screen.dart';
 import 'profile/user_details_screen.dart';
 import 'profile/wishlist_screen.dart';
 import 'profile/order_history_screen.dart';
@@ -156,6 +158,9 @@ class _ProfileViewState extends State<ProfileView> {
 
   /// For screens that can change what Profile shows (a new store, a new
   /// job): reload when the person comes back.
+  bool _hasDashboard(StoreModel centre) =>
+      serviceKindFor(centre.categoryName) == ServiceKind.fnb;
+
   void _goThenReload(Widget screen) {
     Navigator.push(context, MaterialPageRoute(builder: (_) => screen))
         .then((_) {
@@ -276,9 +281,16 @@ class _ProfileViewState extends State<ProfileView> {
                 store: _serviceCentre!,
                 onTap: () =>
                     _go(StorePublicPage(storeId: _serviceCentre!.id)),
-                actionLabel: 'Edit service centre',
+                // Food & Beverages centres have a dashboard (orders, menu,
+                // settings). Other kinds of service open the edit screen
+                // until they get a dashboard of their own.
+                actionLabel: _hasDashboard(_serviceCentre!)
+                    ? 'View Dashboard'
+                    : 'Edit service centre',
                 onDashboardTap: () => _goThenReload(
-                  EditServiceCentreScreen(centre: _serviceCentre!),
+                  _hasDashboard(_serviceCentre!)
+                      ? FnbDashboardScreen(store: _serviceCentre!)
+                      : EditServiceCentreScreen(centre: _serviceCentre!),
                 ),
               ),
             ),
