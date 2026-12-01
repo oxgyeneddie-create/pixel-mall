@@ -6,6 +6,27 @@
 import 'menu_item.dart';
 
 /// Where an order is in the kitchen. The key is what the database stores.
+/// How the customer wants the order: eaten in, collected, or brought to them.
+/// The key is what the database stores.
+enum MenuOrderType {
+  dineIn('dine_in', 'Dine-in'),
+  takeaway('takeaway', 'Takeaway'),
+  delivery('delivery', 'Delivery');
+
+  const MenuOrderType(this.key, this.label);
+
+  final String key;
+  final String label;
+
+  /// Unknown or missing values read as dine-in, so an older order still shows.
+  static MenuOrderType fromKey(String? key) {
+    for (final type in values) {
+      if (type.key == key) return type;
+    }
+    return dineIn;
+  }
+}
+
 enum MenuOrderStatus {
   newOrder('new', 'New'),
   preparing('preparing', 'Preparing'),
@@ -36,6 +57,18 @@ enum MenuOrderStatus {
         ready => completed,
         _ => null,
       };
+
+  /// Status text for the tag. A finished delivery reads "Delivered".
+  String labelFor(MenuOrderType type) =>
+      (this == completed && type == MenuOrderType.delivery)
+          ? 'Delivered'
+          : label;
+
+  /// Button text for the last step, which differs for deliveries.
+  String? nextActionLabelFor(MenuOrderType type) =>
+      (this == ready && type == MenuOrderType.delivery)
+          ? 'Mark as delivered'
+          : nextActionLabel;
 
   /// Button text for moving to [next].
   String? get nextActionLabel => switch (this) {
@@ -84,6 +117,10 @@ class MenuOrder {
     required this.itemCount,
     required this.total,
     required this.createdAt,
+    this.orderType = MenuOrderType.dineIn,
+    this.deliveryLat,
+    this.deliveryLng,
+    this.deliveryNote,
     this.buyerPhone,
     this.items = const [],
   });
@@ -94,12 +131,21 @@ class MenuOrder {
   final String buyerName;
   final String? buyerPhone;
   final MenuOrderStatus status;
+  final MenuOrderType orderType;
+
+  /// Delivery orders only: where the customer shared their location, and/or
+  /// how they described the place. Either can be missing.
+  final double? deliveryLat;
+  final double? deliveryLng;
+  final String? deliveryNote;
   final int itemCount;
   final num total;
   final DateTime createdAt;
   final List<MenuOrderItem> items;
 
   String get number => '#$orderNo';
+
+  bool get hasDeliveryPoint => deliveryLat != null && deliveryLng != null;
 
   factory MenuOrder.fromMap(Map<String, dynamic> map) {
     final phone = (map['buyer_phone'] as String?)?.trim();
@@ -110,6 +156,12 @@ class MenuOrder {
       buyerName: map['buyer_name'] as String? ?? 'Customer',
       buyerPhone: (phone == null || phone.isEmpty) ? null : phone,
       status: MenuOrderStatus.fromKey(map['status'] as String?),
+      orderType: MenuOrderType.fromKey(map['order_type'] as String?),
+      deliveryLat: (map['delivery_lat'] as num?)?.toDouble(),
+      deliveryLng: (map['delivery_lng'] as num?)?.toDouble(),
+      deliveryNote: (map['delivery_note'] as String?)?.trim().isEmpty ?? true
+          ? null
+          : (map['delivery_note'] as String).trim(),
       itemCount: map['item_count'] as int? ?? 0,
       total: map['total'] as num? ?? 0,
       createdAt: DateTime.parse(map['created_at'] as String).toLocal(),

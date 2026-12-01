@@ -6,7 +6,7 @@
 //   - who ordered, with a Call button when they left a phone number
 //   - every dish with its quantity, spice level and line price, then the total
 //   - one button for the next step (Start preparing -> Mark as ready ->
-//     Complete order) and a Cancel option while the order is still open
+//     Complete order, or Mark as delivered for a delivery) and a Cancel option while the order is still open
 //
 // Pops true when the status changed so the list reloads.
 
@@ -17,6 +17,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../models/menu_order.dart';
 import '../../services/order_service.dart';
 import '../../utils/currency_format.dart';
+import '../../utils/directions_launcher.dart';
 import '../../utils/order_status_style.dart';
 import '../../utils/order_time.dart';
 import '../../utils/pm_theme.dart';
@@ -151,6 +152,26 @@ class _StoreOrderDetailScreenState extends State<StoreOrderDetailScreen> {
     );
   }
 
+  Future<void> _openMaps() async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final ok = await DirectionsLauncher.openDirections(
+        lat: _order.deliveryLat!,
+        lng: _order.deliveryLng!,
+      );
+      if (!ok) {
+        messenger.showSnackBar(
+          const SnackBar(content: Text('Could not open maps.')),
+        );
+      }
+    } catch (e, st) {
+      debugPrint('OrderDetail: open maps failed: $e\n$st');
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Could not open maps.')),
+      );
+    }
+  }
+
   Widget? _actions() {
     final next = _status.next;
     if (next == null) return null;
@@ -192,7 +213,7 @@ class _StoreOrderDetailScreenState extends State<StoreOrderDetailScreen> {
                       ),
                     )
                   : Text(
-                      _status.nextActionLabel!,
+                      _status.nextActionLabelFor(_order.orderType)!,
                       style: const TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w600,
@@ -253,7 +274,7 @@ class _StoreOrderDetailScreenState extends State<StoreOrderDetailScreen> {
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
-                      _status.label,
+                      _status.labelFor(_order.orderType),
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
@@ -263,7 +284,8 @@ class _StoreOrderDetailScreenState extends State<StoreOrderDetailScreen> {
                   ),
                   const SizedBox(width: PMSpacing.sm),
                   Text(
-                    orderDateTime(_order.createdAt),
+                    '${_order.orderType.label} · '
+                    '${orderDateTime(_order.createdAt)}',
                     style: PMTextStyles.caption,
                   ),
                 ],
@@ -295,6 +317,34 @@ class _StoreOrderDetailScreenState extends State<StoreOrderDetailScreen> {
                 ],
               ),
             ),
+            if (_order.orderType == MenuOrderType.delivery) ...[
+              const PMSectionHeader(title: 'Deliver to'),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: PMSpacing.md),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        _order.deliveryNote ??
+                            (_order.hasDeliveryPoint
+                                ? 'Location shared by the customer'
+                                : 'No delivery details were left. '
+                                    'Call the customer.'),
+                        style: PMTextStyles.bodyRegular,
+                      ),
+                    ),
+                    if (_order.hasDeliveryPoint) ...[
+                      const SizedBox(width: PMSpacing.sm),
+                      PMOrangeButton(
+                        label: 'Open in Maps',
+                        outlined: true,
+                        onTap: _openMaps,
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
             const PMSectionHeader(title: 'Items'),
             for (var i = 0; i < _order.items.length; i++) ...[
               _itemRow(_order.items[i]),

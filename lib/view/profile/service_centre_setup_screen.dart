@@ -31,7 +31,7 @@ import '../../services/working_hours_service.dart';
 import '../../utils/pm_theme.dart';
 import '../../utils/service_kind.dart';
 import '../../utils/service_type.dart';
-import 'fnb_dashboard_screen.dart';
+import '../store_public_page.dart';
 
 class ServiceCentreSetupScreen extends StatefulWidget {
   const ServiceCentreSetupScreen({
@@ -311,12 +311,12 @@ class _ServiceCentreSetupScreenState extends State<ServiceCentreSetupScreen> {
 
     if (!hoursSaved) {
       _snack('Your centre is open. Opening hours were not saved, so set them '
-          'from your dashboard.');
+          'from Settings on your page.');
     }
 
     if (serviceKindFor(store.categoryName) == ServiceKind.fnb) {
       await Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => FnbDashboardScreen(store: store)),
+        MaterialPageRoute(builder: (_) => StorePublicPage(storeId: store.id)),
       );
       if (!mounted) return;
     }

@@ -18,7 +18,6 @@ import 'profile/messages_screen.dart';
 import 'profile/store_dashboard_screen.dart';
 import 'profile/edit_profile_screen.dart';
 import 'profile/edit_service_centre_screen.dart';
-import 'profile/fnb_dashboard_screen.dart';
 import 'profile/user_details_screen.dart';
 import 'profile/wishlist_screen.dart';
 import 'profile/order_history_screen.dart';
@@ -281,17 +280,16 @@ class _ProfileViewState extends State<ProfileView> {
                 store: _serviceCentre!,
                 onTap: () =>
                     _go(StorePublicPage(storeId: _serviceCentre!.id)),
-                // Food & Beverages centres have a dashboard (orders, menu,
-                // settings). Other kinds of service open the edit screen
+                // Food & Beverages centres have no button: tapping the card
+                // opens their page, which holds the dashboard, menu, orders
+                // and settings. Other kinds of service keep the edit button
                 // until they get a dashboard of their own.
-                actionLabel: _hasDashboard(_serviceCentre!)
-                    ? 'View Dashboard'
-                    : 'Edit service centre',
-                onDashboardTap: () => _goThenReload(
-                  _hasDashboard(_serviceCentre!)
-                      ? FnbDashboardScreen(store: _serviceCentre!)
-                      : EditServiceCentreScreen(centre: _serviceCentre!),
-                ),
+                actionLabel: 'Edit service centre',
+                onDashboardTap: _hasDashboard(_serviceCentre!)
+                    ? null
+                    : () => _goThenReload(
+                          EditServiceCentreScreen(centre: _serviceCentre!),
+                        ),
               ),
             ),
 

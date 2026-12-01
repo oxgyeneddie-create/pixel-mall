@@ -651,7 +651,6 @@ class _MarketViewState extends ConsumerState<MarketView> {
             SliverToBoxAdapter(
               child: _ShopList(
                 shops: shops,
-                isDark: isDark,
                 onOpen: _openStore,
               ),
             ),
@@ -701,7 +700,6 @@ class _MarketViewState extends ConsumerState<MarketView> {
           }
           return _ShopList(
             shops: shops,
-            isDark: isDark,
             onOpen: _openStore,
           );
         },
@@ -792,32 +790,18 @@ class _SectionHeader extends StatelessWidget {
 class _ShopList extends StatelessWidget {
   const _ShopList({
     required this.shops,
-    required this.isDark,
     required this.onOpen,
   });
 
   final List<Map<String, dynamic>> shops;
-  final bool isDark;
   final ValueChanged<String> onOpen;
 
-  /// Card height plus the list's 4px vertical padding top and bottom.
-  static const double height = StoreCard.height + 8;
+  /// Used by the loading placeholder so the section does not jump.
+  static const double height = ShopFacadeRow.height;
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: height,
-      child: ListView.builder(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-        itemCount: shops.length,
-        itemBuilder: (context, i) => StoreCard(
-          shop: shops[i],
-          isDark: isDark,
-          onTap: () => onOpen(shops[i]['id'] as String),
-        ),
-      ),
-    );
+    return ShopFacadeRow(shops: shops, onOpen: onOpen);
   }
 }
 
@@ -987,14 +971,10 @@ class _FlashSaleCard extends StatelessWidget {
         width: 150,
         margin: const EdgeInsets.symmetric(horizontal: 4),
         decoration: BoxDecoration(
-          color: isDark
-              ? PixelColors.darkSurface
-              : PixelColors.lightSurface,
+          color: MarketCardColors.fill(isDark),
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: isDark
-                ? PixelColors.darkBorder
-                : PixelColors.lightBorder,
+            color: MarketCardColors.line(isDark),
             width: 1,
           ),
         ),

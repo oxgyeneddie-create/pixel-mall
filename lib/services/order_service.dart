@@ -39,8 +39,8 @@ class OrderService {
   static final OrderService instance = OrderService._();
 
   static const String _columns =
-      'id, order_no, store_id, buyer_name, buyer_phone, status, item_count, '
-      'total, created_at, '
+      'id, order_no, store_id, buyer_name, buyer_phone, status, order_type, '
+      'delivery_lat, delivery_lng, delivery_note, item_count, total, created_at, '
       'menu_order_items(name, unit_price, quantity, spice, line_total)';
 
   /// The list is the latest orders only; older ones stay in the database.
@@ -53,10 +53,18 @@ class OrderService {
   Future<PlacedOrder> placeOrder({
     required String storeId,
     required List<BasketLine> lines,
+    MenuOrderType orderType = MenuOrderType.dineIn,
+    double? deliveryLat,
+    double? deliveryLng,
+    String? deliveryNote,
   }) async {
     try {
       final result = await _db.rpc('place_menu_order', params: {
         'p_store_id': storeId,
+        'p_order_type': orderType.key,
+        'p_delivery_lat': deliveryLat,
+        'p_delivery_lng': deliveryLng,
+        'p_delivery_note': deliveryNote,
         'p_items': [
           for (final line in lines)
             {
@@ -93,6 +101,22 @@ class OrderService {
       ];
     } on PostgrestException catch (e, st) {
       debugPrint('OrderService.fetchOrders failed: $e\n$st');
+      throw OrderException(_translate(e));
+    }
+  }
+
+  /// The owner's total of completed orders (a delivery counts once it is
+  /// marked delivered). One small request, so the dashboard never downloads
+  /// every order just to add them up.
+  Future<num> fetchRevenue(String storeId) async {
+    try {
+      final value = await _db.rpc(
+        'fnb_store_revenue',
+        params: {'p_store_id': storeId},
+      );
+      return value is num ? value : num.tryParse('$value') ?? 0;
+    } on PostgrestException catch (e, st) {
+      debugPrint('OrderService.fetchRevenue failed: $e\n$st');
       throw OrderException(_translate(e));
     }
   }

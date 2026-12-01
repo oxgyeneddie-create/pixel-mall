@@ -20,7 +20,9 @@ import 'pm_profile_widgets.dart';
 
 class MyStoreCard extends StatelessWidget {
   final StoreModel store;
-  final VoidCallback onDashboardTap;
+  /// Null hides the button: the card itself opens the centre's page, which
+  /// for a Food & Beverages centre already holds the dashboard.
+  final VoidCallback? onDashboardTap;
   final VoidCallback? onTap;
 
   /// Label of the button at the bottom of the card. A product store says
@@ -30,7 +32,7 @@ class MyStoreCard extends StatelessWidget {
   const MyStoreCard({
     super.key,
     required this.store,
-    required this.onDashboardTap,
+    this.onDashboardTap,
     this.onTap,
     this.actionLabel = 'View Dashboard',
   });
@@ -130,13 +132,14 @@ class MyStoreCard extends StatelessWidget {
                       ],
                     ),
 
-                    const SizedBox(height: 16),
-
-                    PMOrangeButton(
-                      label: actionLabel,
-                      width: double.infinity,
-                      onTap: onDashboardTap,
-                    ),
+                    if (onDashboardTap != null) ...[
+                      const SizedBox(height: 16),
+                      PMOrangeButton(
+                        label: actionLabel,
+                        width: double.infinity,
+                        onTap: onDashboardTap!,
+                      ),
+                    ],
                   ],
                 ),
               ),

@@ -30,8 +30,11 @@ import '../core/theme/app_theme.dart';
 import '../models/store_model.dart';
 import '../services/store_page_service.dart';
 import '../utils/directions_launcher.dart';
+import '../utils/service_kind.dart';
 import '../utils/service_layout.dart';
+import '../widgets/store/fnb_manage_sheet.dart';
 import '../widgets/store/fnb_menu_section.dart';
+import '../widgets/store/fnb_owner_panel.dart';
 import '../widgets/store/glass.dart';
 import '../widgets/store/image_viewer.dart';
 import '../widgets/store/store_hours_section.dart';
@@ -66,10 +69,15 @@ class ServiceCentrePage extends ConsumerWidget {
     required this.store,
     required this.isDark,
     required this.followRow,
+    this.onStoreChanged,
   });
 
   final StoreModel store;
   final bool isDark;
+
+  /// Called after the owner changed the centre's own details (settings), so
+  /// the page can reload them.
+  final VoidCallback? onStoreChanged;
 
   /// Followers + Follow button. Built by StorePublicPage because the
   /// follow state lives there.
@@ -92,6 +100,11 @@ class ServiceCentrePage extends ConsumerWidget {
     final number = store.whatsapp?.trim() ?? '';
     final whatsappNumber =
         (extras.whatsappEnabled && number.isNotEmpty) ? number : null;
+
+    // The owner of a Food & Beverages centre sees their dashboard, menu and
+    // orders right here instead of the customer view.
+    final ownerFnb =
+        isOwn && serviceKindFor(store.categoryName) == ServiceKind.fnb;
 
     final inlineActions = spec.actionsFirst && !isOwn;
     final pinnedActions = !spec.actionsFirst && !isOwn;
@@ -124,15 +137,27 @@ class ServiceCentrePage extends ConsumerWidget {
                   child: actions,
                 ),
               ),
-            for (final section in spec.sections)
+            if (ownerFnb) ...[
               SliverToBoxAdapter(
-                child: _buildSection(
-                  section,
-                  spec: spec,
-                  extras: extras,
+                child: FnbOwnerPanel(
+                  store: store,
                   cityName: cityName,
+                  isDark: isDark,
                 ),
               ),
+              SliverToBoxAdapter(
+                child: StoreReviewsSection(storeId: store.id, isDark: isDark),
+              ),
+            ] else
+              for (final section in spec.sections)
+                SliverToBoxAdapter(
+                  child: _buildSection(
+                    section,
+                    spec: spec,
+                    extras: extras,
+                    cityName: cityName,
+                  ),
+                ),
             SliverPadding(
               padding: EdgeInsets.only(bottom: pinnedActions ? 120 : 48),
             ),
@@ -147,6 +172,23 @@ class ServiceCentrePage extends ConsumerWidget {
             onTap: () => Navigator.of(context).maybePop(),
           ),
         ),
+        if (ownerFnb)
+          Positioned(
+            right: 12,
+            top: topPad + 8,
+            child: GlassIconButton(
+              icon: Icons.settings_outlined,
+              label: 'Settings',
+              onTap: () async {
+                final changed = await showFnbManageSheet(
+                  context,
+                  store: store,
+                  isDark: isDark,
+                );
+                if (changed == true) onStoreChanged?.call();
+              },
+            ),
+          ),
         if (pinnedActions)
           Positioned(
             left: 0,

@@ -112,6 +112,8 @@ class StorePublicPage extends ConsumerWidget {
                             ? ServiceCentrePage(
                 store: store,
                 isDark: isDark,
+                onStoreChanged: () =>
+                    ref.invalidate(storePublicPageProvider(storeId)),
                 followRow: ({required bool showFollow}) => _FollowRow(
                   store: store,
                   isDark: isDark,

@@ -17,7 +17,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../models/menu_item.dart';
+import '../../models/menu_order.dart';
 import '../../services/fnb_basket.dart';
+import '../../services/location_service.dart';
 import '../../services/menu_service.dart';
 import '../../services/order_service.dart';
 import '../../utils/currency_format.dart';
@@ -64,6 +67,56 @@ class _OrderSheet extends ConsumerStatefulWidget {
 
 class _OrderSheetState extends ConsumerState<_OrderSheet> {
   bool _placing = false;
+  MenuOrderType? _pickedType;
+
+  // Delivery: where to bring the order. A shared location, a written
+  // description, or both; the order needs at least one.
+  double? _lat;
+  double? _lng;
+  bool _locating = false;
+  final TextEditingController _noteController = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _noteController.addListener(() => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    _noteController.dispose();
+    super.dispose();
+  }
+
+  bool get _hasDeliveryTarget =>
+      (_lat != null && _lng != null) || _noteController.text.trim().isNotEmpty;
+
+  Future<void> _shareLocation() async {
+    if (_locating) return;
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _locating = true);
+    final result = await LocationService.instance.getCurrentSnapshot();
+    if (!mounted) return;
+    setState(() {
+      _locating = false;
+      if (result.isSuccess) {
+        _lat = result.position!.latitude;
+        _lng = result.position!.longitude;
+      }
+    });
+    if (!result.isSuccess) {
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              result.message ??
+                  "Couldn't get your location. Describe where you are instead.",
+            ),
+          ),
+        );
+    }
+  }
 
   String get _storeId => widget.storeId;
   String get _storeName => widget.storeName;
@@ -72,7 +125,10 @@ class _OrderSheetState extends ConsumerState<_OrderSheet> {
   /// Sends the order into the app. On success the basket is cleared, which
   /// closes this sheet (see the listener in build), and a confirmation shows
   /// on the menu behind it.
-  Future<void> _placeOrder(List<BasketLine> lines) async {
+  Future<void> _placeOrder(
+    List<BasketLine> lines,
+    MenuOrderType orderType,
+  ) async {
     if (_placing) return;
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _placing = true);
@@ -80,6 +136,12 @@ class _OrderSheetState extends ConsumerState<_OrderSheet> {
       final placed = await OrderService.instance.placeOrder(
         storeId: _storeId,
         lines: lines,
+        orderType: orderType,
+        deliveryLat: orderType == MenuOrderType.delivery ? _lat : null,
+        deliveryLng: orderType == MenuOrderType.delivery ? _lng : null,
+        deliveryNote: orderType == MenuOrderType.delivery
+            ? _noteController.text.trim()
+            : null,
       );
       ref.read(fnbBasketProvider(_storeId).notifier).clear();
       messenger
@@ -140,6 +202,16 @@ class _OrderSheetState extends ConsumerState<_OrderSheet> {
   Widget build(BuildContext context) {
     final lines = ref.watch(fnbBasketProvider(_storeId));
     final number = ref.watch(fnbWhatsappProvider(_storeId)).valueOrNull;
+    final options =
+        ref.watch(fnbOptionsProvider(_storeId)).valueOrNull ?? FnbOptions.defaults;
+    final types = <MenuOrderType>[
+      if (options.dineIn) MenuOrderType.dineIn,
+      if (options.takeaway) MenuOrderType.takeaway,
+      if (options.delivery) MenuOrderType.delivery,
+    ];
+    final orderType = (_pickedType != null && types.contains(_pickedType))
+        ? _pickedType!
+        : (types.isEmpty ? MenuOrderType.dineIn : types.first);
 
     // Removing the last line, or placing the order, empties the basket:
     // nothing left to show.
@@ -156,7 +228,11 @@ class _OrderSheetState extends ConsumerState<_OrderSheet> {
     final maxHeight = MediaQuery.of(context).size.height * 0.85;
     final basket = ref.read(fnbBasketProvider(_storeId).notifier);
 
-    return ConstrainedBox(
+    return Padding(
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.of(context).viewInsets.bottom,
+      ),
+      child: ConstrainedBox(
       constraints: BoxConstraints(maxHeight: maxHeight),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -269,6 +345,100 @@ class _OrderSheetState extends ConsumerState<_OrderSheet> {
               },
             ),
           ),
+          if (types.length > 1)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+              child: Row(
+                children: [
+                  for (final type in types) ...[
+                    ChoiceChip(
+                      label: Text(type.label),
+                      selected: type == orderType,
+                      showCheckmark: false,
+                      selectedColor:
+                          PixelColors.primary.withValues(alpha: 0.14),
+                      labelStyle: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: type == orderType
+                            ? PixelColors.primary
+                            : textSecond,
+                      ),
+                      side: BorderSide(
+                        color: type == orderType
+                            ? PixelColors.primary
+                            : border,
+                      ),
+                      onSelected: (_) => setState(() => _pickedType = type),
+                    ),
+                    const SizedBox(width: 8),
+                  ],
+                ],
+              ),
+            ),
+          if (orderType == MenuOrderType.delivery)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: _locating ? null : _shareLocation,
+                    icon: _locating
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : Icon(
+                            _lat != null
+                                ? Icons.check_circle_outline
+                                : Icons.my_location_outlined,
+                            size: 18,
+                          ),
+                    label: Text(
+                      _lat != null
+                          ? 'Location shared · tap to update'
+                          : 'Share my location',
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: _lat != null
+                          ? PixelColors.success
+                          : PixelColors.primary,
+                      side: BorderSide(
+                        color: _lat != null ? PixelColors.success : border,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: _noteController,
+                    maxLength: 120,
+                    textCapitalization: TextCapitalization.sentences,
+                    style: TextStyle(fontSize: 14, color: textPrimary),
+                    decoration: InputDecoration(
+                      isDense: true,
+                      counterText: '',
+                      hintText: 'Landmark or where to find you (optional '
+                          'if you shared your location)',
+                      hintStyle: TextStyle(fontSize: 13, color: textSecond),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide(color: border),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide:
+                            const BorderSide(color: PixelColors.primary),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           Container(
             padding: EdgeInsets.fromLTRB(16, 14, 16, 14 + bottomInset),
             decoration: BoxDecoration(
@@ -305,7 +475,12 @@ class _OrderSheetState extends ConsumerState<_OrderSheet> {
                   height: 50,
                   child: ElevatedButton(
                     onPressed:
-                        (lines.isEmpty || _placing) ? null : () => _placeOrder(lines),
+                        (lines.isEmpty ||
+                            _placing ||
+                            (orderType == MenuOrderType.delivery &&
+                                !_hasDeliveryTarget))
+                        ? null
+                        : () => _placeOrder(lines, orderType),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: PixelColors.primary,
                       foregroundColor: Colors.white,
@@ -345,6 +520,7 @@ class _OrderSheetState extends ConsumerState<_OrderSheet> {
           ),
         ],
       ),
+    ),
     );
   }
 }
