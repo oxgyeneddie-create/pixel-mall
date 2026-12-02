@@ -16,11 +16,17 @@
 //   1. Cover photo, square DP overlapping its bottom edge
 //   2. Name, "kind · city · rating", followers + Follow
 //   3. (mobile layout only) contact buttons
-//   4. Blocks in spec order: about, hours, location, reviews
+//   4. Blocks in spec order (hours, about, meals, location, reviews ...)
 //   Pinned at the bottom (all layouts except mobile): contact bar.
+//
+// Food & Beverages (spec.takesOrders): the cover blurs into the page, the
+// meals are listed on the page itself, and the contact bar is replaced by a
+// small order pill (once something is picked) next to a message button.
 //
 // Not here yet: what the centre offers (menu, rooms, programmes,
 // departments). That needs its own table and is the next step.
+
+import 'dart:ui' show ImageFilter;
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
@@ -28,15 +34,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/theme/app_theme.dart';
 import '../models/store_model.dart';
+import '../services/fnb_basket.dart';
 import '../services/store_page_service.dart';
 import '../utils/directions_launcher.dart';
 import '../utils/service_kind.dart';
 import '../utils/service_layout.dart';
 import '../widgets/store/fnb_manage_sheet.dart';
-import '../widgets/store/fnb_menu_section.dart';
+import '../widgets/store/fnb_meals_section.dart';
+import '../widgets/store/fnb_order_sheet.dart';
 import '../widgets/store/fnb_owner_panel.dart';
 import '../widgets/store/glass.dart';
 import '../widgets/store/image_viewer.dart';
+import '../widgets/store/store_go_to_section.dart';
 import '../widgets/store/store_hours_section.dart';
 import '../widgets/store/store_info_sections.dart';
 import '../widgets/store/store_message_sheet.dart';
@@ -107,8 +116,15 @@ class ServiceCentrePage extends ConsumerWidget {
         isOwn && serviceKindFor(store.categoryName) == ServiceKind.fnb;
 
     final inlineActions = spec.actionsFirst && !isOwn;
-    final pinnedActions = !spec.actionsFirst && !isOwn;
+    final pinnedActions = !spec.actionsFirst && !isOwn && !spec.takesOrders;
+    final showOrderBar = spec.takesOrders && !isOwn;
     final topPad = MediaQuery.of(context).padding.top;
+
+    // Watching keeps the order alive while this page is open, including
+    // while a dish page is on top of it.
+    final basket = spec.takesOrders
+        ? ref.watch(fnbBasketProvider(store.id))
+        : const <BasketLine>[];
 
     final actions = _ContactActions(
       store: store,
@@ -156,10 +172,13 @@ class ServiceCentrePage extends ConsumerWidget {
                     spec: spec,
                     extras: extras,
                     cityName: cityName,
+                    isOwn: isOwn,
                   ),
                 ),
             SliverPadding(
-              padding: EdgeInsets.only(bottom: pinnedActions ? 120 : 48),
+              padding: EdgeInsets.only(
+                bottom: pinnedActions ? 120 : (showOrderBar ? 104 : 48),
+              ),
             ),
           ],
         ),
@@ -206,6 +225,40 @@ class ServiceCentrePage extends ConsumerWidget {
               child: actions,
             ),
           ),
+        if (showOrderBar)
+          Positioned(
+            left: 16,
+            right: 16,
+            bottom: 12 + MediaQuery.of(context).padding.bottom,
+            child: Row(
+              children: [
+                if (basket.isEmpty)
+                  const Spacer()
+                else
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: FnbOrderPill(
+                        itemCount: basket.itemCount,
+                        total: basket.total,
+                        onTap: () => showFnbOrderSheet(
+                          context,
+                          storeId: store.id,
+                          storeName: store.name,
+                          isDark: isDark,
+                        ),
+                      ),
+                    ),
+                  ),
+                const SizedBox(width: 10),
+                _MessageButton(
+                  store: store,
+                  whatsappNumber: whatsappNumber,
+                  isDark: isDark,
+                ),
+              ],
+            ),
+          ),
       ],
     );
   }
@@ -215,19 +268,27 @@ class ServiceCentrePage extends ConsumerWidget {
     required ServiceLayoutSpec spec,
     required StorePageExtras extras,
     required String cityName,
+    required bool isOwn,
   }) {
     switch (section) {
       case ServiceSection.menu:
-        return FnbMenuSection(
+        return FnbMealsSection(
           storeId: store.id,
-          storeName: store.name,
           isDark: isDark,
+          canOrder: !isOwn,
         );
       case ServiceSection.about:
         return _AboutBlock(store: store, extras: extras, isDark: isDark);
       case ServiceSection.hours:
         return StoreHoursSection(storeId: store.id, isDark: isDark);
       case ServiceSection.location:
+        if (spec.quietLocation) {
+          return StoreGoToSection(
+            store: store,
+            cityName: cityName,
+            isDark: isDark,
+          );
+        }
         return StoreLocationSection(
           store: store,
           cityName: cityName,
@@ -300,18 +361,11 @@ class _Header extends StatelessWidget {
                             heroTag: 'service-cover-${store.id}',
                           )
                       : null,
-                  child: store.hasCover
-                      ? CachedNetworkImage(
-                          imageUrl: store.coverUrl!,
-                          fit: BoxFit.cover,
-                          memCacheWidth: 1080,
-                          errorWidget: (_, __, ___) => ColoredBox(
-                            color: PixelColors.primary.withOpacity(0.12),
-                          ),
-                        )
-                      : ColoredBox(
-                          color: PixelColors.primary.withOpacity(0.12),
-                        ),
+                  child: _Cover(
+                    url: store.hasCover ? store.coverUrl : null,
+                    fade: spec.fadeCover,
+                    background: background,
+                  ),
                 ),
               ),
               Positioned(
@@ -365,6 +419,72 @@ class _Header extends StatelessWidget {
               const SizedBox(height: 12),
               followRow,
             ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Cover photo. With [fade] the bottom blurs and dissolves into the page
+/// background.
+///
+/// The blur is a second render of the same image masked with a gradient (a
+/// BackdropFilter inside a ShaderMask would sample an empty layer and show
+/// no blur, same note as my_store_card.dart). The image cache serves both
+/// renders from one download.
+class _Cover extends StatelessWidget {
+  const _Cover({
+    required this.url,
+    required this.fade,
+    required this.background,
+  });
+
+  final String? url;
+  final bool fade;
+  final Color background;
+
+  @override
+  Widget build(BuildContext context) {
+    final placeholder = ColoredBox(
+      color: PixelColors.primary.withOpacity(0.12),
+    );
+    if (url == null) return placeholder;
+
+    Widget photo() => CachedNetworkImage(
+          imageUrl: url!,
+          fit: BoxFit.cover,
+          memCacheWidth: 1080,
+          errorWidget: (_, __, ___) => placeholder,
+        );
+
+    if (!fade) return photo();
+
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        photo(),
+        ShaderMask(
+          blendMode: BlendMode.dstIn,
+          shaderCallback: (bounds) => const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Colors.transparent, Colors.black],
+            stops: [0.35, 0.85],
+          ).createShader(bounds),
+          child: ImageFiltered(
+            imageFilter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+            child: photo(),
+          ),
+        ),
+        DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [background.withOpacity(0), background],
+              stops: const [0.6, 1.0],
+            ),
           ),
         ),
       ],
@@ -560,6 +680,53 @@ class _ContactActions extends StatelessWidget {
           ),
         ],
       ],
+    );
+  }
+}
+
+/// Small round button that opens the message sheet. Used on pages that take
+/// orders, where the contact bar is replaced by the order pill.
+class _MessageButton extends StatelessWidget {
+  const _MessageButton({
+    required this.store,
+    required this.whatsappNumber,
+    required this.isDark,
+  });
+
+  final StoreModel store;
+  final String? whatsappNumber;
+  final bool isDark;
+
+  @override
+  Widget build(BuildContext context) {
+    final border = isDark ? PixelColors.darkBorder : PixelColors.lightBorder;
+    final surface = isDark ? PixelColors.darkSurface : PixelColors.lightSurface;
+    final iconColor =
+        isDark ? PixelColors.darkTextPrimary : PixelColors.lightTextPrimary;
+
+    return Semantics(
+      button: true,
+      label: 'Message ${store.name}',
+      child: GestureDetector(
+        onTap: () => showStoreMessageSheet(
+          context,
+          storeId: store.id,
+          storeName: store.name,
+          storeLogoUrl: store.logoUrl,
+          isDark: isDark,
+          whatsappNumber: whatsappNumber,
+        ),
+        child: Container(
+          width: 48,
+          height: 48,
+          decoration: BoxDecoration(
+            color: surface,
+            shape: BoxShape.circle,
+            border: Border.all(color: border),
+          ),
+          child: Icon(Icons.chat_bubble_outline, size: 20, color: iconColor),
+        ),
+      ),
     );
   }
 }

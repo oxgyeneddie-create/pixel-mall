@@ -34,6 +34,9 @@ class ServiceLayoutSpec {
     this.actionsFirst = false,
     this.showMap = true,
     this.locationTitle = 'Location',
+    this.fadeCover = false,
+    this.takesOrders = false,
+    this.quietLocation = false,
   });
 
   final ServiceLayout layout;
@@ -57,6 +60,18 @@ class ServiceLayoutSpec {
 
   final String locationTitle;
 
+  /// True blurs the bottom of the cover into the page background instead of
+  /// ending it with a hard edge.
+  final bool fadeCover;
+
+  /// True for pages that take orders in the app (Food & Beverages). Their
+  /// order button is a small pill that appears once something is picked, in
+  /// place of the pinned contact bar.
+  final bool takesOrders;
+
+  /// True shows a single "Go to store" row; the map opens only when tapped.
+  final bool quietLocation;
+
   static const _hospitality = ServiceLayoutSpec(
     layout: ServiceLayout.hospitality,
     coverHeight: 260,
@@ -73,10 +88,13 @@ class ServiceLayoutSpec {
     layout: ServiceLayout.hospitality,
     coverHeight: 260,
     actionLabel: 'Order',
+    fadeCover: true,
+    takesOrders: true,
+    quietLocation: true,
     sections: [
-      ServiceSection.menu,
       ServiceSection.hours,
       ServiceSection.about,
+      ServiceSection.menu,
       ServiceSection.location,
       ServiceSection.reviews,
     ],

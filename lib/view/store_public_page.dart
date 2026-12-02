@@ -118,6 +118,7 @@ class StorePublicPage extends ConsumerWidget {
                   store: store,
                   isDark: isDark,
                   showFollow: showFollow,
+                  showProducts: false,
                 ),
               )
             : _StoreBody(store: store, isDark: isDark),
@@ -614,11 +615,16 @@ class _FollowRow extends ConsumerStatefulWidget {
     required this.store,
     required this.isDark,
     required this.showFollow,
+    this.showProducts = true,
   });
 
   final StoreModel store;
   final bool isDark;
   final bool showFollow;
+
+  /// False on service centres: they have no products, so the count is left
+  /// out (and never fetched).
+  final bool showProducts;
 
   @override
   ConsumerState<_FollowRow> createState() => _FollowRowState();
@@ -664,7 +670,9 @@ class _FollowRowState extends ConsumerState<_FollowRow> {
         ? (override ? 1 : -1)
         : 0;
     final followers = widget.store.followerCount + delta;
-    final products = ref.watch(_productCountProvider(storeId)).valueOrNull;
+    final products = widget.showProducts
+        ? ref.watch(_productCountProvider(storeId)).valueOrNull
+        : null;
 
     final textSecond =
         isDark ? PixelColors.darkTextSecond : PixelColors.lightTextSecond;
