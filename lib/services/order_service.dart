@@ -3,6 +3,7 @@
 // In-app orders for Food & Beverages centres (sql/fnb_orders.sql).
 //
 //   customer: placeOrder()            -> place_menu_order RPC
+//             fetchMyOrders(), subscribeMine()
 //   owner:    fetchOrders(), countNew(), setStatus(), subscribe()
 //
 // The customer never writes the tables: the RPC re-reads prices, stock and
@@ -41,7 +42,10 @@ class OrderService {
   static const String _columns =
       'id, order_no, store_id, buyer_name, buyer_phone, status, order_type, '
       'delivery_lat, delivery_lng, delivery_note, item_count, total, created_at, '
-      'menu_order_items(name, unit_price, quantity, spice, line_total)';
+      'menu_order_items(menu_item_id, name, unit_price, quantity, spice, line_total)';
+
+  /// The customer's list also needs the centre's name and logo.
+  static const String _myColumns = '$_columns, stores(name, logo_url)';
 
   /// The list is the latest orders only; older ones stay in the database.
   static const int _maxOrders = 100;
@@ -83,6 +87,50 @@ class OrderService {
       debugPrint('OrderService.placeOrder failed: $e\n$st');
       throw OrderException(_translate(e));
     }
+  }
+
+  /// The signed-in customer's own orders, newest first. RLS already limits
+  /// the rows to buyer_id = auth.uid(); the filter is for the index.
+  Future<List<MenuOrder>> fetchMyOrders() async {
+    final uid = _db.auth.currentUser?.id;
+    if (uid == null) throw const OrderException('Sign in to see your orders.');
+    try {
+      final rows = await _db
+          .from('menu_orders')
+          .select(_myColumns)
+          .eq('buyer_id', uid)
+          .order('created_at', ascending: false)
+          .limit(_maxOrders);
+      return [
+        for (final row in rows)
+          MenuOrder.fromMap(Map<String, dynamic>.from(row)),
+      ];
+    } on PostgrestException catch (e, st) {
+      debugPrint('OrderService.fetchMyOrders failed: $e\n$st');
+      throw OrderException(_translate(e));
+    }
+  }
+
+  /// Calls [onChange] when one of the customer's orders changes (the kitchen
+  /// moved it along). Exists only while the orders screen is open; close it
+  /// with [unsubscribe].
+  RealtimeChannel? subscribeMine({required VoidCallback onChange}) {
+    final uid = _db.auth.currentUser?.id;
+    if (uid == null) return null;
+    return _db
+        .channel('my_menu_orders:$uid')
+        .onPostgresChanges(
+          event: PostgresChangeEvent.update,
+          schema: 'public',
+          table: 'menu_orders',
+          filter: PostgresChangeFilter(
+            type: PostgresChangeFilterType.eq,
+            column: 'buyer_id',
+            value: uid,
+          ),
+          callback: (_) => onChange(),
+        )
+        .subscribe();
   }
 
   // ── Owner ─────────────────────────────────────────────────────

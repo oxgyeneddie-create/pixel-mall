@@ -1,7 +1,8 @@
 // lib/models/menu_order.dart
 //
 // Maps to public.menu_orders and public.menu_order_items (sql/fnb_orders.sql):
-// what a customer ordered from a Food & Beverages centre, as the owner sees it.
+// what a customer ordered from a Food & Beverages centre. Read by the owner
+// (their centre's orders) and by the customer (their own orders).
 
 import 'menu_item.dart';
 
@@ -86,8 +87,11 @@ class MenuOrderItem {
     required this.quantity,
     required this.lineTotal,
     this.spice,
+    this.menuItemId,
   });
 
+  /// Null once the dish has been deleted from the menu.
+  final String? menuItemId;
   final String name;
   final num unitPrice;
   final int quantity;
@@ -98,6 +102,7 @@ class MenuOrderItem {
     final unitPrice = map['unit_price'] as num? ?? 0;
     final quantity = map['quantity'] as int? ?? 1;
     return MenuOrderItem(
+      menuItemId: map['menu_item_id'] as String?,
       name: map['name'] as String? ?? '',
       unitPrice: unitPrice,
       quantity: quantity,
@@ -122,12 +127,19 @@ class MenuOrder {
     this.deliveryLng,
     this.deliveryNote,
     this.buyerPhone,
+    this.storeName,
+    this.storeLogoUrl,
     this.items = const [],
   });
 
   final String id;
   final int orderNo;
   final String storeId;
+
+  /// Filled only when the order was loaded for the customer (it joins the
+  /// centre). The owner's own list leaves them null.
+  final String? storeName;
+  final String? storeLogoUrl;
   final String buyerName;
   final String? buyerPhone;
   final MenuOrderStatus status;
@@ -149,7 +161,10 @@ class MenuOrder {
 
   factory MenuOrder.fromMap(Map<String, dynamic> map) {
     final phone = (map['buyer_phone'] as String?)?.trim();
+    final store = map['stores'];
     return MenuOrder(
+      storeName: store is Map ? store['name'] as String? : null,
+      storeLogoUrl: store is Map ? store['logo_url'] as String? : null,
       id: map['id'] as String,
       orderNo: map['order_no'] as int? ?? 0,
       storeId: map['store_id'] as String,

@@ -165,14 +165,23 @@ class ServiceCentrePage extends ConsumerWidget {
                 child: StoreReviewsSection(storeId: store.id, isDark: isDark),
               ),
             ] else
-              for (final section in spec.sections)
+              for (var i = 0; i < spec.sections.length; i++)
                 SliverToBoxAdapter(
-                  child: _buildSection(
-                    section,
-                    spec: spec,
-                    extras: extras,
-                    cityName: cityName,
-                    isOwn: isOwn,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      // Food & Beverages pages separate their blocks with a
+                      // hairline on the page background.
+                      if (spec.takesOrders && i > 0)
+                        _SectionDivider(isDark: isDark),
+                      _buildSection(
+                        spec.sections[i],
+                        spec: spec,
+                        extras: extras,
+                        cityName: cityName,
+                        isOwn: isOwn,
+                      ),
+                    ],
                   ),
                 ),
             SliverPadding(
@@ -299,6 +308,30 @@ class ServiceCentrePage extends ConsumerWidget {
       case ServiceSection.reviews:
         return StoreReviewsSection(storeId: store.id, isDark: isDark);
     }
+  }
+}
+
+// ─────────────────────────────────────────
+//  SECTION DIVIDER
+// ─────────────────────────────────────────
+
+/// Hairline between page blocks. The blocks carry their own top padding, so
+/// this adds only a small gap above the line.
+class _SectionDivider extends StatelessWidget {
+  const _SectionDivider({required this.isDark});
+
+  final bool isDark;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      child: Divider(
+        height: 1,
+        thickness: 1,
+        color: isDark ? PixelColors.darkBorder : PixelColors.lightBorder,
+      ),
+    );
   }
 }
 
@@ -433,6 +466,11 @@ class _Header extends StatelessWidget {
 /// BackdropFilter inside a ShaderMask would sample an empty layer and show
 /// no blur, same note as my_store_card.dart). The image cache serves both
 /// renders from one download.
+///
+/// Tuning (fractions of the cover height, top = 0):
+///   _blurSigma       how soft the blurred copy is
+///   _blurFrom/_blurTo  where the blurred copy fades in (clear -> fully blurred)
+///   _fadeFrom/_fadeMid where the page colour starts to cover the photo
 class _Cover extends StatelessWidget {
   const _Cover({
     required this.url,
@@ -443,6 +481,12 @@ class _Cover extends StatelessWidget {
   final String? url;
   final bool fade;
   final Color background;
+
+  static const double _blurSigma = 26;
+  static const double _blurFrom = 0.18;
+  static const double _blurTo = 0.62;
+  static const double _fadeFrom = 0.42;
+  static const double _fadeMid = 0.78;
 
   @override
   Widget build(BuildContext context) {
@@ -470,10 +514,17 @@ class _Cover extends StatelessWidget {
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: [Colors.transparent, Colors.black],
-            stops: [0.35, 0.85],
+            stops: [_blurFrom, _blurTo],
           ).createShader(bounds),
           child: ImageFiltered(
-            imageFilter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+            // clamp repeats the edge pixels. The default (decal) blends the
+            // photo's edge with transparent and leaves a light line along
+            // the bottom of the cover.
+            imageFilter: ImageFilter.blur(
+              sigmaX: _blurSigma,
+              sigmaY: _blurSigma,
+              tileMode: TileMode.clamp,
+            ),
             child: photo(),
           ),
         ),
@@ -482,10 +533,22 @@ class _Cover extends StatelessWidget {
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: [background.withOpacity(0), background],
-              stops: const [0.6, 1.0],
+              colors: [
+                background.withOpacity(0),
+                background.withOpacity(0.7),
+                background,
+              ],
+              stops: const [_fadeFrom, _fadeMid, 1.0],
             ),
           ),
+        ),
+        // Seals the last pixel row so no photo shows under the page colour.
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          height: 2,
+          child: ColoredBox(color: background),
         ),
       ],
     );

@@ -37,7 +37,7 @@ class StoreHoursSection extends ConsumerWidget {
         final textSecond =
             isDark ? PixelColors.darkTextSecond : PixelColors.lightTextSecond;
         return Padding(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
           child: InkWell(
             borderRadius: BorderRadius.circular(10),
             onTap: () => _showWeek(context, hours),
@@ -148,4 +148,4 @@ class StoreHoursSection extends ConsumerWidget {
       ),
     );
   }
-}
+} 
