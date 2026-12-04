@@ -22,11 +22,16 @@ class StoreGoToSection extends StatelessWidget {
     required this.store,
     required this.cityName,
     required this.isDark,
+    this.topPadding = 28,
   });
 
   final StoreModel store;
   final String cityName;
   final bool isDark;
+
+  /// Space above the block's title. Pages that separate blocks with a
+  /// divider pass a smaller value.
+  final double topPadding;
 
   @override
   Widget build(BuildContext context) {
@@ -38,7 +43,7 @@ class StoreGoToSection extends StatelessWidget {
     final tappable = store.hasLocation;
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 28, 16, 0),
+      padding: EdgeInsets.fromLTRB(16, topPadding, 16, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

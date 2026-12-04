@@ -33,10 +33,15 @@ class FnbMealsSection extends ConsumerStatefulWidget {
     required this.storeId,
     required this.isDark,
     this.canOrder = true,
+    this.topPadding = 28,
   });
 
   final String storeId;
   final bool isDark;
+
+  /// Space above the block's title. Pages that separate blocks with a
+  /// divider pass a smaller value.
+  final double topPadding;
 
   /// False for the centre's own owner: they see the menu, without "+".
   final bool canOrder;
@@ -119,7 +124,7 @@ class _FnbMealsSectionState extends ConsumerState<FnbMealsSection> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 28, 16, 0),
+              padding: EdgeInsets.fromLTRB(16, widget.topPadding, 16, 0),
               child: Text(
                 'Menu',
                 style: TextStyle(

@@ -27,10 +27,15 @@ class StoreReviewsSection extends ConsumerStatefulWidget {
     super.key,
     required this.storeId,
     required this.isDark,
+    this.topPadding = 28,
   });
 
   final String storeId;
   final bool isDark;
+
+  /// Space above the block's title. Pages that separate blocks with a
+  /// divider pass a smaller value.
+  final double topPadding;
 
   @override
   ConsumerState<StoreReviewsSection> createState() =>
@@ -231,7 +236,7 @@ class _StoreReviewsSectionState extends ConsumerState<StoreReviewsSection> {
             ReviewSummary.empty;
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 28, 16, 0),
+      padding: EdgeInsets.fromLTRB(16, widget.topPadding, 16, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

@@ -172,7 +172,9 @@ class ServiceCentrePage extends ConsumerWidget {
                     children: [
                       // Food & Beverages pages separate their blocks with a
                       // hairline on the page background.
-                      if (spec.takesOrders && i > 0)
+                      if (spec.takesOrders &&
+                          i > 0 &&
+                          !_hasOwnRule(spec, spec.sections[i - 1]))
                         _SectionDivider(isDark: isDark),
                       _buildSection(
                         spec.sections[i],
@@ -279,15 +281,23 @@ class ServiceCentrePage extends ConsumerWidget {
     required String cityName,
     required bool isOwn,
   }) {
+    // Pages with dividers need less air above each title.
+    final gap = spec.takesOrders ? 14.0 : 28.0;
     switch (section) {
       case ServiceSection.menu:
         return FnbMealsSection(
           storeId: store.id,
           isDark: isDark,
           canOrder: !isOwn,
+          topPadding: gap,
         );
       case ServiceSection.about:
-        return _AboutBlock(store: store, extras: extras, isDark: isDark);
+        return _AboutBlock(
+          store: store,
+          extras: extras,
+          isDark: isDark,
+          topPadding: spec.takesOrders ? gap : 24,
+        );
       case ServiceSection.hours:
         return StoreHoursSection(storeId: store.id, isDark: isDark);
       case ServiceSection.location:
@@ -296,6 +306,7 @@ class ServiceCentrePage extends ConsumerWidget {
             store: store,
             cityName: cityName,
             isDark: isDark,
+            topPadding: gap,
           );
         }
         return StoreLocationSection(
@@ -306,9 +317,18 @@ class ServiceCentrePage extends ConsumerWidget {
           showMap: spec.showMap,
         );
       case ServiceSection.reviews:
-        return StoreReviewsSection(storeId: store.id, isDark: isDark);
+        return StoreReviewsSection(
+          storeId: store.id,
+          isDark: isDark,
+          topPadding: gap,
+        );
     }
   }
+
+  /// The quiet location block draws its own line under itself, so no divider
+  /// goes right after it.
+  bool _hasOwnRule(ServiceLayoutSpec spec, ServiceSection previous) =>
+      previous == ServiceSection.location && spec.quietLocation;
 }
 
 // ─────────────────────────────────────────
@@ -325,7 +345,7 @@ class _SectionDivider extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
       child: Divider(
         height: 1,
         thickness: 1,
@@ -449,7 +469,7 @@ class _Header extends StatelessWidget {
                   style: TextStyle(fontSize: 13, color: textSecond),
                 ),
               ],
-              const SizedBox(height: 12),
+              const SizedBox(height: 8),
               followRow,
             ],
           ),
@@ -508,24 +528,28 @@ class _Cover extends StatelessWidget {
       fit: StackFit.expand,
       children: [
         photo(),
-        ShaderMask(
-          blendMode: BlendMode.dstIn,
-          shaderCallback: (bounds) => const LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Colors.transparent, Colors.black],
-            stops: [_blurFrom, _blurTo],
-          ).createShader(bounds),
-          child: ImageFiltered(
-            // clamp repeats the edge pixels. The default (decal) blends the
-            // photo's edge with transparent and leaves a light line along
-            // the bottom of the cover.
-            imageFilter: ImageFilter.blur(
-              sigmaX: _blurSigma,
-              sigmaY: _blurSigma,
-              tileMode: TileMode.clamp,
+        // Clamp (below) smears the blur past its bounds, so it is clipped
+        // to the cover. Without the clip a striped band shows under the
+        // fade.
+        ClipRect(
+          child: ShaderMask(
+            blendMode: BlendMode.dstIn,
+            shaderCallback: (bounds) => const LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Colors.transparent, Colors.black],
+              stops: [_blurFrom, _blurTo],
+            ).createShader(bounds),
+            child: ImageFiltered(
+              // clamp repeats the edge pixels, so the photo's edge does not
+              // blend with transparent (which left a light line).
+              imageFilter: ImageFilter.blur(
+                sigmaX: _blurSigma,
+                sigmaY: _blurSigma,
+                tileMode: TileMode.clamp,
+              ),
+              child: photo(),
             ),
-            child: photo(),
           ),
         ),
         DecoratedBox(
@@ -621,11 +645,13 @@ class _AboutBlock extends StatelessWidget {
     required this.store,
     required this.extras,
     required this.isDark,
+    this.topPadding = 24,
   });
 
   final StoreModel store;
   final StorePageExtras extras;
   final bool isDark;
+  final double topPadding;
 
   @override
   Widget build(BuildContext context) {
@@ -637,7 +663,7 @@ class _AboutBlock extends StatelessWidget {
         isDark ? PixelColors.darkTextPrimary : PixelColors.lightTextPrimary;
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 24, 16, 0),
+      padding: EdgeInsets.fromLTRB(16, topPadding, 16, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
