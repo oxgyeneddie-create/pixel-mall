@@ -126,7 +126,7 @@ class _FnbMealsSectionState extends ConsumerState<FnbMealsSection> {
             Padding(
               padding: EdgeInsets.fromLTRB(16, widget.topPadding, 16, 0),
               child: Text(
-                'Menu',
+                'Meals',
                 style: TextStyle(
                   fontSize: 17,
                   fontWeight: FontWeight.w700,

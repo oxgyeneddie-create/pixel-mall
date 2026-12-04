@@ -72,6 +72,10 @@ final _cityNameProvider =
 //  PAGE
 // ─────────────────────────────────────────
 
+/// Which piece of the follow row to build, so a page can place the count and
+/// the button apart. They share one follow state.
+enum FollowPart { both, count, button }
+
 class ServiceCentrePage extends ConsumerWidget {
   const ServiceCentrePage({
     super.key,
@@ -90,7 +94,7 @@ class ServiceCentrePage extends ConsumerWidget {
 
   /// Followers + Follow button. Built by StorePublicPage because the
   /// follow state lives there.
-  final Widget Function({required bool showFollow}) followRow;
+  final Widget Function({required bool showFollow, FollowPart part}) followRow;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -115,6 +119,14 @@ class ServiceCentrePage extends ConsumerWidget {
     final ownerFnb =
         isOwn && serviceKindFor(store.categoryName) == ServiceKind.fnb;
 
+    // Food & Beverages pages show hours and About inside the header.
+    final sections = [
+      for (final s in spec.sections)
+        if (!(spec.takesOrders &&
+            (s == ServiceSection.about || s == ServiceSection.hours)))
+          s,
+    ];
+
     final inlineActions = spec.actionsFirst && !isOwn;
     final pinnedActions = !spec.actionsFirst && !isOwn && !spec.takesOrders;
     final showOrderBar = spec.takesOrders && !isOwn;
@@ -138,13 +150,24 @@ class ServiceCentrePage extends ConsumerWidget {
         CustomScrollView(
           slivers: [
             SliverToBoxAdapter(
-              child: _Header(
-                store: store,
-                spec: spec,
-                cityName: cityName,
-                isDark: isDark,
-                followRow: followRow(showFollow: !isOwn),
-              ),
+              child: spec.takesOrders
+                  ? _FnbHeader(
+                      store: store,
+                      spec: spec,
+                      cityName: cityName,
+                      isDark: isDark,
+                      extras: extras,
+                      isOwn: isOwn,
+                      whatsappNumber: whatsappNumber,
+                      followRow: followRow,
+                    )
+                  : _Header(
+                      store: store,
+                      spec: spec,
+                      cityName: cityName,
+                      isDark: isDark,
+                      followRow: followRow(showFollow: !isOwn),
+                    ),
             ),
             if (inlineActions)
               SliverToBoxAdapter(
@@ -165,7 +188,7 @@ class ServiceCentrePage extends ConsumerWidget {
                 child: StoreReviewsSection(storeId: store.id, isDark: isDark),
               ),
             ] else
-              for (var i = 0; i < spec.sections.length; i++)
+              for (var i = 0; i < sections.length; i++)
                 SliverToBoxAdapter(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -174,10 +197,10 @@ class ServiceCentrePage extends ConsumerWidget {
                       // hairline on the page background.
                       if (spec.takesOrders &&
                           i > 0 &&
-                          !_hasOwnRule(spec, spec.sections[i - 1]))
+                          !_hasOwnRule(spec, sections[i - 1]))
                         _SectionDivider(isDark: isDark),
                       _buildSection(
-                        spec.sections[i],
+                        sections[i],
                         spec: spec,
                         extras: extras,
                         cityName: cityName,
@@ -188,7 +211,9 @@ class ServiceCentrePage extends ConsumerWidget {
                 ),
             SliverPadding(
               padding: EdgeInsets.only(
-                bottom: pinnedActions ? 120 : (showOrderBar ? 104 : 48),
+                bottom: pinnedActions
+                    ? 120
+                    : (showOrderBar && basket.isNotEmpty ? 104 : 48),
               ),
             ),
           ],
@@ -236,38 +261,23 @@ class ServiceCentrePage extends ConsumerWidget {
               child: actions,
             ),
           ),
-        if (showOrderBar)
+        if (showOrderBar && basket.isNotEmpty)
           Positioned(
             left: 16,
             right: 16,
             bottom: 12 + MediaQuery.of(context).padding.bottom,
-            child: Row(
-              children: [
-                if (basket.isEmpty)
-                  const Spacer()
-                else
-                  Expanded(
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: FnbOrderPill(
-                        itemCount: basket.itemCount,
-                        total: basket.total,
-                        onTap: () => showFnbOrderSheet(
-                          context,
-                          storeId: store.id,
-                          storeName: store.name,
-                          isDark: isDark,
-                        ),
-                      ),
-                    ),
-                  ),
-                const SizedBox(width: 10),
-                _MessageButton(
-                  store: store,
-                  whatsappNumber: whatsappNumber,
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: FnbOrderPill(
+                itemCount: basket.itemCount,
+                total: basket.total,
+                onTap: () => showFnbOrderSheet(
+                  context,
+                  storeId: store.id,
+                  storeName: store.name,
                   isDark: isDark,
                 ),
-              ],
+              ),
             ),
           ),
       ],
@@ -479,6 +489,285 @@ class _Header extends StatelessWidget {
   }
 }
 
+// ─────────────────────────────────────────
+//  FOOD & BEVERAGES HEADER
+// ─────────────────────────────────────────
+
+/// Cover with a wave edge, logo on the wave, then:
+///
+///     Name                         [Message] [Follow]
+///     F&B · Kampala
+///     1 follower
+///     About text …
+///
+/// and the opening status ("Closed / Opens 8 AM") to the right of the logo.
+/// No divider lines in this block, only spacing.
+class _FnbHeader extends StatelessWidget {
+  const _FnbHeader({
+    required this.store,
+    required this.spec,
+    required this.cityName,
+    required this.isDark,
+    required this.extras,
+    required this.isOwn,
+    required this.whatsappNumber,
+    required this.followRow,
+  });
+
+  final StoreModel store;
+  final ServiceLayoutSpec spec;
+  final String cityName;
+  final bool isDark;
+  final StorePageExtras extras;
+  final bool isOwn;
+  final String? whatsappNumber;
+  final Widget Function({required bool showFollow, FollowPart part}) followRow;
+
+  static const double _dpSize = 88;
+  static const double _dpOverlap = 44;
+
+  /// Message button. Follow keeps the brand blue.
+  static const Color _messageColor = Color(0xFF7C3AED);
+
+  @override
+  Widget build(BuildContext context) {
+    final background =
+        isDark ? PixelColors.darkBackground : PixelColors.lightBackground;
+    final textPrimary =
+        isDark ? PixelColors.darkTextPrimary : PixelColors.lightTextPrimary;
+    final textSecond =
+        isDark ? PixelColors.darkTextSecond : PixelColors.lightTextSecond;
+
+    final category =
+        store.categoryName == 'Food & Beverages' ? 'F&B' : store.categoryName;
+    final meta = [
+      if (category.isNotEmpty) category,
+      if (cityName.isNotEmpty) cityName,
+    ].join(' · ');
+
+    final description = store.description.trim();
+    final hasLinks = extras.socialLinks.isNotEmpty;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          height: spec.coverHeight + _dpOverlap,
+          child: Stack(
+            children: [
+              Positioned(
+                left: 0,
+                right: 0,
+                top: 0,
+                height: spec.coverHeight,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: store.hasCover
+                      ? () => showImageViewer(
+                            context,
+                            imageUrl: store.coverUrl!,
+                            heroTag: 'service-cover-${store.id}',
+                          )
+                      : null,
+                  child: _Cover(
+                    url: store.hasCover ? store.coverUrl : null,
+                    fade: true,
+                    wave: true,
+                    background: background,
+                  ),
+                ),
+              ),
+              Positioned(
+                left: 16,
+                bottom: 0,
+                child: GestureDetector(
+                  onTap: store.hasLogo
+                      ? () => showImageViewer(
+                            context,
+                            imageUrl: store.logoUrl!,
+                            heroTag: 'service-logo-${store.id}',
+                          )
+                      : null,
+                  child: _Dp(
+                    logoUrl: store.logoUrl,
+                    name: store.name,
+                    size: _dpSize,
+                    ringColor: background,
+                  ),
+                ),
+              ),
+              Positioned(
+                right: 16,
+                bottom: 2,
+                child: StoreHoursStatus(storeId: store.id, isDark: isDark),
+              ),
+            ],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          store.name,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 22,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.4,
+                            color: textPrimary,
+                          ),
+                        ),
+                        if (meta.isNotEmpty) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            meta,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontSize: 13, color: textSecond),
+                          ),
+                        ],
+                        const SizedBox(height: 12),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            followRow(showFollow: false, part: FollowPart.count),
+                            if (store.reviewCount > 0)
+                              Text(
+                                ' · ★ ${store.rating.toStringAsFixed(1)}'
+                                ' (${store.reviewCount})',
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w500,
+                                  color: textSecond,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (!isOwn) ...[
+                    const SizedBox(width: 12),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          _MessagePill(
+                            store: store,
+                            whatsappNumber: whatsappNumber,
+                            isDark: isDark,
+                            color: _messageColor,
+                          ),
+                          const SizedBox(width: 8),
+                          followRow(showFollow: true, part: FollowPart.button),
+                        ],
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+              if (description.isNotEmpty || hasLinks) ...[
+                const SizedBox(height: 14),
+                if (description.isNotEmpty)
+                  StoreExpandableText(text: description, isDark: isDark),
+                if (hasLinks) ...[
+                  const SizedBox(height: 12),
+                  StoreSocialLinks(links: extras.socialLinks, isDark: isDark),
+                ],
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Message button, same size and shape as Follow, in its own colour. Opens
+/// the message sheet (in-app chat, WhatsApp when the owner enabled it).
+class _MessagePill extends StatelessWidget {
+  const _MessagePill({
+    required this.store,
+    required this.whatsappNumber,
+    required this.isDark,
+    required this.color,
+  });
+
+  final StoreModel store;
+  final String? whatsappNumber;
+  final bool isDark;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 36,
+      child: ElevatedButton(
+        onPressed: () => showStoreMessageSheet(
+          context,
+          storeId: store.id,
+          storeName: store.name,
+          storeLogoUrl: store.logoUrl,
+          isDark: isDark,
+          whatsappNumber: whatsappNumber,
+        ),
+        style: ElevatedButton.styleFrom(
+          backgroundColor: color,
+          foregroundColor: Colors.white,
+          elevation: 0,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+        ),
+        child: const Text(
+          'Message',
+          style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
+        ),
+      ),
+    );
+  }
+}
+
+/// The page colour below a wave: high at both sides, dipping in the middle.
+/// Painted over the bottom of the cover, so the photo ends on the curve.
+class _WavePainter extends CustomPainter {
+  const _WavePainter({required this.color});
+
+  final Color color;
+
+  static const double _side = 34; // curve height at the edges
+  static const double _mid = 4; // curve height in the middle
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final path = Path()
+      ..moveTo(0, h - _side)
+      ..cubicTo(w * 0.28, h - _side, w * 0.30, h - _mid, w * 0.5, h - _mid)
+      ..cubicTo(w * 0.70, h - _mid, w * 0.72, h - _side, w, h - _side)
+      ..lineTo(w, h + 1)
+      ..lineTo(0, h + 1)
+      ..close();
+    canvas.drawPath(path, Paint()..color = color);
+  }
+
+  @override
+  bool shouldRepaint(_WavePainter old) => old.color != color;
+}
+
 /// Cover photo. With [fade] the bottom blurs and dissolves into the page
 /// background.
 ///
@@ -496,11 +785,16 @@ class _Cover extends StatelessWidget {
     required this.url,
     required this.fade,
     required this.background,
+    this.wave = false,
   });
 
   final String? url;
   final bool fade;
   final Color background;
+
+  /// Food & Beverages: a short blur at the bottom of the photo that ends on
+  /// a clean wave, with the page colour below the curve.
+  final bool wave;
 
   static const double _blurSigma = 26;
   static const double _blurFrom = 0.18;
@@ -508,12 +802,29 @@ class _Cover extends StatelessWidget {
   static const double _fadeFrom = 0.42;
   static const double _fadeMid = 0.78;
 
+  // wave mode
+  static const double _waveSigma = 18;
+  static const double _waveBlurFrom = 0.5;
+  static const double _waveBlurTo = 0.9;
+
   @override
   Widget build(BuildContext context) {
     final placeholder = ColoredBox(
       color: PixelColors.primary.withOpacity(0.12),
     );
-    if (url == null) return placeholder;
+    if (url == null) {
+      if (!wave) return placeholder;
+      // No cover photo yet: the wave still shapes the edge.
+      return Stack(
+        fit: StackFit.expand,
+        children: [
+          placeholder,
+          Positioned.fill(
+            child: CustomPaint(painter: _WavePainter(color: background)),
+          ),
+        ],
+      );
+    }
 
     Widget photo() => CachedNetworkImage(
           imageUrl: url!,
@@ -534,46 +845,56 @@ class _Cover extends StatelessWidget {
         ClipRect(
           child: ShaderMask(
             blendMode: BlendMode.dstIn,
-            shaderCallback: (bounds) => const LinearGradient(
+            shaderCallback: (bounds) => LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: [Colors.transparent, Colors.black],
-              stops: [_blurFrom, _blurTo],
+              colors: const [Colors.transparent, Colors.black],
+              stops: wave
+                  ? const [_waveBlurFrom, _waveBlurTo]
+                  : const [_blurFrom, _blurTo],
             ).createShader(bounds),
             child: ImageFiltered(
               // clamp repeats the edge pixels, so the photo's edge does not
               // blend with transparent (which left a light line).
               imageFilter: ImageFilter.blur(
-                sigmaX: _blurSigma,
-                sigmaY: _blurSigma,
+                sigmaX: wave ? _waveSigma : _blurSigma,
+                sigmaY: wave ? _waveSigma : _blurSigma,
                 tileMode: TileMode.clamp,
               ),
               child: photo(),
             ),
           ),
         ),
-        DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [
-                background.withOpacity(0),
-                background.withOpacity(0.7),
-                background,
-              ],
-              stops: const [_fadeFrom, _fadeMid, 1.0],
+        if (wave)
+          // Page colour under a clean curve: high at the sides, dipping in
+          // the middle.
+          Positioned.fill(
+            child: CustomPaint(painter: _WavePainter(color: background)),
+          )
+        else ...[
+          DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  background.withOpacity(0),
+                  background.withOpacity(0.7),
+                  background,
+                ],
+                stops: const [_fadeFrom, _fadeMid, 1.0],
+              ),
             ),
           ),
-        ),
-        // Seals the last pixel row so no photo shows under the page colour.
-        Positioned(
-          left: 0,
-          right: 0,
-          bottom: 0,
-          height: 2,
-          child: ColoredBox(color: background),
-        ),
+          // Seals the last pixel row so no photo shows under the page colour.
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: 2,
+            child: ColoredBox(color: background),
+          ),
+        ],
       ],
     );
   }
@@ -769,53 +1090,6 @@ class _ContactActions extends StatelessWidget {
           ),
         ],
       ],
-    );
-  }
-}
-
-/// Small round button that opens the message sheet. Used on pages that take
-/// orders, where the contact bar is replaced by the order pill.
-class _MessageButton extends StatelessWidget {
-  const _MessageButton({
-    required this.store,
-    required this.whatsappNumber,
-    required this.isDark,
-  });
-
-  final StoreModel store;
-  final String? whatsappNumber;
-  final bool isDark;
-
-  @override
-  Widget build(BuildContext context) {
-    final border = isDark ? PixelColors.darkBorder : PixelColors.lightBorder;
-    final surface = isDark ? PixelColors.darkSurface : PixelColors.lightSurface;
-    final iconColor =
-        isDark ? PixelColors.darkTextPrimary : PixelColors.lightTextPrimary;
-
-    return Semantics(
-      button: true,
-      label: 'Message ${store.name}',
-      child: GestureDetector(
-        onTap: () => showStoreMessageSheet(
-          context,
-          storeId: store.id,
-          storeName: store.name,
-          storeLogoUrl: store.logoUrl,
-          isDark: isDark,
-          whatsappNumber: whatsappNumber,
-        ),
-        child: Container(
-          width: 48,
-          height: 48,
-          decoration: BoxDecoration(
-            color: surface,
-            shape: BoxShape.circle,
-            border: Border.all(color: border),
-          ),
-          child: Icon(Icons.chat_bubble_outline, size: 20, color: iconColor),
-        ),
-      ),
     );
   }
 }

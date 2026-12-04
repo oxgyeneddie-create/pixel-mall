@@ -114,11 +114,16 @@ class StorePublicPage extends ConsumerWidget {
                 isDark: isDark,
                 onStoreChanged: () =>
                     ref.invalidate(storePublicPageProvider(storeId)),
-                followRow: ({required bool showFollow}) => _FollowRow(
+                followRow: ({
+                  required bool showFollow,
+                  FollowPart part = FollowPart.both,
+                }) =>
+                    _FollowRow(
                   store: store,
                   isDark: isDark,
                   showFollow: showFollow,
                   showProducts: false,
+                  part: part,
                 ),
               )
             : _StoreBody(store: store, isDark: isDark),
@@ -616,11 +621,16 @@ class _FollowRow extends ConsumerStatefulWidget {
     required this.isDark,
     required this.showFollow,
     this.showProducts = true,
+    this.part = FollowPart.both,
   });
 
   final StoreModel store;
   final bool isDark;
   final bool showFollow;
+
+  /// both: count + button in a row. count / button: just that piece, so a
+  /// page can place them apart (they share the same follow state).
+  final FollowPart part;
 
   /// False on service centres: they have no products, so the count is left
   /// out (and never fetched).
@@ -686,6 +696,56 @@ class _FollowRowState extends ConsumerState<_FollowRow> {
       stats.write(products == 1 ? ' · 1 product' : ' · $products products');
     }
 
+    if (widget.part == FollowPart.count) {
+      return Text(
+        stats.toString(),
+        style: TextStyle(
+          fontSize: 13,
+          fontWeight: FontWeight.w500,
+          color: textSecond,
+        ),
+      );
+    }
+
+    final compact = widget.part == FollowPart.button;
+
+    final button = SizedBox(
+      height: compact ? 36 : 40,
+      child: ElevatedButton(
+        onPressed: _busy ? null : () => _toggle(following),
+        style: ElevatedButton.styleFrom(
+          backgroundColor: following
+              ? (isDark ? PixelColors.darkSurface : PixelColors.lightSurface)
+              : PixelColors.orange,
+          foregroundColor: following ? textPrimary : Colors.white,
+          disabledBackgroundColor: following
+              ? (isDark ? PixelColors.darkSurface : PixelColors.lightSurface)
+              : PixelColors.orange,
+          disabledForegroundColor: following ? textPrimary : Colors.white,
+          elevation: 0,
+          padding: EdgeInsets.symmetric(horizontal: compact ? 16 : 24),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+            side: following
+                ? BorderSide(
+                    color:
+                        isDark ? PixelColors.darkBorder : PixelColors.lightBorder,
+                  )
+                : BorderSide.none,
+          ),
+        ),
+        child: Text(
+          following ? 'Following' : 'Follow',
+          style: TextStyle(
+            fontSize: compact ? 13.5 : 14,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
+    );
+
+    if (compact) return widget.showFollow ? button : const SizedBox.shrink();
+
     return Row(
       children: [
         Expanded(
@@ -698,47 +758,7 @@ class _FollowRowState extends ConsumerState<_FollowRow> {
             ),
           ),
         ),
-        if (widget.showFollow)
-          SizedBox(
-            height: 40,
-            child: ElevatedButton(
-              onPressed: _busy ? null : () => _toggle(following),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: following
-                    ? (isDark
-                        ? PixelColors.darkSurface
-                        : PixelColors.lightSurface)
-                    : PixelColors.orange,
-                foregroundColor: following ? textPrimary : Colors.white,
-                disabledBackgroundColor: following
-                    ? (isDark
-                        ? PixelColors.darkSurface
-                        : PixelColors.lightSurface)
-                    : PixelColors.orange,
-                disabledForegroundColor:
-                    following ? textPrimary : Colors.white,
-                elevation: 0,
-                padding: const EdgeInsets.symmetric(horizontal: 24),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  side: following
-                      ? BorderSide(
-                          color: isDark
-                              ? PixelColors.darkBorder
-                              : PixelColors.lightBorder,
-                        )
-                      : BorderSide.none,
-                ),
-              ),
-              child: Text(
-                following ? 'Following' : 'Follow',
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-          ),
+        if (widget.showFollow) button,
       ],
     );
   }
