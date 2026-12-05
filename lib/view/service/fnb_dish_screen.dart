@@ -7,7 +7,9 @@
 //   - Spice level (when the seller set choices): must be picked before the
 //     dish can be added, so nobody gets "Hot" by default
 //   - Quantity
-//   - "Add to order" with the price for that quantity
+//   - "Add to order" with the price for that quantity (deal price when the
+//     dish is on a deal)
+//   - Reviews of the dish, at the bottom (fnb_meal_reviews.dart)
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -16,7 +18,10 @@ import '../../core/theme/app_theme.dart';
 import '../../models/menu_item.dart';
 import '../../services/fnb_basket.dart';
 import '../../utils/currency_format.dart';
+import '../../utils/deal_time.dart';
 import '../../widgets/product/product_image_carousel.dart';
+import '../../widgets/store/fnb_meal_reviews.dart';
+import '../../widgets/store/fnb_price_text.dart';
 import '../../widgets/store/fnb_qty_stepper.dart';
 
 class FnbDishScreen extends ConsumerStatefulWidget {
@@ -61,7 +66,7 @@ class _FnbDishScreenState extends ConsumerState<FnbDishScreen> {
     } else if (_needsSpice) {
       addLabel = 'Choose a spice level';
     } else {
-      addLabel = 'Add to order · ${formatUgx(_item.price * _quantity)}';
+      addLabel = 'Add to order · ${formatUgx(_item.effectivePrice * _quantity)}';
     }
 
     Widget heading(String text) => Text(
@@ -142,19 +147,37 @@ class _FnbDishScreenState extends ConsumerState<FnbDishScreen> {
                       color: textPrimary,
                     ),
                   ),
+                  if (_item.hasReviews) ...[
+                    const SizedBox(height: 6),
+                    FnbRatingLine(item: _item, isDark: isDark, fontSize: 13),
+                  ],
                   const SizedBox(height: 8),
-                  Text(
-                    _item.isAvailable
-                        ? formatUgx(_item.price)
-                        : '${formatUgx(_item.price)} · Sold out',
-                    style: TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.w800,
-                      color: _item.isAvailable
-                          ? PixelColors.primary
-                          : textSecond,
+                  if (_item.isAvailable && _item.hasDeal) ...[
+                    FnbPriceText(item: _item, isDark: isDark, fontSize: 22),
+                    if (_item.dealTimeLeft != null) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        dealEndsLabel(_item.dealTimeLeft!),
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: PixelColors.error,
+                        ),
+                      ),
+                    ],
+                  ] else
+                    Text(
+                      _item.isAvailable
+                          ? formatUgx(_item.price)
+                          : '${formatUgx(_item.price)} · Sold out',
+                      style: TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w800,
+                        color: _item.isAvailable
+                            ? PixelColors.primary
+                            : textSecond,
+                      ),
                     ),
-                  ),
                   if (_item.description.isNotEmpty) ...[
                     const SizedBox(height: 20),
                     Text(
@@ -227,6 +250,10 @@ class _FnbDishScreenState extends ConsumerState<FnbDishScreen> {
                       ],
                     ),
                   ],
+                  const SizedBox(height: 28),
+                  Divider(height: 1, thickness: 1, color: border),
+                  const SizedBox(height: 20),
+                  FnbMealReviews(item: _item, isDark: isDark),
                 ],
               ),
             ),

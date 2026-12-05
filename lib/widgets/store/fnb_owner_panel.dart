@@ -9,7 +9,10 @@
 //   2. Menu: a row of small cards (photo, name, price). The dot on a card is
 //      green while the dish is available and red when it is sold out; tap it
 //      to flip. The last card adds a meal.
-//   3. Orders: Dine-in / Takeaway / Delivery chips, a red dot on a chip while
+//   3. Offers: two flat rows. "Deals & flash sales" opens the deal sheet
+//      (percent off a dish, optional end time); "Announcement" opens the
+//      note that shows at the top of the page.
+//   4. Orders: Dine-in / Takeaway / Delivery chips, a red dot on a chip while
 //      an order of that type is waiting, tap a chip to list its open orders.
 //      Tapping an order opens it to change its status; a delivery order also
 //      shows where to deliver.
@@ -27,6 +30,7 @@ import '../../core/theme/app_theme.dart';
 import '../../models/menu_item.dart';
 import '../../models/menu_order.dart';
 import '../../models/store_model.dart';
+import '../../services/fnb_announcement_service.dart';
 import '../../services/menu_service.dart';
 import '../../services/order_service.dart';
 import '../../services/working_hours_service.dart';
@@ -35,6 +39,8 @@ import '../../utils/order_status_style.dart';
 import '../../utils/order_time.dart';
 import '../../view/profile/menu_item_form_screen.dart';
 import '../../view/profile/store_order_detail_screen.dart';
+import 'fnb_announcement_sheet.dart';
+import 'fnb_deal_sheet.dart';
 
 class FnbOwnerPanel extends ConsumerStatefulWidget {
   const FnbOwnerPanel({
@@ -195,6 +201,28 @@ class _FnbOwnerPanelState extends ConsumerState<FnbOwnerPanel> {
     }
   }
 
+  Future<void> _openDeals() async {
+    final changed = await showFnbDealSheet(
+      context,
+      items: _items,
+      isDark: isDark,
+    );
+    if (changed == true && mounted) _loadMenu();
+  }
+
+  Future<void> _openAnnouncement() async {
+    final current = ref.read(fnbAnnouncementProvider(_storeId)).valueOrNull;
+    final changed = await showFnbAnnouncementSheet(
+      context,
+      storeId: _storeId,
+      current: current,
+      isDark: isDark,
+    );
+    if (changed == true && mounted) {
+      ref.invalidate(fnbAnnouncementProvider(_storeId));
+    }
+  }
+
   // ── Order actions ─────────────────────────────────────────────
 
   Future<void> _openOrder(MenuOrder order) async {
@@ -218,6 +246,7 @@ class _FnbOwnerPanelState extends ConsumerState<FnbOwnerPanel> {
       children: [
         _dashboard(),
         _menuSection(),
+        _offersSection(),
         _ordersSection(),
       ],
     );
@@ -439,7 +468,38 @@ class _FnbOwnerPanelState extends ConsumerState<FnbOwnerPanel> {
     );
   }
 
-  // ── 3. Orders ─────────────────────────────────────────────────
+  // ── 3. Offers ─────────────────────────────────────────────────
+
+  Widget _offersSection() {
+    final border = isDark ? PixelColors.darkBorder : PixelColors.lightBorder;
+    final announcement =
+        ref.watch(fnbAnnouncementProvider(_storeId)).valueOrNull;
+    final running = _items.where((i) => i.hasDeal).length;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _sectionHeader('Offers'),
+        _OfferRow(
+          icon: Icons.local_offer_outlined,
+          title: 'Deals & flash sales',
+          subtitle: running == 0 ? 'No deals running' : '$running running',
+          isDark: isDark,
+          onTap: _openDeals,
+        ),
+        Divider(height: 1, thickness: 1, indent: 16, endIndent: 16, color: border),
+        _OfferRow(
+          icon: Icons.campaign_outlined,
+          title: 'Announcement',
+          subtitle: announcement?.message ?? 'Nothing posted',
+          isDark: isDark,
+          onTap: _openAnnouncement,
+        ),
+      ],
+    );
+  }
+
+  // ── 4. Orders ─────────────────────────────────────────────────
 
   Widget _ordersSection() {
     final textSecond =
@@ -674,6 +734,72 @@ class _InfoLine extends StatelessWidget {
 //  MENU CARDS
 // ─────────────────────────────────────────
 
+/// A flat row on the page background: icon, title, one line under it,
+/// chevron. No box, so it sits like the rows of the Profile menu.
+class _OfferRow extends StatelessWidget {
+  const _OfferRow({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.isDark,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final bool isDark;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final textPrimary =
+        isDark ? PixelColors.darkTextPrimary : PixelColors.lightTextPrimary;
+    final textSecond =
+        isDark ? PixelColors.darkTextSecond : PixelColors.lightTextSecond;
+
+    return Semantics(
+      button: true,
+      label: '$title, $subtitle',
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          child: Row(
+            children: [
+              Icon(icon, size: 22, color: PixelColors.primary),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        color: textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 13, color: textSecond),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right, size: 22, color: textSecond),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _MealCard extends StatelessWidget {
   const _MealCard({
     required this.item,
@@ -778,7 +904,11 @@ class _MealCard extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.fromLTRB(10, 2, 10, 0),
                 child: Text(
-                  item.isAvailable ? formatUgx(item.price) : 'Sold out',
+                  !item.isAvailable
+                      ? 'Sold out'
+                      : item.hasDeal
+                          ? '${formatUgx(item.effectivePrice)} · -${item.discountPercent}%'
+                          : formatUgx(item.price),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(

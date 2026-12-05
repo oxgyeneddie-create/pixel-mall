@@ -32,7 +32,8 @@ class MenuService {
   static const String _bucket = 'menu-images';
   static const String _columns =
       'id, store_id, name, description, price, section, image_url, '
-      'image_urls, is_available, ingredients, spice_levels';
+      'image_urls, is_available, ingredients, spice_levels, '
+      'discount_percent, discount_ends_at, avg_rating, review_count';
 
   /// A menu is read in one request; this cap only guards against a runaway
   /// row count.
@@ -138,6 +139,34 @@ class MenuService {
       }
     } on PostgrestException catch (e, st) {
       debugPrint('MenuService.setAvailable failed: $e\n$st');
+      throw MenuException(_translate(e));
+    }
+  }
+
+  /// Starts a deal on a dish, or ends it when [percent] is null. [endsAt]
+  /// null = runs until the owner ends it. A deal with an end time is a flash
+  /// sale. The database re-checks the limits (sql/fnb_deals.sql).
+  Future<void> setDeal(
+    String itemId, {
+    required int? percent,
+    DateTime? endsAt,
+  }) async {
+    try {
+      final rows = await _db
+          .from('menu_items')
+          .update({
+            'discount_percent': percent,
+            // An end time without a percentage is rejected by the database.
+            'discount_ends_at':
+                percent == null ? null : endsAt?.toUtc().toIso8601String(),
+          })
+          .eq('id', itemId)
+          .select('id');
+      if (rows.isEmpty) {
+        throw const MenuException('Could not update this deal.');
+      }
+    } on PostgrestException catch (e, st) {
+      debugPrint('MenuService.setDeal failed: $e\n$st');
       throw MenuException(_translate(e));
     }
   }

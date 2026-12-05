@@ -5,6 +5,11 @@
 // kind, two across. The choice opens the centre form with that kind locked
 // in. Pops with true once the centre has been created.
 //
+// Before the form: Food & Beverages and Real Estate & Accommodation go
+// straight on as an organization; every other kind asks Individual or
+// Organization first. A person can hold one of each per kind, so a kind
+// whose slots are all used says so instead of opening the form.
+//
 // Card photos are the bundled assets/categories/<slug>.webp (no egress); a
 // missing photo keeps the category icon. Card proportions follow
 // kCategoryCardWidth / kCategoryCardImageHeight so this grid matches the
@@ -13,12 +18,15 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../../services/database_service.dart';
 import '../../services/store_service.dart';
 import '../../utils/pm_theme.dart';
+import '../../utils/provider_type.dart';
 import '../../utils/service_type.dart';
 import '../../widgets/profile/pm_profile_widgets.dart';
 import '../../widgets/talent/talent_cards.dart'
     show TalentCategoryVisuals, kCategoryCardWidth, kCategoryCardImageHeight;
+import 'provider_type_screen.dart';
 import 'service_centre_setup_screen.dart';
 
 class ServiceCategoryPickerScreen extends StatefulWidget {
@@ -37,6 +45,7 @@ class _ServiceCategoryPickerScreenState
   List<Map<String, dynamic>> _categories = [];
   bool _loading = true;
   bool _failed = false;
+  bool _checking = false;
 
   @override
   void initState() {
@@ -66,13 +75,68 @@ class _ServiceCategoryPickerScreenState
     }
   }
 
+  void _snack(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
   Future<void> _choose(Map<String, dynamic> category) async {
+    if (_checking) return;
+    final categoryId = category['id'] as String;
+    final kindName = category['name'] as String;
+
+    // Which types has this person already opened for this kind?
+    setState(() => _checking = true);
+    var taken = <ProviderType>{};
+    try {
+      final user = await DatabaseService.instance.fetchCurrentUser();
+      if (user == null) throw const StoreException('Please sign in to continue.');
+      final centres =
+          await StoreService.instance.fetchMyServiceCentres(ownerId: user.id);
+      taken = {
+        for (final c in centres)
+          if (c.categoryId == categoryId) providerTypeFrom(c.providerType),
+      };
+    } catch (e, st) {
+      debugPrint('ServiceCategoryPicker: slot check failed: $e\n$st');
+      if (!mounted) return;
+      setState(() => _checking = false);
+      _snack("Couldn't check your centres. Please try again.");
+      return;
+    }
+    if (!mounted) return;
+    setState(() => _checking = false);
+
+    final ProviderType type;
+    if (organizationOnly(kindName)) {
+      if (taken.contains(ProviderType.organization)) {
+        _snack('You already have a $kindName centre.');
+        return;
+      }
+      type = ProviderType.organization;
+    } else if (taken.length >= ProviderType.values.length) {
+      _snack('You already have an individual and an organization centre '
+          'for $kindName.');
+      return;
+    } else {
+      final picked = await Navigator.push<ProviderType>(
+        context,
+        MaterialPageRoute(
+          builder: (_) => ProviderTypeScreen(kindName: kindName, taken: taken),
+        ),
+      );
+      if (picked == null || !mounted) return;
+      type = picked;
+    }
+
     final created = await Navigator.push<bool>(
       context,
       MaterialPageRoute(
         builder: (_) => ServiceCentreSetupScreen(
-          serviceCategoryId: category['id'] as String,
-          serviceCategoryName: category['name'] as String,
+          serviceCategoryId: categoryId,
+          serviceCategoryName: kindName,
+          providerType: type,
         ),
       ),
     );
@@ -119,8 +183,8 @@ class _ServiceCategoryPickerScreenState
                 ),
                 SizedBox(height: PMSpacing.xs + 2),
                 Text(
-                  'Pick one. You can open another centre for a different '
-                  'kind later.',
+                  'Pick one. You can open another centre later, for a '
+                  'different kind or as the other account type.',
                   style: ServiceType.body,
                 ),
               ],
@@ -171,6 +235,16 @@ class _ServiceCategoryPickerScreenState
           style: ServiceType.centreName,
         ),
         centerTitle: false,
+        bottom: _checking
+            ? const PreferredSize(
+                preferredSize: Size.fromHeight(2),
+                child: LinearProgressIndicator(
+                  minHeight: 2,
+                  color: PMColors.primary,
+                  backgroundColor: Colors.transparent,
+                ),
+              )
+            : null,
       ),
       body: _body(),
     );

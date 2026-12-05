@@ -2,8 +2,9 @@
 //
 // "Service management" row on the Profile tab opens this screen:
 //   - Open a store          (product store; hidden once the person has one)
-//   - Open a service centre (pick the kind of service first; hidden once
-//                            the person has one)
+//   - Open a service centre (pick the kind of service, then Individual or
+//                            Organization; always shown, because each kind
+//                            has a slot for each until both are used)
 //   - Your services         (the list of posted services, behind a tap)
 //
 // A service centre shows on Profile as a store card.
@@ -21,7 +22,6 @@ class ServiceManagerScreen extends StatelessWidget {
     super.key,
     required this.userId,
     this.showOpenStore = true,
-    this.showOpenServiceCentre = true,
   });
 
   /// users.id of the signed-in user.
@@ -29,9 +29,6 @@ class ServiceManagerScreen extends StatelessWidget {
 
   /// False when the person already owns a store.
   final bool showOpenStore;
-
-  /// False when the person already owns a service centre.
-  final bool showOpenServiceCentre;
 
   void _openStore(BuildContext context) {
     // A new product store lands on its dashboard; Profile reloads when the
@@ -68,13 +65,12 @@ class ServiceManagerScreen extends StatelessWidget {
           subtitle: 'Sell products',
           onTap: () => _openStore(context),
         ),
-      if (showOpenServiceCentre)
-        PMFlatRow(
-          icon: Icons.handyman_outlined,
-          label: 'Open a service centre',
-          subtitle: 'Offer a service as a business',
-          onTap: () => _openServiceCentre(context),
-        ),
+      PMFlatRow(
+        icon: Icons.handyman_outlined,
+        label: 'Open a service centre',
+        subtitle: 'As an individual or an organization',
+        onTap: () => _openServiceCentre(context),
+      ),
       PMFlatRow(
         icon: Icons.list_alt_outlined,
         label: 'Your services',

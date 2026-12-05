@@ -39,6 +39,7 @@ import '../services/store_page_service.dart';
 import '../utils/directions_launcher.dart';
 import '../utils/service_kind.dart';
 import '../utils/service_layout.dart';
+import '../widgets/store/fnb_announcement_banner.dart';
 import '../widgets/store/fnb_manage_sheet.dart';
 import '../widgets/store/fnb_meals_section.dart';
 import '../widgets/store/fnb_order_sheet.dart';
@@ -169,6 +170,14 @@ class ServiceCentrePage extends ConsumerWidget {
                       followRow: followRow(showFollow: !isOwn),
                     ),
             ),
+            // The owner's announcement, for customers of an order-taking page.
+            if (spec.takesOrders && !isOwn)
+              SliverToBoxAdapter(
+                child: FnbAnnouncementBanner(
+                  storeId: store.id,
+                  isDark: isDark,
+                ),
+              ),
             if (inlineActions)
               SliverToBoxAdapter(
                 child: Padding(

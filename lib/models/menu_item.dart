@@ -47,6 +47,10 @@ class MenuItem {
     this.imageUrls = const [],
     this.ingredients = const [],
     this.spiceLevels = const [],
+    this.discountPercent,
+    this.discountEndsAt,
+    this.avgRating = 0,
+    this.reviewCount = 0,
   });
 
   final String id;
@@ -66,6 +70,38 @@ class MenuItem {
 
   /// Spice levels a customer may choose from. Empty = no choice to make.
   final List<SpiceLevel> spiceLevels;
+
+  /// Percent off while a deal runs (kMinDealPercent..kMaxDealPercent), or
+  /// null when the dish has no deal. See sql/fnb_deals.sql.
+  final int? discountPercent;
+
+  /// When the deal stops. Null with a percent = runs until the owner ends it.
+  final DateTime? discountEndsAt;
+
+  /// Average of the dish's reviews, 0 when there are none (kept in sync by
+  /// sql/fnb_meal_reviews.sql).
+  final double avgRating;
+  final int reviewCount;
+
+  /// True while the deal is running. A deal whose end time has passed no
+  /// longer counts, whatever the row still says.
+  bool get hasDeal =>
+      discountPercent != null &&
+      (discountEndsAt == null || discountEndsAt!.isAfter(DateTime.now()));
+
+  /// What the customer pays. Same rounding as menu_item_effective_price() in
+  /// the database (whole shillings); the database is the one that charges.
+  num get effectivePrice => hasDeal
+      ? (price * (100 - discountPercent!) / 100).round()
+      : price;
+
+  /// Time left on a deal that has an end, or null.
+  Duration? get dealTimeLeft =>
+      hasDeal && discountEndsAt != null
+          ? discountEndsAt!.difference(DateTime.now())
+          : null;
+
+  bool get hasReviews => reviewCount > 0;
 
   /// The first photo: the small picture on the menu card and in the owner's
   /// list. The dish page shows all of them.
@@ -97,6 +133,12 @@ class MenuItem {
           if (i is String && i.trim().isNotEmpty) i.trim(),
       ],
       spiceLevels: parseSpiceLevels(map['spice_levels']),
+      discountPercent: (map['discount_percent'] as num?)?.toInt(),
+      discountEndsAt: map['discount_ends_at'] == null
+          ? null
+          : DateTime.tryParse(map['discount_ends_at'] as String)?.toLocal(),
+      avgRating: (map['avg_rating'] as num?)?.toDouble() ?? 0,
+      reviewCount: (map['review_count'] as num?)?.toInt() ?? 0,
     );
   }
 
@@ -112,6 +154,10 @@ class MenuItem {
       imageUrls: imageUrls,
       ingredients: ingredients,
       spiceLevels: spiceLevels,
+      discountPercent: discountPercent,
+      discountEndsAt: discountEndsAt,
+      avgRating: avgRating,
+      reviewCount: reviewCount,
     );
   }
 }
@@ -120,6 +166,10 @@ class MenuItem {
 const int kMaxIngredients = 30;
 const int kMaxIngredientLength = 40;
 const int kMaxMenuPhotos = 5;
+
+/// Deal limits, same as the check constraint in sql/fnb_deals.sql.
+const int kMinDealPercent = 5;
+const int kMaxDealPercent = 90;
 
 /// "Chicken, tomato; onion\nrice" -> [Chicken, tomato, onion, rice].
 /// Splits on commas, semicolons and new lines, trims, drops blanks and

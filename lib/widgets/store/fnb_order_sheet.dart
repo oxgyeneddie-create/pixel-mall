@@ -288,7 +288,7 @@ class _OrderSheetState extends ConsumerState<_OrderSheet> {
                 final line = lines[i];
                 final detail = [
                   if (line.spice != null) line.spice!.label,
-                  '${formatUgx(line.item.price)} each',
+                  '${formatUgx(line.item.effectivePrice)} each',
                 ].join(' · ');
                 return Padding(
                   padding:

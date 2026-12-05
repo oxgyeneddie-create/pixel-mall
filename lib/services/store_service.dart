@@ -87,6 +87,7 @@ class StoreService {
     double?         lat,
     double?         lng,
     String          storeType = 'product', // 'product' | 'service'
+    String          providerType = 'organization', // service centres only
   }) async {
     final user = _db.auth.currentUser;
     if (user == null) throw const StoreException('Not authenticated.');
@@ -107,6 +108,7 @@ class StoreService {
           'p_location':    location,
           'p_lat':         lat,
           'p_lng':         lng,
+          if (storeType == 'service') 'p_provider_type': providerType,
         },
       ) as Map<String, dynamic>;
 
@@ -203,30 +205,32 @@ class StoreService {
     }
   }
 
-  /// Returns the service centre owned by [ownerId], or null.
+  /// Returns every service centre owned by [ownerId], oldest first.
   ///
-  /// [ownerId] must be public.users.id, which is what stores.owner_id holds
-  /// (the create RPC translates the auth uid into it). The auth uid matches
-  /// no store, so never pass it here.
-  Future<StoreModel?> fetchMyServiceCentre({required String ownerId}) async {
+  /// A person can hold one individual and one organization centre per kind,
+  /// so this is a list. [ownerId] must be public.users.id, which is what
+  /// stores.owner_id holds (the create RPC translates the auth uid into it).
+  /// The auth uid matches no store, so never pass it here.
+  Future<List<StoreModel>> fetchMyServiceCentres({
+    required String ownerId,
+  }) async {
     try {
-      final row = await _db
+      final rows = await _db
           .from('stores')
           .select(
             'id, owner_id, name, description, cover_url, logo_url, '
             'category_id, city_code, store_number, store_slug, '
             'whatsapp, location, lat, lng, follower_count, total_sales, '
-            'rating, review_count, is_active, created_at, '
-            'categories!category_id(name)',
+            'rating, review_count, is_active, created_at, store_type, '
+            'provider_type, categories!category_id(name)',
           )
           .eq('owner_id', ownerId)
           .eq('store_type', 'service')
-          .order('created_at')
-          .limit(1)
-          .maybeSingle();
+          .order('created_at');
 
-      if (row == null) return null;
-      return StoreModel.fromMap(row);
+      return (rows as List)
+          .map((r) => StoreModel.fromMap(r as Map<String, dynamic>))
+          .toList();
     } on PostgrestException catch (e) {
       throw StoreException(_translatePostgrestError(e));
     }
@@ -242,7 +246,7 @@ class StoreService {
             'category_id, city_code, store_number, store_slug, '
             'whatsapp, location, lat, lng, follower_count, total_sales, '
             'rating, review_count, is_active, created_at, store_type, '
-            'categories!category_id(name)',
+            'provider_type, categories!category_id(name)',
           )
           .eq('id', storeId)
           .single();
@@ -370,6 +374,12 @@ class StoreService {
 
   String _translatePostgrestError(PostgrestException e) {
     final msg = e.message.toLowerCase();
+    if (msg.contains('stores_one_centre_per_owner_kind')) {
+      return 'You already have a centre of this kind with this account type.';
+    }
+    if (msg.contains('organization_only')) {
+      return 'This kind of service can only be opened as an organization.';
+    }
     if (msg.contains('duplicate') || msg.contains('unique')) {
       return 'A store with this name or details already exists.';
     }

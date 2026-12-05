@@ -40,7 +40,7 @@ class _ProfileViewState extends State<ProfileView> {
 
   UserModel? _user;
   StoreModel? _store;
-  StoreModel? _serviceCentre;
+  List<StoreModel> _serviceCentres = const [];
   bool _loading = true;
   String? _error;
 
@@ -79,7 +79,7 @@ class _ProfileViewState extends State<ProfileView> {
         setState(() {
           _user          = null;
           _store         = null;
-          _serviceCentre = null;
+          _serviceCentres = const [];
           _loading       = false;
           _error         = null;
         });
@@ -91,7 +91,7 @@ class _ProfileViewState extends State<ProfileView> {
           setState(() {
             _user          = null;
             _store         = null;
-            _serviceCentre = null;
+            _serviceCentres = const [];
             _error         = null;
           });
           _loadData();
@@ -124,10 +124,10 @@ class _ProfileViewState extends State<ProfileView> {
         store = null;
       }
 
-      StoreModel? serviceCentre;
+      var serviceCentres = const <StoreModel>[];
       try {
-        serviceCentre = await StoreService.instance
-            .fetchMyServiceCentre(ownerId: user.id);
+        serviceCentres = await StoreService.instance
+            .fetchMyServiceCentres(ownerId: user.id);
       } catch (e, st) {
         debugPrint('[ProfileView] service centre fetch failed: $e\n$st');
       }
@@ -138,7 +138,7 @@ class _ProfileViewState extends State<ProfileView> {
       setState(() {
         _user    = user.copyWith(unreadMessages: unread, hasStore: store != null);
         _store   = store;
-        _serviceCentre = serviceCentre;
+        _serviceCentres = serviceCentres;
         _loading = false;
       });
     } catch (e, st) {
@@ -273,22 +273,21 @@ class _ProfileViewState extends State<ProfileView> {
                   }),
           ),
 
-          // A service centre shows on Profile as a store card.
-          if (_serviceCentre != null)
+          // Each service centre shows on Profile as its own store card.
+          for (final centre in _serviceCentres)
             SliverToBoxAdapter(
               child: MyStoreCard(
-                store: _serviceCentre!,
-                onTap: () =>
-                    _go(StorePublicPage(storeId: _serviceCentre!.id)),
+                store: centre,
+                onTap: () => _go(StorePublicPage(storeId: centre.id)),
                 // Food & Beverages centres have no button: tapping the card
                 // opens their page, which holds the dashboard, menu, orders
                 // and settings. Other kinds of service keep the edit button
                 // until they get a dashboard of their own.
                 actionLabel: 'Edit service centre',
-                onDashboardTap: _hasDashboard(_serviceCentre!)
+                onDashboardTap: _hasDashboard(centre)
                     ? null
                     : () => _goThenReload(
-                          EditServiceCentreScreen(centre: _serviceCentre!),
+                          EditServiceCentreScreen(centre: centre),
                         ),
               ),
             ),
@@ -313,7 +312,6 @@ class _ProfileViewState extends State<ProfileView> {
                     ServiceManagerScreen(
                       userId: user.id,
                       showOpenStore: !user.hasStore,
-                      showOpenServiceCentre: _serviceCentre == null,
                     ),
                   ),
                 ),
@@ -530,7 +528,7 @@ class _ProfileViewState extends State<ProfileView> {
       setState(() {
         _user          = null;
         _store         = null;
-        _serviceCentre = null;
+        _serviceCentres = const [];
         _loading       = false;
         _error         = null;
       });

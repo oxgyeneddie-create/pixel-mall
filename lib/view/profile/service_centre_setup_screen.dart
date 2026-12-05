@@ -29,6 +29,7 @@ import '../../services/location_service.dart';
 import '../../services/store_service.dart';
 import '../../services/working_hours_service.dart';
 import '../../utils/pm_theme.dart';
+import '../../utils/provider_type.dart';
 import '../../utils/service_kind.dart';
 import '../../utils/service_type.dart';
 import '../store_public_page.dart';
@@ -38,10 +39,14 @@ class ServiceCentreSetupScreen extends StatefulWidget {
     super.key,
     required this.serviceCategoryId,
     required this.serviceCategoryName,
+    this.providerType = ProviderType.organization,
   });
 
   final String serviceCategoryId;
   final String serviceCategoryName;
+
+  /// Chosen on the step before this one.
+  final ProviderType providerType;
 
   @override
   State<ServiceCentreSetupScreen> createState() =>
@@ -282,6 +287,7 @@ class _ServiceCentreSetupScreenState extends State<ServiceCentreSetupScreen> {
         lat: _lat,
         lng: _lng,
         storeType: 'service',
+        providerType: widget.providerType.value,
       );
     } on StoreException catch (e) {
       if (!mounted) return;
@@ -456,7 +462,9 @@ class _ServiceCentreSetupScreenState extends State<ServiceCentreSetupScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _KindPill(label: widget.serviceCategoryName),
+          _KindPill(
+            label: '${widget.serviceCategoryName} · ${widget.providerType.label}',
+          ),
           const SizedBox(height: PMSpacing.lg),
           const _Label('Photos'),
           SizedBox(
@@ -509,7 +517,11 @@ class _ServiceCentreSetupScreenState extends State<ServiceCentreSetupScreen> {
             enabled: !_submitting,
             textCapitalization: TextCapitalization.words,
             maxLength: 60,
-            decoration: _decoration('e.g. Sanyu Restaurant'),
+            decoration: _decoration(
+              widget.providerType == ProviderType.individual
+                  ? 'Your professional name'
+                  : 'e.g. Sanyu Restaurant',
+            ),
             validator: (v) {
               final value = v?.trim() ?? '';
               if (value.isEmpty) return 'Enter the name of your centre';

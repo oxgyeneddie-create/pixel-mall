@@ -20,6 +20,7 @@ class StoreModel {
   final String  description;
   final String? categoryId;    // UUID FK → categories.id
   final String  storeType;     // 'product' | 'service'
+  final String  providerType;  // 'individual' | 'organization' (service centres)
   final String  categoryName;  // Resolved via join: categories!category_id(name)
   final String? coverUrl;      // cover_url column
   final String? logoUrl;       // logo_url column
@@ -44,6 +45,7 @@ class StoreModel {
     required this.description,
     this.categoryId,
     this.storeType = 'product',
+    this.providerType = 'organization',
     required this.categoryName,
     this.coverUrl,
     this.logoUrl,
@@ -68,6 +70,7 @@ class StoreModel {
   bool get hasCover    => coverUrl != null && coverUrl!.isNotEmpty;
   bool get hasLocation => lat != null && lng != null;
   bool get isServiceCentre => storeType == 'service';
+  bool get isIndividual    => providerType == 'individual';
 
   // Products and revenue are placeholders until the products sprint.
   // They live here so the dashboard compiles without a second data fetch.
@@ -122,6 +125,7 @@ class StoreModel {
       description:   map['description']  as String? ?? '',
       categoryId:    map['category_id']  as String?,
       storeType:     map['store_type']   as String? ?? 'product',
+      providerType:  map['provider_type'] as String? ?? 'organization',
       categoryName:  categoryName,
       coverUrl:      map['cover_url']    as String?,
       logoUrl:       map['logo_url']     as String?,
@@ -165,6 +169,7 @@ class StoreModel {
       description:   description   ?? this.description,
       categoryId:    categoryId    ?? this.categoryId,
       storeType:     storeType,
+      providerType:  providerType,
       categoryName:  categoryName  ?? this.categoryName,
       coverUrl:      coverUrl      ?? this.coverUrl,
       logoUrl:       logoUrl       ?? this.logoUrl,
