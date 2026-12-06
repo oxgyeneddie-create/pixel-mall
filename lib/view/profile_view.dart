@@ -157,8 +157,10 @@ class _ProfileViewState extends State<ProfileView> {
 
   /// For screens that can change what Profile shows (a new store, a new
   /// job): reload when the person comes back.
-  bool _hasDashboard(StoreModel centre) =>
-      serviceKindFor(centre.categoryName) == ServiceKind.fnb;
+  bool _hasDashboard(StoreModel centre) {
+    final kind = serviceKindFor(centre.categoryName);
+    return kind == ServiceKind.fnb || kind == ServiceKind.stays;
+  }
 
   void _goThenReload(Widget screen) {
     Navigator.push(context, MaterialPageRoute(builder: (_) => screen))

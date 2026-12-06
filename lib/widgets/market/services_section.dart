@@ -18,6 +18,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/theme/app_theme.dart';
 import '../../services/talent_service.dart' show talentCategoriesProvider;
 import '../../view/service_centres_screen.dart';
+import '../../view/stays/stays_home_screen.dart';
 import '../talent/talent_cards.dart'
     show TalentCategoryVisuals, kCategoryCardWidth, kCategoryCardImageHeight;
 
@@ -45,10 +46,13 @@ class ServicesSection extends ConsumerWidget {
   const ServicesSection({super.key});
 
   void _open(BuildContext context, String id, String name) {
+    // Real Estate & Accommodation opens Stays, not the generic centre list.
+    final isStays = name.trim().toLowerCase().startsWith('real estate');
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) =>
-            ServiceCentresScreen(categoryId: id, categoryName: name),
+        builder: (_) => isStays
+            ? const StaysHomeScreen()
+            : ServiceCentresScreen(categoryId: id, categoryName: name),
       ),
     );
   }

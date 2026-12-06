@@ -320,7 +320,8 @@ class _ServiceCentreSetupScreenState extends State<ServiceCentreSetupScreen> {
           'from Settings on your page.');
     }
 
-    if (serviceKindFor(store.categoryName) == ServiceKind.fnb) {
+    final kind = serviceKindFor(store.categoryName);
+    if (kind == ServiceKind.fnb || kind == ServiceKind.stays) {
       await Navigator.of(context).push(
         MaterialPageRoute(builder: (_) => StorePublicPage(storeId: store.id)),
       );

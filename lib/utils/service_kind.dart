@@ -4,13 +4,14 @@
 // (case-insensitive), the same way category_fields.dart does it, because
 // names are stable and the picker already treats them that way.
 //
-// Add a kind here when its page exists (hotel, school, hospital ...);
+// Add a kind here when its page exists (school, hospital ...);
 // everything else keeps the standard store page.
 
-enum ServiceKind { fnb, generic }
+enum ServiceKind { fnb, stays, generic }
 
 ServiceKind serviceKindFor(String? categoryName) {
   final name = categoryName?.trim().toLowerCase() ?? '';
   if (name.startsWith('food')) return ServiceKind.fnb;
+  if (name.startsWith('real estate')) return ServiceKind.stays;
   return ServiceKind.generic;
 }

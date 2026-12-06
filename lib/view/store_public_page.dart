@@ -39,7 +39,9 @@ import '../widgets/store/store_message_sheet.dart';
 import '../widgets/store/store_products_section.dart';
 import '../widgets/store/store_reviews_section.dart';
 import 'product_detail_screen.dart';
+import '../utils/service_kind.dart';
 import 'service_centre_page.dart';
+import 'stays/stay_page.dart';
      import '../widgets/store/store_hours_section.dart';
 
 // ─────────────────────────────────────────
@@ -108,25 +110,32 @@ class StorePublicPage extends ConsumerWidget {
         error: (e, _) => _ErrorBody(message: e.toString()),
         // Service centres get a page designed for their kind of service;
         // everything else keeps the standard store page.
-        data: (store) => store.isServiceCentre
-                            ? ServiceCentrePage(
-                store: store,
-                isDark: isDark,
-                onStoreChanged: () =>
-                    ref.invalidate(storePublicPageProvider(storeId)),
-                followRow: ({
-                  required bool showFollow,
-                  FollowPart part = FollowPart.both,
-                }) =>
-                    _FollowRow(
-                  store: store,
-                  isDark: isDark,
-                  showFollow: showFollow,
-                  showProducts: false,
-                  part: part,
-                ),
-              )
-            : _StoreBody(store: store, isDark: isDark),
+        data: (store) {
+          if (!store.isServiceCentre) {
+            return _StoreBody(store: store, isDark: isDark);
+          }
+          // Stays centres have their own guest page and owner screen.
+          if (serviceKindFor(store.categoryName) == ServiceKind.stays) {
+            return StayPage(store: store);
+          }
+          return ServiceCentrePage(
+            store: store,
+            isDark: isDark,
+            onStoreChanged: () =>
+                ref.invalidate(storePublicPageProvider(storeId)),
+            followRow: ({
+              required bool showFollow,
+              FollowPart part = FollowPart.both,
+            }) =>
+                _FollowRow(
+              store: store,
+              isDark: isDark,
+              showFollow: showFollow,
+              showProducts: false,
+              part: part,
+            ),
+          );
+        },
       ),
     );
   }
