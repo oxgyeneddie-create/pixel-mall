@@ -1,8 +1,9 @@
 // lib/view/stays/stay_detail_screen.dart
 //
-// The guest's page for one stay: cover photo, a curved card with name,
-// rating, place, amenities and About, then the rooms. A bar at the bottom
-// shows the lowest price and the Book Now button.
+// The guest's page for one stay: a swipeable photo gallery (the centre's own
+// photos, then every room's photos), a curved card with name, rating, place,
+// amenities and About, then the rooms. A bar at the bottom shows the lowest
+// price and the Book Now button. Tapping any photo opens it full screen.
 //
 // Rooms and details load here (two small queries). Book Now opens the
 // booking screen with the first room selected; tapping a room opens it with
@@ -44,6 +45,18 @@ class _StayDetailScreenState extends ConsumerState<StayDetailScreen> {
     );
   }
 
+  /// The centre's cover and profile photos, then every room's photos, with
+  /// repeats removed. This is what makes a room's second and third photo
+  /// visible to guests.
+  List<String> _galleryUrls(StoreModel store, List<StayRoomType> rooms) {
+    final seen = <String>{};
+    return [
+      store.coverUrl,
+      store.logoUrl,
+      for (final r in rooms) ...r.imageUrls,
+    ].whereType<String>().where((u) => u.isNotEmpty && seen.add(u)).toList();
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = StayPalette.of(context);
@@ -65,14 +78,9 @@ class _StayDetailScreenState extends ConsumerState<StayDetailScreen> {
             child: SingleChildScrollView(
               child: Stack(
                 children: [
-                  SizedBox(
-                    width: double.infinity,
+                  StayGallery(
+                    urls: _galleryUrls(store, rooms),
                     height: _coverHeight,
-                    child: StayPhoto(
-                      url: store.coverUrl,
-                      height: _coverHeight,
-                      radius: 0,
-                    ),
                   ),
                   Padding(
                     padding: const EdgeInsets.only(top: _coverHeight - 28),
@@ -278,7 +286,55 @@ class _RoomRow extends StatelessWidget {
       onTap: onTap,
       child: Row(
         children: [
-          StayPhoto(url: room.coverUrl, width: 72, height: 72, radius: 12),
+          GestureDetector(
+            onTap: room.imageUrls.length > 1
+                ? () => openStayPhotoViewer(context, room.imageUrls, 0)
+                : onTap,
+            child: Stack(
+              children: [
+                StayPhoto(
+                  url: room.coverUrl,
+                  width: 72,
+                  height: 72,
+                  radius: 12,
+                ),
+                if (room.imageUrls.length > 1)
+                  Positioned(
+                    right: 4,
+                    bottom: 4,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.6),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.photo_library_outlined,
+                            size: 11,
+                            color: Colors.white,
+                          ),
+                          const SizedBox(width: 3),
+                          Text(
+                            '${room.imageUrls.length}',
+                            style: const TextStyle(
+                              fontSize: 11,
+                              color: Colors.white,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(

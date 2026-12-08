@@ -39,24 +39,24 @@ String stayDateKey(DateTime d) =>
 
 // ── Property type and amenities ───────────────────────────────────
 
+/// What the owner picks when registering a property. Required.
 enum StayType {
-  hotel('hotel', 'Hotel'),
-  lodge('lodge', 'Lodge or guesthouse'),
-  rental('rental', 'Rental or Airbnb'),
-  beach('beach', 'Beach resort');
+  hotel('hotel', 'Hotel', StayGroup.hotels),
+  lodge('lodge', 'Lodge or guesthouse', StayGroup.hotels),
+  motel('motel', 'Motel', StayGroup.hotels),
+  rental('rental', 'Rental or Airbnb', StayGroup.rentals),
+  beach('beach', 'Beach resort', StayGroup.beaches),
+  camp('camp', 'Camp', StayGroup.camps),
+  spa('spa', 'Spa', StayGroup.spas),
+  club('club', 'Club', StayGroup.clubs);
 
-  const StayType(this.key, this.label);
+  const StayType(this.key, this.label, this.group);
 
   final String key;
   final String label;
 
-  /// Short label for filter chips.
-  String get chipLabel => switch (this) {
-        StayType.hotel => 'Hotels',
-        StayType.lodge => 'Lodges',
-        StayType.rental => 'Rentals',
-        StayType.beach => 'Beaches',
-      };
+  /// The Discovery chip this type is listed under.
+  final StayGroup group;
 
   static StayType? fromKey(String? key) {
     for (final t in values) {
@@ -66,15 +66,42 @@ enum StayType {
   }
 }
 
-/// The fixed amenity list. Keys are stored; labels are shown.
+/// The Discovery chips on Stays home and the filter chips on Explore all.
+/// Hotels, lodges and motels share one chip.
+enum StayGroup {
+  hotels('hotels', 'Hotels'),
+  beaches('beaches', 'Beaches'),
+  spas('spa', 'Spa'),
+  rentals('rentals', 'Rentals'),
+  clubs('clubs', 'Clubs'),
+  camps('camp', 'Camp');
+
+  const StayGroup(this.key, this.label);
+
+  final String key;
+  final String label;
+}
+
+/// The fixed amenity list. Keys are stored; labels are shown. New entries
+/// are safe to add: saved lists are filtered against this list when read.
 const List<String> kStayAmenities = [
   'Wi-Fi',
   'Parking',
   'Restaurant',
+  'Bar',
   'Pool',
   'Gym',
+  'Spa & wellness',
+  'Hot tub',
+  'Steam room',
   'Breakfast',
+  'Room service',
   'Air conditioning',
+  'Airport shuttle',
+  'Laundry',
+  'Security',
+  'Garden',
+  'Beach access',
   'Lake view',
 ];
 
@@ -114,6 +141,7 @@ class StayListing {
     required this.rating,
     required this.reviewCount,
     required this.details,
+    this.cityCode = '',
     this.coverUrl,
     this.logoUrl,
     this.fromPrice,
@@ -125,11 +153,21 @@ class StayListing {
   final double rating;
   final int reviewCount;
   final StayDetails details;
+  final String cityCode;
   final String? coverUrl;
   final String? logoUrl;
 
   /// Lowest active room price per night, or null when no room is listed.
   final int? fromPrice;
+
+  /// The photo a card shows: the profile photo, or the cover for centres
+  /// that have not set one.
+  String? get photoUrl {
+    final logo = logoUrl;
+    if (logo != null && logo.isNotEmpty) return logo;
+    final cover = coverUrl;
+    return cover != null && cover.isNotEmpty ? cover : null;
+  }
 
   /// Row of `stores` with `stay_room_types(price_per_night, is_active)`
   /// nested (see StayService.fetchListings).
@@ -154,10 +192,37 @@ class StayListing {
       rating: _asDouble(m['rating']),
       reviewCount: _asInt(m['review_count']),
       details: StayDetails.fromServiceDetails(m['service_details']),
+      cityCode: city is String ? city : '',
       coverUrl: m['cover_url'] as String?,
       logoUrl: m['logo_url'] as String?,
       fromPrice: lowest,
     );
+  }
+}
+
+/// The one place that decides whether a listing matches a search, a chip and
+/// a destination, so Stays home and Explore all cannot disagree.
+abstract final class StayFilter {
+  /// [town] is a destination name such as "Jinja"; it matches the address
+  /// text or the centre's city (resolved through [cityNames], code -> name).
+  static bool matches(
+    StayListing l, {
+    StayGroup? group,
+    String? town,
+    String query = '',
+    Map<String, String> cityNames = const {},
+  }) {
+    if (group != null && l.details.type?.group != group) return false;
+    if (town != null && town.isNotEmpty) {
+      final t = town.toLowerCase();
+      final city = (cityNames[l.cityCode] ?? '').toLowerCase();
+      if (!l.location.toLowerCase().contains(t) && city != t) return false;
+    }
+    final q = query.trim().toLowerCase();
+    if (q.isEmpty) return true;
+    return l.name.toLowerCase().contains(q) ||
+        l.location.toLowerCase().contains(q) ||
+        (l.details.type?.label.toLowerCase().contains(q) ?? false);
   }
 }
 

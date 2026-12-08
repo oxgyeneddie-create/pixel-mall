@@ -492,6 +492,23 @@ final stayIsOwnerProvider =
   return StayService.instance.isOwner(storeId);
 });
 
+/// City code -> name ("KLA" -> "Kampala"), used to match a destination to a
+/// listing's city. Small and rarely changing, so it is kept for the session.
+/// It is cosmetic: if it fails, destinations still match on the address text.
+final stayCityNamesProvider = FutureProvider<Map<String, String>>((ref) async {
+  try {
+    final rows = await StoreService.instance.fetchActiveCities();
+    return {
+      for (final r in rows)
+        if (r['code'] is String && r['name'] is String)
+          r['code'] as String: r['name'] as String,
+    };
+  } catch (e, st) {
+    debugPrint('stayCityNamesProvider failed: $e\n$st');
+    return const {};
+  }
+});
+
 /// The signed-in guest's bookings. Invalidate when the owner answers.
 final stayMyBookingsProvider =
     FutureProvider.autoDispose<List<StayBooking>>((ref) {

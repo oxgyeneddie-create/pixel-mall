@@ -4,6 +4,7 @@
 // many rooms of this type exist, how many guests one room sleeps, up to four
 // photos, and whether it can be booked.
 //
+// Several photos can be picked at once (the picker shows how many fit).
 // Photos are shrunk when picked (1280 px wide, 80% quality), which keeps each
 // upload around a few hundred KB. That is the biggest single saving on
 // storage and egress. They upload only when Save is tapped, and photos the
@@ -11,6 +12,7 @@
 //
 // Pops true when something was saved or deleted.
 
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
@@ -69,17 +71,44 @@ class _RoomTypeEditorScreenState extends State<RoomTypeEditorScreen> {
     super.dispose();
   }
 
-  Future<void> _pickPhoto() async {
-    if (_photoCount >= _maxPhotos) return;
-    final file = await ImagePicker().pickImage(
-      source: ImageSource.gallery,
-      maxWidth: 1280,
-      imageQuality: 80,
-    );
-    if (file == null) return;
-    final bytes = await file.readAsBytes();
-    if (!mounted) return;
-    setState(() => _added.add(_NewPhoto(file, bytes)));
+  /// Lets the owner pick several photos in one go, up to the free slots.
+  /// image_picker only accepts a limit of 2 or more, so the last free slot
+  /// uses the single picker.
+  Future<void> _pickPhotos() async {
+    final free = _maxPhotos - _photoCount;
+    if (free <= 0) return;
+    final picker = ImagePicker();
+    try {
+      final List<XFile> files;
+      if (free == 1) {
+        final one = await picker.pickImage(
+          source: ImageSource.gallery,
+          maxWidth: 1280,
+          imageQuality: 80,
+        );
+        files = one == null ? const [] : [one];
+      } else {
+        files = await picker.pickMultiImage(
+          maxWidth: 1280,
+          imageQuality: 80,
+          limit: free,
+        );
+      }
+      if (files.isEmpty) return;
+      final picked = <_NewPhoto>[];
+      for (final file in files.take(free)) {
+        picked.add(_NewPhoto(file, await file.readAsBytes()));
+      }
+      if (!mounted) return;
+      setState(() => _added.addAll(picked));
+      if (files.length > free) {
+        showStaySnack(context, 'Only $_maxPhotos photos fit. Added $free.');
+      }
+    } catch (e, st) {
+      debugPrint('RoomTypeEditor: picking photos failed: $e\n$st');
+      if (!mounted) return;
+      showStaySnack(context, "Couldn't open your photos. Please try again.");
+    }
   }
 
   Future<void> _save() async {
@@ -241,7 +270,7 @@ class _RoomTypeEditorScreenState extends State<RoomTypeEditorScreen> {
                 if (_photoCount < _maxPhotos)
                   InkWell(
                     borderRadius: BorderRadius.circular(14),
-                    onTap: _saving ? null : _pickPhoto,
+                    onTap: _saving ? null : _pickPhotos,
                     child: Container(
                       width: 96,
                       height: 96,
@@ -254,7 +283,7 @@ class _RoomTypeEditorScreenState extends State<RoomTypeEditorScreen> {
                         children: [
                           Icon(Icons.add_a_photo_outlined, color: p.muted),
                           const SizedBox(height: 4),
-                          Text('Add photo', style: p.meta),
+                          Text(_photoCount == 0 ? 'Add photos' : 'Add more', style: p.meta),
                         ],
                       ),
                     ),

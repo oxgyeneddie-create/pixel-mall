@@ -1,38 +1,36 @@
 // lib/view/stays/stays_home_screen.dart
 //
 // Home of Stays: opened from the "Real Estate & Accommodation" card on the
-// Market tab.
+// Market tab. Layout follows the StayHub mockup:
 //
-//   - search card (name or place; applied with the Search button)
-//   - type chips (All, Hotels, Lodges, Rentals, Beaches)
-//   - one list of stays, best rated first; tap opens the stay's page
-//   - the person icon opens My bookings
+//   StayHub / Welcome to stay
+//   Find your stay        (search; submitting opens Explore all)
+//   Hero banner           (opens Explore all)
+//   Popular destinations  (Kampala, Wakiso, Jinja -> stays in that town)
+//   Discovery             (Hotels, Beaches, Spa, Rentals, Clubs, Camp)
 //
-// The list is one query; searching and filtering happen on that list, so
-// typing never costs a request. Popular destinations arrive with Places.
+// This screen makes no database request. Its photos are the fixed files in
+// the stay-assets bucket (see stay_assets.dart); the stays themselves load
+// on Explore all. The person icon opens My bookings.
 
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../models/stay_models.dart';
-import '../../services/stay_service.dart';
-import '../../utils/currency_format.dart';
+import '../../utils/stay_assets.dart';
 import '../../utils/stay_theme.dart';
-import '../store_public_page.dart';
 import 'my_stay_bookings_screen.dart';
+import 'stay_explore_screen.dart';
 import 'stay_widgets.dart';
 
-class StaysHomeScreen extends ConsumerStatefulWidget {
+class StaysHomeScreen extends StatefulWidget {
   const StaysHomeScreen({super.key});
 
   @override
-  ConsumerState<StaysHomeScreen> createState() => _StaysHomeScreenState();
+  State<StaysHomeScreen> createState() => _StaysHomeScreenState();
 }
 
-class _StaysHomeScreenState extends ConsumerState<StaysHomeScreen> {
+class _StaysHomeScreenState extends State<StaysHomeScreen> {
   final _search = TextEditingController();
-  String _query = '';
-  StayType? _type;
 
   @override
   void dispose() {
@@ -40,102 +38,57 @@ class _StaysHomeScreenState extends ConsumerState<StaysHomeScreen> {
     super.dispose();
   }
 
-  void _applySearch() {
+  void _explore({StayGroup? group, String? town, String query = ''}) {
     FocusScope.of(context).unfocus();
-    setState(() => _query = _search.text.trim().toLowerCase());
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => StayExploreScreen(
+          group: group,
+          town: town,
+          initialQuery: query,
+        ),
+      ),
+    );
   }
 
-  List<StayListing> _visible(List<StayListing> all) => [
-        for (final l in all)
-          if ((_type == null || l.details.type == _type) &&
-              (_query.isEmpty ||
-                  l.name.toLowerCase().contains(_query) ||
-                  l.location.toLowerCase().contains(_query)))
-            l,
-      ];
+  static IconData _groupIcon(StayGroup g) => switch (g) {
+        StayGroup.hotels => Icons.hotel_outlined,
+        StayGroup.beaches => Icons.beach_access_outlined,
+        StayGroup.spas => Icons.spa_outlined,
+        StayGroup.rentals => Icons.home_work_outlined,
+        StayGroup.clubs => Icons.nightlife_outlined,
+        StayGroup.camps => Icons.holiday_village_outlined,
+      };
 
   @override
   Widget build(BuildContext context) {
     final p = StayPalette.of(context);
-    final listings = ref.watch(stayListingsProvider);
-
     return Scaffold(
       backgroundColor: p.bg,
       body: SafeArea(
-        child: RefreshIndicator(
-          color: p.accent,
-          onRefresh: () => ref.refresh(stayListingsProvider.future),
-          child: CustomScrollView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            slivers: [
-              SliverToBoxAdapter(child: _header(p)),
-              SliverToBoxAdapter(child: _searchCard(p)),
-              SliverToBoxAdapter(child: _chips(p)),
-              ...listings.when<List<Widget>>(
-                loading: () => [
-                  SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: Center(
-                      child: CircularProgressIndicator(color: p.accent),
-                    ),
-                  ),
-                ],
-                error: (e, _) => [
-                  SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: _message(
-                      p,
-                      e is StayException ? e.message : 'Could not load stays.',
-                      action: 'Retry',
-                      onAction: () => ref.invalidate(stayListingsProvider),
-                    ),
-                  ),
-                ],
-                data: (all) {
-                  final shown = _visible(all);
-                  if (shown.isEmpty) {
-                    return [
-                      SliverFillRemaining(
-                        hasScrollBody: false,
-                        child: _message(
-                          p,
-                          all.isEmpty
-                              ? 'No stays yet. Check back soon.'
-                              : 'No stays match your search.',
-                        ),
-                      ),
-                    ];
-                  }
-                  return [
-                    SliverPadding(
-                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
-                      sliver: SliverToBoxAdapter(
-                        child: Text(
-                          _type == null ? 'Stays' : _type!.label,
-                          style: p.h2,
-                        ),
-                      ),
-                    ),
-                    SliverPadding(
-                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
-                      sliver: SliverList.separated(
-                        itemCount: shown.length,
-                        separatorBuilder: (_, __) => const SizedBox(height: 12),
-                        itemBuilder: (_, i) => _StayCard(listing: shown[i]),
-                      ),
-                    ),
-                  ];
-                },
-              ),
-            ],
-          ),
+        child: ListView(
+          padding: const EdgeInsets.only(bottom: 32),
+          children: [
+            _header(p),
+            _searchField(p),
+            _hero(p),
+            _sectionTitle(p, 'Popular destinations'),
+            _destinations(p),
+            _sectionTitle(
+              p,
+              'Discovery',
+              action: 'Explore all',
+              onAction: _explore,
+            ),
+            _discovery(p),
+          ],
         ),
       ),
     );
   }
 
   Widget _header(StayPalette p) => Padding(
-        padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
+        padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
         child: Row(
           children: [
             IconButton(
@@ -143,19 +96,7 @@ class _StaysHomeScreenState extends ConsumerState<StaysHomeScreen> {
               icon: Icon(Icons.arrow_back, color: p.text),
               onPressed: () => Navigator.of(context).maybePop(),
             ),
-            Expanded(
-              child: Text.rich(
-                TextSpan(
-                  children: [
-                    TextSpan(text: 'Pixel Mall ', style: p.h2),
-                    TextSpan(
-                      text: 'Stays',
-                      style: p.h2.copyWith(color: p.accent),
-                    ),
-                  ],
-                ),
-              ),
-            ),
+            const Spacer(),
             IconButton(
               tooltip: 'My bookings',
               icon: Icon(Icons.person_outline, color: p.text),
@@ -169,172 +110,195 @@ class _StaysHomeScreenState extends ConsumerState<StaysHomeScreen> {
         ),
       );
 
-  Widget _searchCard(StayPalette p) => Padding(
-        padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
-        child: StayCard(
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            children: [
-              TextField(
-                controller: _search,
-                textInputAction: TextInputAction.search,
-                onSubmitted: (_) => _applySearch(),
-                style: p.body,
-                decoration: InputDecoration(
-                  hintText: 'Search hotels, lodges, places...',
-                  hintStyle: p.body.copyWith(color: p.muted),
-                  prefixIcon: Icon(Icons.search, color: p.muted),
-                  filled: true,
-                  fillColor: p.chip,
-                  contentPadding: const EdgeInsets.symmetric(vertical: 14),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: BorderSide.none,
-                  ),
+  Widget _searchField(StayPalette p) => Padding(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('StayHub', style: p.h1.copyWith(fontSize: 30)),
+            const SizedBox(height: 2),
+            Text(
+              'Welcome to stay',
+              style: p.h2.copyWith(color: p.muted, fontWeight: FontWeight.w500),
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: _search,
+              textInputAction: TextInputAction.search,
+              onSubmitted: (v) => _explore(query: v.trim()),
+              style: p.body,
+              decoration: InputDecoration(
+                hintText: 'Find your stay',
+                hintStyle: p.body.copyWith(color: p.muted),
+                prefixIcon: Icon(Icons.search, color: p.muted),
+                filled: true,
+                fillColor: p.chip,
+                contentPadding: const EdgeInsets.symmetric(vertical: 14),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(28),
+                  borderSide: BorderSide.none,
                 ),
               ),
-              const SizedBox(height: 12),
-              StayButton(label: 'Search', onPressed: _applySearch),
-            ],
-          ),
-        ),
-      );
-
-  Widget _chips(StayPalette p) {
-    final options = <(String, StayType?)>[
-      ('All', null),
-      for (final t in StayType.values) (t.chipLabel, t),
-    ];
-    return SizedBox(
-      height: 56,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
-        itemCount: options.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 8),
-        itemBuilder: (_, i) {
-          final (label, type) = options[i];
-          final on = _type == type;
-          return ChoiceChip(
-            label: Text(label),
-            selected: on,
-            showCheckmark: false,
-            onSelected: (_) => setState(() => _type = type),
-            labelStyle: p.bodyBold.copyWith(
-              fontSize: 14,
-              color: on ? p.onAccent : p.text,
             ),
-            backgroundColor: p.chip,
-            selectedColor: p.accent,
-            side: BorderSide.none,
-            shape: const StadiumBorder(),
-            materialTapTargetSize: MaterialTapTargetSize.padded,
-          );
-        },
-      ),
-    );
-  }
-
-  Widget _message(
-    StayPalette p,
-    String text, {
-    String? action,
-    VoidCallback? onAction,
-  }) =>
-      Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(text, style: p.meta.copyWith(fontSize: 15), textAlign: TextAlign.center),
-            if (action != null) ...[
-              const SizedBox(height: 8),
-              TextButton(
-                onPressed: onAction,
-                child: Text(action, style: TextStyle(color: p.accent)),
-              ),
-            ],
           ],
         ),
       );
-}
 
-class _StayCard extends StatelessWidget {
-  const _StayCard({required this.listing});
-
-  final StayListing listing;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = StayPalette.of(context);
-    final rated = listing.rating > 0;
-    return StayCard(
-      padding: const EdgeInsets.all(10),
-      onTap: () => Navigator.of(context).push(
-        MaterialPageRoute(
-          builder: (_) => StorePublicPage(storeId: listing.storeId),
-        ),
-      ),
-      child: Row(
-        children: [
-          StayPhoto(url: listing.coverUrl, width: 112, height: 100),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+  Widget _hero(StayPalette p) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(28),
+          child: SizedBox(
+            height: 172,
+            child: Stack(
+              fit: StackFit.expand,
               children: [
-                Row(
-                  children: [
-                    Icon(Icons.star_rounded, size: 18, color: p.accent),
-                    const SizedBox(width: 4),
-                    Text(
-                      rated ? listing.rating.toStringAsFixed(1) : 'New',
-                      style: p.bodyBold.copyWith(fontSize: 14),
+                StayPhoto(
+                  url: StayAssets.url(StayAssets.heroFile),
+                  radius: 0,
+                ),
+                ColoredBox(color: Colors.black.withValues(alpha: 0.28)),
+                Positioned(
+                  left: 20,
+                  right: 20,
+                  bottom: 18,
+                  child: Text(
+                    'Explore\nUganda\u2019s nature',
+                    style: p.h1.copyWith(
+                      fontSize: 28,
+                      height: 1.1,
+                      color: Colors.white,
                     ),
-                    if (listing.details.type != null) ...[
-                      Text('  ·  ', style: p.meta),
-                      Flexible(
-                        child: Text(
-                          listing.details.type!.label,
-                          style: p.meta,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  listing.name,
-                  style: p.bodyBold.copyWith(fontSize: 16),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                if (listing.location.isNotEmpty)
-                  Text(
-                    listing.location,
-                    style: p.meta,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                   ),
-                const SizedBox(height: 6),
-                Text.rich(
-                  TextSpan(
-                    children: [
-                      TextSpan(
-                        text: formatUgx(listing.fromPrice ?? 0),
-                        style: p.bodyBold,
-                      ),
-                      TextSpan(text: ' / night', style: p.meta),
-                    ],
+                ),
+                Positioned.fill(
+                  child: Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      onTap: _explore,
+                      child: const SizedBox.expand(),
+                    ),
                   ),
                 ),
               ],
             ),
           ),
-        ],
-      ),
-    );
-  }
+        ),
+      );
+
+  Widget _sectionTitle(
+    StayPalette p,
+    String title, {
+    String? action,
+    VoidCallback? onAction,
+  }) =>
+      Padding(
+        padding: const EdgeInsets.fromLTRB(20, 26, 12, 10),
+        child: Row(
+          children: [
+            Expanded(child: Text(title, style: p.h2.copyWith(fontSize: 20))),
+            if (action != null)
+              TextButton(
+                onPressed: onAction,
+                child: Text(
+                  action,
+                  style: p.bodyBold.copyWith(fontSize: 14, color: p.accent),
+                ),
+              ),
+          ],
+        ),
+      );
+
+  Widget _destinations(StayPalette p) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        child: Row(
+          children: [
+            for (var i = 0; i < StayAssets.destinations.length; i++) ...[
+              if (i > 0) const SizedBox(width: 10),
+              Expanded(child: _destinationTile(p, StayAssets.destinations[i])),
+            ],
+          ],
+        ),
+      );
+
+  Widget _destinationTile(StayPalette p, StayDestination d) => AspectRatio(
+        aspectRatio: 0.8,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(20),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              StayPhoto(url: StayAssets.url(d.file), radius: 0),
+              ColoredBox(color: Colors.black.withValues(alpha: 0.25)),
+              Positioned(
+                left: 12,
+                right: 12,
+                bottom: 12,
+                child: Text(
+                  d.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: p.bodyBold.copyWith(fontSize: 16, color: Colors.white),
+                ),
+              ),
+              Positioned.fill(
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    onTap: () => _explore(town: d.name),
+                    child: const SizedBox.expand(),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+
+  Widget _discovery(StayPalette p) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        child: GridView.count(
+          crossAxisCount: 2,
+          mainAxisSpacing: 10,
+          crossAxisSpacing: 10,
+          childAspectRatio: 3.2,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          children: [
+            for (final g in StayGroup.values) _discoveryChip(p, g),
+          ],
+        ),
+      );
+
+  Widget _discoveryChip(StayPalette p, StayGroup g) => Material(
+        color: p.chip,
+        shape: const StadiumBorder(),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => _explore(group: g),
+          child: Padding(
+            padding: const EdgeInsets.all(6),
+            child: Row(
+              children: [
+                StayPhoto(
+                  url: StayAssets.url(StayAssets.groupFile(g)),
+                  width: 44,
+                  height: 44,
+                  radius: 22,
+                  icon: _groupIcon(g),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    g.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: p.bodyBold.copyWith(fontSize: 15),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
 }

@@ -3,7 +3,8 @@
 // "Open your service centre": a three-step setup that replaces the single
 // long form for service centres. (Product stores keep CreateStoreScreen.)
 //
-//   Step 1  About      cover photo, logo, name, description
+//   Step 1  About      cover photo, logo, name, description (Stays also
+//                      pick the property type here; it is required)
 //   Step 2  Location   city, address / landmark, map location, WhatsApp
 //   Step 3  Hours      open days and opening / closing time (optional)
 //
@@ -23,9 +24,11 @@ import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../models/stay_models.dart';
 import '../../models/store_model.dart';
 import '../../models/working_hours.dart';
 import '../../services/location_service.dart';
+import '../../services/stay_service.dart';
 import '../../services/store_service.dart';
 import '../../services/working_hours_service.dart';
 import '../../utils/pm_theme.dart';
@@ -73,6 +76,10 @@ class _ServiceCentreSetupScreenState extends State<ServiceCentreSetupScreen> {
   // Step 1
   File? _cover;
   File? _logo;
+  StayType? _stayType;
+
+  bool get _isStays =>
+      serviceKindFor(widget.serviceCategoryName) == ServiceKind.stays;
 
   // Step 2
   List<Map<String, dynamic>> _cities = [];
@@ -315,6 +322,28 @@ class _ServiceCentreSetupScreenState extends State<ServiceCentreSetupScreen> {
     }
     if (!mounted) return;
 
+    // The property type is chosen on step 1 and is required for Stays. It is
+    // kept in service_details, which a plain create does not write, so it is
+    // saved right after. If that fails the centre still exists and the type
+    // can be set from Property details on the owner's page.
+    var typeSaved = true;
+    if (_isStays && _stayType != null) {
+      try {
+        await StayService.instance.saveDetails(
+          store.id,
+          StayDetails(type: _stayType),
+        );
+      } catch (e, st) {
+        typeSaved = false;
+        debugPrint('ServiceCentreSetup: property type failed: $e\n$st');
+      }
+    }
+    if (!mounted) return;
+    if (!typeSaved) {
+      _snack('Your property is open, but its type was not saved. Set it from '
+          'Property details on your page.');
+    }
+
     if (!hoursSaved) {
       _snack('Your centre is open. Opening hours were not saved, so set them '
           'from Settings on your page.');
@@ -467,6 +496,58 @@ class _ServiceCentreSetupScreenState extends State<ServiceCentreSetupScreen> {
             label: '${widget.serviceCategoryName} · ${widget.providerType.label}',
           ),
           const SizedBox(height: PMSpacing.lg),
+          if (_isStays) ...[
+            const _Label('Type of property'),
+            FormField<StayType>(
+              validator: (_) =>
+                  _stayType == null ? 'Choose what kind of property this is' : null,
+              builder: (field) => Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final t in StayType.values)
+                        ChoiceChip(
+                          label: Text(t.label),
+                          selected: _stayType == t,
+                          showCheckmark: false,
+                          onSelected: _submitting
+                              ? null
+                              : (_) {
+                                  setState(() => _stayType = t);
+                                  field.didChange(t);
+                                },
+                          labelStyle: TextStyle(
+                            fontWeight: FontWeight.w600,
+                            color: _stayType == t
+                                ? Colors.white
+                                : PMColors.textPrimary,
+                          ),
+                          backgroundColor: PMColors.primaryLight,
+                          selectedColor: PMColors.primary,
+                          side: BorderSide.none,
+                          shape: const StadiumBorder(),
+                        ),
+                    ],
+                  ),
+                  if (field.hasError)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6, left: 4),
+                      child: Text(
+                        field.errorText!,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: PMColors.error,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: PMSpacing.lg),
+          ],
           const _Label('Photos'),
           SizedBox(
             height: _coverHeight + _logoSize / 2,
