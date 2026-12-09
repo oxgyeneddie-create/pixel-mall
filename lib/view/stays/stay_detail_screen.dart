@@ -1,13 +1,15 @@
 // lib/view/stays/stay_detail_screen.dart
 //
-// The guest's page for one stay: a swipeable photo gallery (the centre's own
-// photos, then every room's photos), a curved card with name, rating, place,
-// amenities and About, then the rooms. A bar at the bottom shows the lowest
-// price and the Book Now button. Tapping any photo opens it full screen.
+// The guest's page for one stay: cover photo, a curved card with name,
+// rating, place, amenities and About, then the rooms. A bar at the bottom
+// shows the lowest price and the Book Now button.
 //
 // Rooms and details load here (two small queries). Book Now opens the
 // booking screen with the first room selected; tapping a room opens it with
 // that room selected.
+//
+// Each room shows its own photos: the first is the cover, and any more the
+// owner added are swipeable. The stay's cover photo at the top never changes.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -18,6 +20,7 @@ import '../../services/stay_service.dart';
 import '../../utils/currency_format.dart';
 import '../../utils/stay_theme.dart';
 import 'stay_book_screen.dart';
+import 'stay_photo_pager.dart';
 import 'stay_widgets.dart';
 
 class StayDetailScreen extends ConsumerStatefulWidget {
@@ -45,18 +48,6 @@ class _StayDetailScreenState extends ConsumerState<StayDetailScreen> {
     );
   }
 
-  /// The centre's cover and profile photos, then every room's photos, with
-  /// repeats removed. This is what makes a room's second and third photo
-  /// visible to guests.
-  List<String> _galleryUrls(StoreModel store, List<StayRoomType> rooms) {
-    final seen = <String>{};
-    return [
-      store.coverUrl,
-      store.logoUrl,
-      for (final r in rooms) ...r.imageUrls,
-    ].whereType<String>().where((u) => u.isNotEmpty && seen.add(u)).toList();
-  }
-
   @override
   Widget build(BuildContext context) {
     final p = StayPalette.of(context);
@@ -78,9 +69,14 @@ class _StayDetailScreenState extends ConsumerState<StayDetailScreen> {
             child: SingleChildScrollView(
               child: Stack(
                 children: [
-                  StayGallery(
-                    urls: _galleryUrls(store, rooms),
+                  SizedBox(
+                    width: double.infinity,
                     height: _coverHeight,
+                    child: StayPhoto(
+                      url: store.coverUrl,
+                      height: _coverHeight,
+                      radius: 0,
+                    ),
                   ),
                   Padding(
                     padding: const EdgeInsets.only(top: _coverHeight - 28),
@@ -221,9 +217,13 @@ class _StayDetailScreenState extends ConsumerState<StayDetailScreen> {
                 ? Text('No rooms are listed yet.', style: p.meta)
                 : Column(
                     children: [
-                      for (final r in list) ...[
-                        _RoomRow(room: r, onTap: () => _book(list, r)),
-                        const SizedBox(height: 10),
+                      for (var i = 0; i < list.length; i++) ...[
+                        if (i > 0)
+                          Divider(height: 28, thickness: 1, color: p.border),
+                        _RoomRow(
+                          room: list[i],
+                          onTap: () => _book(list, list[i]),
+                        ),
                       ],
                     ],
                   ),
@@ -282,86 +282,49 @@ class _RoomRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = StayPalette.of(context);
-    return StayCard(
-      onTap: onTap,
-      child: Row(
-        children: [
-          GestureDetector(
-            onTap: room.imageUrls.length > 1
-                ? () => openStayPhotoViewer(context, room.imageUrls, 0)
-                : onTap,
-            child: Stack(
-              children: [
-                StayPhoto(
-                  url: room.coverUrl,
-                  width: 72,
-                  height: 72,
-                  radius: 12,
-                ),
-                if (room.imageUrls.length > 1)
-                  Positioned(
-                    right: 4,
-                    bottom: 4,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.black.withValues(alpha: 0.6),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(
-                            Icons.photo_library_outlined,
-                            size: 11,
-                            color: Colors.white,
-                          ),
-                          const SizedBox(width: 3),
-                          Text(
-                            '${room.imageUrls.length}',
-                            style: const TextStyle(
-                              fontSize: 11,
-                              color: Colors.white,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        StayPhotoPager(urls: room.imageUrls, onTap: onTap),
+        InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(room.name, style: p.bodyBold),
-                Text('Sleeps ${room.maxGuests}', style: p.meta),
-                if (room.description.isNotEmpty)
-                  Text(
-                    room.description,
-                    style: p.meta,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(room.name, style: p.bodyBold),
+                      const SizedBox(height: 2),
+                      Text('Sleeps ${room.maxGuests}', style: p.meta),
+                      if (room.description.isNotEmpty) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          room.description,
+                          style: p.meta,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+                    ],
                   ),
+                ),
+                const SizedBox(width: 12),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(formatUgx(room.pricePerNight), style: p.bodyBold),
+                    Text('/ night', style: p.meta),
+                  ],
+                ),
               ],
             ),
           ),
-          const SizedBox(width: 8),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(formatUgx(room.pricePerNight), style: p.bodyBold),
-              Text('/ night', style: p.meta),
-            ],
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
