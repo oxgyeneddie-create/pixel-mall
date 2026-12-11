@@ -2,7 +2,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/theme/app_theme.dart';
 import '../../services/talent_service.dart';
 import '../../widgets/talent/talent_cards.dart';
 import '../../widgets/talent/talent_service_tile.dart';
@@ -129,8 +128,8 @@ class _TalentListScreenState extends ConsumerState<TalentListScreen> {
             ),
           Expanded(
             child: feed.when(
-              loading: () => const Center(
-                child: CircularProgressIndicator(color: PixelColors.orange),
+              loading: () => Center(
+                child: CircularProgressIndicator(color: p.accent),
               ),
               error: (e, _) => TalentErrorState(
                 onRetry: () => ref.invalidate(talentFeedProvider(_query)),
@@ -138,18 +137,22 @@ class _TalentListScreenState extends ConsumerState<TalentListScreen> {
               data: (items) {
                 if (items.isEmpty) return TalentEmptyState(label: _emptyLabel);
                 return RefreshIndicator(
-                  color: PixelColors.orange,
+                  color: p.accent,
                   onRefresh: _refresh,
                   child: ListView.separated(
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                     itemCount: items.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 12),
+                    // Jobs are flat rows with a divider between them;
+                    // services stay as tiles with a gap.
+                    separatorBuilder: (_, i) => items[i].isJob &&
+                            items[i + 1].isJob
+                        ? Divider(height: 1, thickness: 1, color: p.border)
+                        : const SizedBox(height: 12),
                     itemBuilder: (context, i) {
                       final item = items[i];
                       return item.isJob
-                          ? TalentJobCard(
+                          ? TalentJobRow(
                               job: item.data,
-                              showApply: true,
                               onTap: () => openJobDetail(context, item.data),
                             )
                           : TalentServiceTile(item: item);
@@ -209,10 +212,10 @@ class _FilterChip extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 18),
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: selected ? PixelColors.orange : palette.surface,
+          color: selected ? palette.accent : palette.surface,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: selected ? PixelColors.orange : palette.border,
+            color: selected ? palette.accent : palette.border,
           ),
         ),
         child: Text(
@@ -220,7 +223,7 @@ class _FilterChip extends StatelessWidget {
           style: TextStyle(
             fontSize: 13,
             fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
-            color: selected ? Colors.white : palette.textSecond,
+            color: selected ? palette.onAccent : palette.textSecond,
           ),
         ),
       ),

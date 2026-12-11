@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/theme/app_theme.dart';
 import '../../services/talent_apply_service.dart';
 import '../../services/talent_service.dart';
+import 'talent_cards.dart' show TalentPalette;
 
 // ─────────────────────────────────────────
 //  APPLY BUTTON
@@ -83,6 +83,7 @@ class TalentApplyButton extends ConsumerWidget {
     final applied = appliedAsync.valueOrNull?.contains(job['id']) ?? false;
     final loading = viewerAsync.isLoading || appliedAsync.isLoading;
 
+    final palette = TalentPalette.of(context);
     final height = large ? 48.0 : 38.0;
     final button = applied
         ? OutlinedButton.icon(
@@ -96,8 +97,8 @@ class TalentApplyButton extends ConsumerWidget {
         : FilledButton(
             onPressed: loading ? null : () => _apply(context, ref, viewer),
             style: FilledButton.styleFrom(
-              backgroundColor: PixelColors.orange,
-              foregroundColor: Colors.white,
+              backgroundColor: palette.accent,
+              foregroundColor: palette.onAccent,
               minimumSize: Size.fromHeight(height),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10),
@@ -138,6 +139,7 @@ class _ApplySheetState extends State<_ApplySheet> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = TalentPalette.of(context);
     return Padding(
       padding: EdgeInsets.fromLTRB(
         20,
@@ -177,8 +179,8 @@ class _ApplySheetState extends State<_ApplySheet> {
             child: FilledButton(
               onPressed: () => Navigator.of(context).pop(_letter.text.trim()),
               style: FilledButton.styleFrom(
-                backgroundColor: PixelColors.orange,
-                foregroundColor: Colors.white,
+                backgroundColor: palette.accent,
+                foregroundColor: palette.onAccent,
                 minimumSize: const Size.fromHeight(48),
               ),
               child: const Text('Send application'),

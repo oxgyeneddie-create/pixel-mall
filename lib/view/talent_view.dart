@@ -3,14 +3,17 @@
 // The Talent tab. Display-only: all creating and editing stays in Profile.
 //
 // Top to bottom:
-//   header → Explore all → three service banners (Stays, Rides, Kulya)
-//   → Careers → Service providers grid → Stays → closing note
+//   header → Explore all → four service banners (Stays, Rides, Kulya,
+//   Education; a row that scrolls sideways) → Careers (LinkedIn-style rows,
+//   first six) → "Explore more service providers" (chips that scroll
+//   sideways) → People open to work (first six) → Stays → closing note
 //
-// The three banner photos are not in the app. They sit in the public
+// The banner photos are not in the app. They sit in the public
 // `stay-assets` bucket (see lib/utils/stay_assets.dart) so they can change
 // without a release:
-//   banner-stays.webp, banner-rides.webp, banner-kulya.webp
-// Portrait 9:16, about 400 x 700, WebP, under 100 KB each. Until a photo is
+//   banner-stays.webp, banner-rides.webp, banner-kulya.webp,
+//   banner-education.webp
+// Portrait, about 400 x 750, WebP, under 100 KB each. Until a photo is
 // uploaded the banner shows a plain coloured panel with its icon.
 
 import 'package:cached_network_image/cached_network_image.dart';
@@ -19,7 +22,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../core/theme/app_theme.dart';
 import '../models/stay_models.dart';
 import '../services/stay_service.dart';
 import '../services/talent_apply_service.dart';
@@ -32,6 +34,7 @@ import 'service_centres_screen.dart';
 import 'store_public_page.dart';
 import 'stays/stay_widgets.dart';
 import 'stays/stays_home_screen.dart';
+import 'talent/people_list_screen.dart';
 import 'talent/talent_list_screen.dart';
 import 'talent/talent_navigation.dart';
 
@@ -49,11 +52,31 @@ const String _werStoreUrl = '';
 /// Category slugs the banners resolve against (talent categories).
 const String _ridesSlug = 'transport';
 const String _kulyaSlug = 'food-beverage';
+const String _educationSlug = 'education';
 
 /// Stays shown on the Talent tab; the rest are under "See more".
 const int _staysShown = 3;
 
-const double _bannerHeight = 200;
+/// Jobs shown on the Talent tab; the rest are under "See more".
+const int _jobsShown = 6;
+
+/// Categories that already have a banner at the top, so they are not
+/// repeated as chips.
+const Set<String> _bannerSlugs = {
+  _ridesSlug,
+  _kulyaSlug,
+  _educationSlug,
+  'real-estate-accommodation',
+};
+
+const Widget _careersList = TalentListScreen(
+  title: 'Careers',
+  initialKind: TalentKind.jobs,
+  showKindFilter: false,
+);
+
+const double _bannerHeight = 250;
+const double _bannerWidth = 136;
 const double _stayCardWidth = 164;
 const double _stayCardHeight = 232;
 
@@ -62,6 +85,7 @@ class TalentView extends ConsumerWidget {
 
   Future<void> _refresh(WidgetRef ref) async {
     ref.invalidate(careersProvider);
+    ref.invalidate(openToWorkProvider);
     ref.invalidate(talentCategoriesProvider);
     ref.invalidate(stayListingsProvider);
     ref.invalidate(appliedJobIdsProvider);
@@ -166,17 +190,15 @@ class TalentView extends ConsumerWidget {
     final p = TalentPalette.of(context);
     final careers = ref.watch(careersProvider);
     final categories = ref.watch(talentCategoriesProvider);
+    final people = ref.watch(openToWorkProvider);
     final stays = ref.watch(stayListingsProvider);
 
-    final width = MediaQuery.sizeOf(context).width;
     const sidePad = 16.0;
-    const tileGap = 12.0;
-    final tileWidth = (width - sidePad * 2 - tileGap * 2) / 3;
 
     return Scaffold(
       backgroundColor: p.background,
       body: RefreshIndicator(
-        color: PixelColors.orange,
+        color: p.accent,
         onRefresh: () => _refresh(ref),
         child: CustomScrollView(
           slivers: [
@@ -213,14 +235,14 @@ class TalentView extends ConsumerWidget {
                     context,
                     const TalentListScreen(title: 'Explore all'),
                   ),
-                  child: const Padding(
-                    padding: EdgeInsets.fromLTRB(16, 8, 16, 8),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
                     child: Text(
                       'Explore all',
                       style: TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.w700,
-                        color: PixelColors.orange,
+                        color: p.link,
                       ),
                     ),
                   ),
@@ -228,40 +250,45 @@ class TalentView extends ConsumerWidget {
               ),
             ),
 
-            // ── Three service banners
+            // ── Four service banners (sideways row)
             SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                child: Row(
+              child: SizedBox(
+                height: _bannerHeight,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
                   children: [
-                    Expanded(
-                      child: _ServiceBanner(
-                        title: 'Stays',
-                        file: 'banner-stays.webp',
-                        icon: Icons.apartment_outlined,
-                        fallback: const Color(0xFF1F3A5F),
-                        onExplore: () => _push(context, const StaysHomeScreen()),
-                      ),
+                    _ServiceBanner(
+                      title: 'Stays',
+                      file: 'banner-stays.webp',
+                      icon: Icons.apartment_outlined,
+                      fallback: const Color(0xFF4A3322),
+                      onExplore: () => _push(context, const StaysHomeScreen()),
                     ),
                     const SizedBox(width: 10),
-                    Expanded(
-                      child: _ServiceBanner(
-                        title: 'Rides',
-                        file: 'banner-rides.webp',
-                        icon: Icons.local_taxi_outlined,
-                        fallback: const Color(0xFF3B2A1E),
-                        onExplore: () => _openBySlug(context, ref, _ridesSlug),
-                      ),
+                    _ServiceBanner(
+                      title: 'Rides',
+                      file: 'banner-rides.webp',
+                      icon: Icons.local_taxi_outlined,
+                      fallback: const Color(0xFF3B2A1E),
+                      onExplore: () => _openBySlug(context, ref, _ridesSlug),
                     ),
                     const SizedBox(width: 10),
-                    Expanded(
-                      child: _ServiceBanner(
-                        title: 'Kulya',
-                        file: 'banner-kulya.webp',
-                        icon: Icons.restaurant_outlined,
-                        fallback: const Color(0xFF4A2B2B),
-                        onExplore: () => _openBySlug(context, ref, _kulyaSlug),
-                      ),
+                    _ServiceBanner(
+                      title: 'Kulya',
+                      file: 'banner-kulya.webp',
+                      icon: Icons.restaurant_outlined,
+                      fallback: const Color(0xFF5A3A2A),
+                      onExplore: () => _openBySlug(context, ref, _kulyaSlug),
+                    ),
+                    const SizedBox(width: 10),
+                    _ServiceBanner(
+                      title: 'Education',
+                      file: 'banner-education.webp',
+                      icon: Icons.school_outlined,
+                      fallback: const Color(0xFF3E3226),
+                      onExplore: () =>
+                          _openBySlug(context, ref, _educationSlug),
                     ),
                   ],
                 ),
@@ -273,53 +300,74 @@ class TalentView extends ConsumerWidget {
               child: _SectionHeader(
                 title: 'Explore career opportunities',
                 palette: p,
-                onSeeMore: () => _push(
-                  context,
-                  const TalentListScreen(
-                    title: 'Careers',
-                    initialKind: TalentKind.jobs,
-                    showKindFilter: false,
-                  ),
-                ),
+                onSeeMore: () => _push(context, _careersList),
               ),
             ),
             SliverToBoxAdapter(
-              child: SizedBox(
-                height: 224, // card + Apply button
-                child: careers.when(
-                  loading: () => const Center(
-                    child: CircularProgressIndicator(color: PixelColors.orange),
+              child: careers.when(
+                loading: () => SizedBox(
+                  height: 120,
+                  child: Center(
+                    child: CircularProgressIndicator(color: p.accent),
                   ),
-                  error: (e, _) => TalentErrorState(
+                ),
+                error: (e, _) => SizedBox(
+                  height: 120,
+                  child: TalentErrorState(
                     onRetry: () => ref.invalidate(careersProvider),
                   ),
-                  data: (jobs) {
-                    if (jobs.isEmpty) {
-                      return const TalentEmptyState(label: 'No jobs posted yet');
-                    }
-                    return ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      itemCount: jobs.length,
-                      separatorBuilder: (_, __) => const SizedBox(width: 12),
-                      itemBuilder: (context, i) => SizedBox(
-                        width: 280,
-                        child: TalentJobCard(
-                          job: jobs[i],
-                          showApply: true,
-                          onTap: () => openJobDetail(context, jobs[i]),
-                        ),
-                      ),
-                    );
-                  },
                 ),
+                data: (jobs) {
+                  if (jobs.isEmpty) {
+                    return const SizedBox(
+                      height: 120,
+                      child: TalentEmptyState(label: 'No jobs posted yet'),
+                    );
+                  }
+                  final shown = jobs.take(_jobsShown).toList();
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: sidePad),
+                    child: Column(
+                      children: [
+                        for (var i = 0; i < shown.length; i++) ...[
+                          if (i > 0)
+                            Divider(height: 1, thickness: 1, color: p.border),
+                          TalentJobRow(
+                            job: shown[i],
+                            onTap: () => openJobDetail(context, shown[i]),
+                          ),
+                        ],
+                        if (jobs.length >= _jobsShown) ...[
+                          Divider(height: 1, thickness: 1, color: p.border),
+                          InkWell(
+                            onTap: () => _push(context, _careersList),
+                            child: Padding(
+                              padding:
+                                  const EdgeInsets.symmetric(vertical: 14),
+                              child: Center(
+                                child: Text(
+                                  'See more jobs',
+                                  style: TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w700,
+                                    color: p.link,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  );
+                },
               ),
             ),
 
-            // ── Service providers: small tiles in a grid
+            // ── Service providers: chips that scroll sideways
             SliverToBoxAdapter(
               child: _SectionHeader(
-                title: 'Service providers',
+                title: 'Explore more service providers',
                 palette: p,
                 onSeeMore: () => _push(
                   context,
@@ -331,56 +379,104 @@ class TalentView extends ConsumerWidget {
                 ),
               ),
             ),
-            categories.when(
-              loading: () => const SliverToBoxAdapter(
-                child: SizedBox(
-                  height: 120,
+            SliverToBoxAdapter(
+              child: categories.when(
+                loading: () => SizedBox(
+                  height: 56,
                   child: Center(
-                    child: CircularProgressIndicator(color: PixelColors.orange),
+                    child: CircularProgressIndicator(color: p.accent),
                   ),
                 ),
-              ),
-              error: (e, _) => SliverToBoxAdapter(
-                child: SizedBox(
+                error: (e, _) => SizedBox(
                   height: 120,
                   child: TalentErrorState(
                     onRetry: () => ref.invalidate(talentCategoriesProvider),
                   ),
                 ),
-              ),
-              data: (rows) => SliverPadding(
-                padding: const EdgeInsets.symmetric(horizontal: sidePad),
-                sliver: SliverGrid(
-                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 3,
-                    crossAxisSpacing: tileGap,
-                    mainAxisSpacing: 14,
-                    // Square image + two lines of label.
-                    mainAxisExtent: tileWidth + 44,
-                  ),
-                  delegate: SliverChildBuilderDelegate(
-                    (context, i) {
-                      // Last tile hands off to WER instead of opening a list.
-                      if (i == rows.length) {
-                        return _CategoryTile(
-                          label: 'Music, dance & drama',
-                          icon: TalentCategoryVisuals.iconFor('mdd'),
-                          imageAsset: TalentCategoryVisuals.imageFor('mdd'),
-                          onTap: () => _openWer(context),
+                data: (rows) {
+                  final chips = [
+                    for (final r in rows)
+                      if (!_bannerSlugs.contains(r['slug']))
+                        Map<String, dynamic>.from(r),
+                  ];
+                  return SizedBox(
+                    height: 44,
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.symmetric(horizontal: sidePad),
+                      // The last chip hands off to WER instead of a list.
+                      itemCount: chips.length + 1,
+                      separatorBuilder: (_, __) => const SizedBox(width: 8),
+                      itemBuilder: (context, i) {
+                        if (i == chips.length) {
+                          return _CategoryChip(
+                            label: 'Music, dance & drama',
+                            icon: TalentCategoryVisuals.iconFor('mdd'),
+                            onTap: () => _openWer(context),
+                          );
+                        }
+                        final row = chips[i];
+                        return _CategoryChip(
+                          label: (row['name'] ?? '').toString(),
+                          icon: TalentCategoryVisuals.iconFor(
+                            row['slug'] as String?,
+                          ),
+                          onTap: () => _push(context, _pageFor(row)),
                         );
-                      }
-                      final row = Map<String, dynamic>.from(rows[i]);
-                      final slug = row['slug'] as String?;
-                      return _CategoryTile(
-                        label: (row['name'] ?? '').toString(),
-                        icon: TalentCategoryVisuals.iconFor(slug),
-                        imageAsset: TalentCategoryVisuals.imageFor(slug),
-                        onTap: () => _push(context, _pageFor(row)),
-                      );
-                    },
-                    childCount: rows.length + 1,
+                      },
+                    ),
+                  );
+                },
+              ),
+            ),
+
+            // ── People open to work
+            SliverToBoxAdapter(
+              child: _SectionHeader(
+                title: 'People open to work',
+                palette: p,
+                onSeeMore: () => _push(context, const PeopleListScreen()),
+              ),
+            ),
+            SliverToBoxAdapter(
+              child: people.when(
+                loading: () => SizedBox(
+                  height: 120,
+                  child: Center(
+                    child: CircularProgressIndicator(color: p.accent),
                   ),
                 ),
+                error: (e, _) => SizedBox(
+                  height: 120,
+                  child: TalentErrorState(
+                    onRetry: () => ref.invalidate(openToWorkProvider),
+                  ),
+                ),
+                data: (rows) {
+                  if (rows.isEmpty) {
+                    return const SizedBox(
+                      height: 120,
+                      child: TalentEmptyState(
+                        label: 'Nobody is open to work yet',
+                      ),
+                    );
+                  }
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: sidePad),
+                    child: Column(
+                      children: [
+                        for (var i = 0; i < rows.length; i++) ...[
+                          if (i > 0)
+                            Divider(height: 1, thickness: 1, color: p.border),
+                          TalentPersonRow(
+                            profile: rows[i],
+                            onTap: () => openPersonDetail(context, rows[i]),
+                          ),
+                        ],
+                      ],
+                    ),
+                  );
+                },
               ),
             ),
 
@@ -396,8 +492,8 @@ class TalentView extends ConsumerWidget {
               child: SizedBox(
                 height: _stayCardHeight,
                 child: stays.when(
-                  loading: () => const Center(
-                    child: CircularProgressIndicator(color: PixelColors.orange),
+                  loading: () => Center(
+                    child: CircularProgressIndicator(color: p.accent),
                   ),
                   error: (e, _) => TalentErrorState(
                     onRetry: () => ref.invalidate(stayListingsProvider),
@@ -488,6 +584,7 @@ class _SectionHeader extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               minimumSize: Size.zero,
               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              foregroundColor: palette.link,
             ),
             child: const Text('See more'),
           ),
@@ -518,6 +615,7 @@ class _ServiceBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = TalentPalette.of(context);
     final panel = ColoredBox(
       color: fallback,
       child: Center(child: Icon(icon, size: 36, color: Colors.white38)),
@@ -532,9 +630,10 @@ class _ServiceBanner extends StatelessWidget {
           onTap: onExplore,
           behavior: HitTestBehavior.opaque,
           child: SizedBox(
+            width: _bannerWidth,
             height: _bannerHeight,
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(18),
               child: Stack(
                 fit: StackFit.expand,
                 children: [
@@ -579,15 +678,15 @@ class _ServiceBanner extends StatelessWidget {
                             vertical: 6,
                           ),
                           decoration: BoxDecoration(
-                            color: PixelColors.orange,
+                            color: p.accent,
                             borderRadius: BorderRadius.circular(20),
                           ),
-                          child: const Text(
+                          child: Text(
                             'Explore',
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
-                              color: Colors.white,
+                              color: p.onAccent,
                             ),
                           ),
                         ),
@@ -605,20 +704,18 @@ class _ServiceBanner extends StatelessWidget {
 }
 
 // ─────────────────────────────────────────
-//  CATEGORY TILE  (small square photo + label)
+//  CATEGORY CHIP  (small icon + name; the row scrolls sideways)
 // ─────────────────────────────────────────
 
-class _CategoryTile extends StatelessWidget {
-  const _CategoryTile({
+class _CategoryChip extends StatelessWidget {
+  const _CategoryChip({
     required this.label,
     required this.icon,
-    required this.imageAsset,
     required this.onTap,
   });
 
   final String label;
   final IconData icon;
-  final String imageAsset;
   final VoidCallback onTap;
 
   @override
@@ -626,52 +723,30 @@ class _CategoryTile extends StatelessWidget {
     final p = TalentPalette.of(context);
     return MediaQuery.withClampedTextScaling(
       maxScaleFactor: 1.15,
-      child: GestureDetector(
-        onTap: onTap,
-        behavior: HitTestBehavior.opaque,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            AspectRatio(
-              aspectRatio: 1,
-              child: Container(
-                clipBehavior: Clip.antiAlias,
-                decoration: BoxDecoration(
-                  color: p.surface,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: p.border),
+      child: Material(
+        color: p.surface,
+        shape: StadiumBorder(side: BorderSide(color: p.border)),
+        child: InkWell(
+          customBorder: const StadiumBorder(),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 0, 16, 0),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: 20, color: p.accent),
+                const SizedBox(width: 8),
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: p.textPrimary,
+                  ),
                 ),
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    Center(
-                      child: Icon(icon, size: 28, color: PixelColors.orange),
-                    ),
-                    Image.asset(
-                      imageAsset,
-                      fit: BoxFit.cover,
-                      // A missing photo is expected until one is added; the
-                      // icon underneath stays visible.
-                      errorBuilder: (context, error, stackTrace) =>
-                          const SizedBox.shrink(),
-                    ),
-                  ],
-                ),
-              ),
+              ],
             ),
-            const SizedBox(height: 6),
-            Text(
-              label,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 13,
-                height: 1.2,
-                fontWeight: FontWeight.w600,
-                color: p.textPrimary,
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );

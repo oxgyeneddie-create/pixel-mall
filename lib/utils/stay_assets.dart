@@ -1,7 +1,7 @@
 // lib/utils/stay_assets.dart
 //
 // The fixed photos of Stays home (hero banner, Popular destinations and the
-// Discovery chips). They live in the public `stay-assets` storage bucket
+// Discovery chips). The "more" destinations have no photos. They live in the public `stay-assets` storage bucket
 // (sql/stay_assets.sql), not in the app, so they can be changed without a
 // release. Upload them under exactly these names.
 //
@@ -33,10 +33,29 @@ abstract final class StayAssets {
     StayDestination('Kampala', 'destination-kampala.webp'),
     StayDestination('Wakiso', 'destination-wakiso.webp'),
     StayDestination('Jinja', 'destination-jinja.webp'),
+    StayDestination('Entebbe', 'destination-entebbe.webp'),
+  ];
+
+  /// Shown as a plain text list under "More areas" (no photos). Tapping one
+  /// lists the stays in that town, the same as a photo tile.
+  static const List<String> moreDestinations = [
+    'Mukono',
+    'Masaka',
+    'Mbarara',
+    'Fort Portal',
+    'Kasese',
+    'Kabale',
+    'Kisoro',
+    'Mbale',
+    'Gulu',
+    'Lira',
+    'Arua',
+    'Hoima',
   ];
 
   /// Square, about 200 x 200: group-hotels.webp, group-beaches.webp,
-  /// group-spa.webp, group-rentals.webp, group-clubs.webp, group-camp.webp.
+  /// group-spa.webp, group-rentals.webp, group-clubs.webp,
+  /// group-tours.webp.
   static String groupFile(StayGroup g) => 'group-${g.key}.webp';
 
   static String url(String file) =>

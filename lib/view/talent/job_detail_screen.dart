@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/theme/app_theme.dart';
 import '../../services/talent_service.dart';
 import '../../widgets/talent/talent_apply_button.dart';
 import '../../widgets/talent/talent_cards.dart';
@@ -117,10 +116,10 @@ class JobDetailScreen extends ConsumerWidget {
           const SizedBox(height: 18),
           Text(
             _salary(j),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.w800,
-              color: PixelColors.orange,
+              color: p.accent,
             ),
           ),
           const SizedBox(height: 12),
@@ -148,10 +147,10 @@ class JobDetailScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 24),
           if (detail.isLoading)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 24),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 24),
               child: Center(
-                child: CircularProgressIndicator(color: PixelColors.orange),
+                child: CircularProgressIndicator(color: p.accent),
               ),
             )
           else if (detail.hasError)
@@ -200,15 +199,15 @@ class _Pill extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
-        color: PixelColors.orange.withValues(alpha: 0.10),
+        color: palette.accent.withValues(alpha: 0.10),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Text(
         label,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.w600,
-          color: PixelColors.orange,
+          color: palette.accent,
         ),
       ),
     );

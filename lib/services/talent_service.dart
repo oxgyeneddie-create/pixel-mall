@@ -17,11 +17,15 @@ typedef Json = Map<String, dynamic>;
 
 enum TalentKind { all, jobs, services }
 
-/// Jobs shown in the Careers row on the Talent tab.
-const int kCareersRowLimit = 10;
+/// Jobs shown in the Careers list on the Talent tab; "See more" opens the
+/// full list.
+const int kCareersRowLimit = 6;
 
 /// Rows fetched per source (jobs, services) for the list screen.
 const int kFeedLimit = 20;
+
+/// People shown under "People open to work" on the Talent tab.
+const int kPeopleRowLimit = 6;
 
 SupabaseClient get _db => Supabase.instance.client;
 
@@ -51,6 +55,30 @@ const String _serviceColumns = '''
 const String _serviceCentreColumns = 'id, name, store_slug, logo_url, '
     'cover_url, rating, review_count, location, starting_price, '
     'category_id, created_at';
+
+/// What a person row and the person detail screen show. The CV file
+/// (users.cv_url) is deliberately not read here.
+const String _personColumns = '''
+  user_id, profession, skills, summary, location, experience_years,
+  open_to_work, category_id, created_at, updated_at,
+  person:users!user_id ( id, display_name, username, avatar_url ),
+  category:categories!category_id ( id, name )
+''';
+
+Future<List<Json>> _fetchPeople({required int limit}) async {
+  try {
+    final rows = await _db
+        .from('talent_profiles')
+        .select(_personColumns)
+        .eq('open_to_work', true)
+        .order('updated_at', ascending: false)
+        .limit(limit);
+    return List<Json>.from(rows);
+  } catch (e, st) {
+    debugPrint('talent_service: fetching people failed: $e\n$st');
+    rethrow;
+  }
+}
 
 Future<List<Json>> _fetchJobs({String? categoryId, required int limit}) async {
   try {
@@ -169,6 +197,16 @@ final talentCategoriesProvider = FutureProvider<List<Json>>((ref) async {
 /// Newest open jobs for the Careers row.
 final careersProvider = FutureProvider<List<Json>>(
   (ref) => _fetchJobs(limit: kCareersRowLimit),
+);
+
+/// People who switched on "open to work", most recently updated first.
+final openToWorkProvider = FutureProvider<List<Json>>(
+  (ref) => _fetchPeople(limit: kPeopleRowLimit),
+);
+
+/// The full list behind "See more" on the people section.
+final openToWorkFeedProvider = FutureProvider.autoDispose<List<Json>>(
+  (ref) => _fetchPeople(limit: kFeedLimit),
 );
 
 /// Jobs, posted services and service centres merged newest-first.

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../services/talent_service.dart';
 import '../store_public_page.dart';
 import 'job_detail_screen.dart';
+import 'person_detail_screen.dart';
 import 'service_detail_screen.dart';
 
 // ─────────────────────────────────────────
@@ -33,5 +34,12 @@ void openServiceDetail(BuildContext context, Json service) {
     MaterialPageRoute<void>(
       builder: (_) => ServiceDetailScreen(service: service),
     ),
+  );
+}
+
+/// A person who is open to work opens their profile.
+void openPersonDetail(BuildContext context, Json profile) {
+  Navigator.of(context).push(
+    MaterialPageRoute<void>(builder: (_) => PersonDetailScreen(profile: profile)),
   );
 }

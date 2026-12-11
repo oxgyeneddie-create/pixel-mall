@@ -3,7 +3,8 @@
 // "Careers" row on the Profile tab opens this screen:
 //   Hiring        - post a job, your jobs with status and applicant count,
 //                   pause / close / mark as filled / reopen
-//   Open for work - your CV (moved here from the Profile tab)
+//   Open for work - your talent profile (shown under "People open to work"
+//                   on the Talent tab) and your CV
 //
 // Anyone can post - no store needed.
 
@@ -14,6 +15,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../models/user_model.dart';
 import '../../services/database_service.dart';
 import '../../services/talent_posting_service.dart';
+import '../../services/talent_profile_service.dart';
 import '../../services/talent_service.dart' show careersProvider;
 import '../../utils/pm_theme.dart';
 import '../../widgets/profile/pm_profile_widgets.dart';
@@ -21,6 +23,7 @@ import '../../widgets/profile/talent_form_widgets.dart';
 import '../../widgets/profile/talent_profile_widgets.dart';
 import 'cv_upload_screen.dart';
 import 'post_job_screen.dart';
+import 'talent_profile_screen.dart';
 
 class CareerScreen extends StatefulWidget {
   const CareerScreen({super.key, required this.userId, required this.user});
@@ -38,6 +41,10 @@ class CareerScreen extends StatefulWidget {
 class _CareerScreenState extends State<CareerScreen> {
   late UserModel _user = widget.user;
   List<Map<String, dynamic>> _jobs = [];
+
+  /// The person's own open-to-work profile; null until they set one up (or
+  /// if it could not be read, which never blocks the rest of the screen).
+  Map<String, dynamic>? _profile;
   bool _loading = true;
   bool _failed = false;
 
@@ -58,8 +65,15 @@ class _CareerScreenState extends State<CareerScreen> {
       final rows = await DatabaseService.instance.fetchMyPostedJobs(
         widget.userId,
       );
+      Map<String, dynamic>? profile;
+      try {
+        profile = await TalentProfileService.instance.fetchMine(widget.userId);
+      } on TalentProfileException catch (e) {
+        debugPrint('CareerScreen: talent profile unavailable: $e');
+      }
       if (!mounted) return;
       setState(() {
+        _profile = profile;
         _jobs = List<Map<String, dynamic>>.from(rows);
         _loading = false;
         _failed = false;
@@ -80,6 +94,85 @@ class _CareerScreenState extends State<CareerScreen> {
       MaterialPageRoute(builder: (_) => PostJobScreen(userId: widget.userId)),
     );
     if (posted == true) _load();
+  }
+
+  Future<void> _openProfile() async {
+    final saved = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => TalentProfileScreen(
+          userId: widget.userId,
+          defaultCity: _user.city,
+        ),
+      ),
+    );
+    if (saved == true) _load(showSpinner: false);
+  }
+
+  Widget _profileRow() {
+    final profile = _profile;
+    final has = profile != null;
+    final visible = profile != null && profile['open_to_work'] != false;
+    final status = !has
+        ? 'Not set up'
+        : visible
+            ? 'Visible on the Talent tab'
+            : 'Hidden';
+
+    return InkWell(
+      onTap: _openProfile,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: PMSpacing.md,
+          vertical: 14,
+        ),
+        child: Row(
+          children: [
+            const Icon(
+              Icons.badge_outlined,
+              size: 22,
+              color: PMColors.textSecondary,
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('Open to work', style: PMTextStyles.bodyMedium),
+                  const SizedBox(height: 2),
+                  Text(
+                    profile == null
+                        ? status
+                        : '${profile['profession']} · $status',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: PMTextStyles.caption.copyWith(
+                      color: visible
+                          ? PMColors.success
+                          : PMColors.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Text(
+              has ? 'Edit' : 'Set up',
+              style: const TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: PMColors.primary,
+              ),
+            ),
+            const SizedBox(width: 6),
+            const Icon(
+              Icons.chevron_right,
+              size: 18,
+              color: PMColors.textTertiary,
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   Future<void> _openCv() async {
@@ -293,6 +386,7 @@ class _CareerScreenState extends State<CareerScreen> {
             const PMSectionHeader(title: 'Your jobs'),
             ..._content(),
             const PMSectionHeader(title: 'Open for work'),
+            _profileRow(),
             _cvRow(),
           ],
         ),

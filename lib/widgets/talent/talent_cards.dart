@@ -1,7 +1,9 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../services/talent_apply_service.dart';
 import '../../services/talent_service.dart';
 import 'talent_apply_button.dart';
 
@@ -18,6 +20,10 @@ class TalentPalette {
     required this.border,
     required this.textPrimary,
     required this.textSecond,
+    required this.accent,
+    required this.onAccent,
+    required this.openBg,
+    required this.openFg,
   });
 
   factory TalentPalette.of(BuildContext context) {
@@ -31,6 +37,10 @@ class TalentPalette {
     border: PixelColors.lightBorder,
     textPrimary: PixelColors.lightTextPrimary,
     textSecond: PixelColors.lightTextSecond,
+    accent: Color(0xFF6B4226), // Walnut
+    onAccent: Color(0xFFFFFFFF),
+    openBg: Color(0xFFDCEFD9),
+    openFg: Color(0xFF1E5B2A),
   );
 
   static const _dark = TalentPalette._(
@@ -39,6 +49,10 @@ class TalentPalette {
     border: PixelColors.darkBorder,
     textPrimary: PixelColors.darkTextPrimary,
     textSecond: PixelColors.darkTextSecond,
+    accent: Color(0xFFD9B38C), // Tan: Walnut is too dark on a dark page
+    onAccent: Color(0xFF241812),
+    openBg: Color(0xFF1F3A24),
+    openFg: Color(0xFF9AD6A1),
   );
 
   final Color background;
@@ -46,6 +60,18 @@ class TalentPalette {
   final Color border;
   final Color textPrimary;
   final Color textSecond;
+
+  /// Brand colour for buttons, salaries, tags and icons.
+  final Color accent;
+  final Color onAccent;
+
+  /// The green "Open to work" label (kept apart from the brown brand colour
+  /// so people never read like jobs).
+  final Color openBg;
+  final Color openFg;
+
+  /// Blue is kept for links only ("Explore all", "See more").
+  Color get link => PixelColors.primary;
 }
 
 // ─────────────────────────────────────────
@@ -177,18 +203,19 @@ class _Tag extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final accent = TalentPalette.of(context).accent;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: PixelColors.orange.withValues(alpha: 0.10),
+        color: accent.withValues(alpha: 0.10),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Text(
         label,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 11,
           fontWeight: FontWeight.w500,
-          color: PixelColors.orange,
+          color: accent,
         ),
       ),
     );
@@ -228,6 +255,17 @@ class _Footer extends StatelessWidget {
   }
 }
 
+/// "UGX 10K–20K", "UGX 5K+", "Up to UGX 20K" or "Negotiable".
+String jobSalaryLabel(Json job) {
+  final min = job['budget_min'] as num?;
+  final max = job['budget_max'] as num?;
+  final currency = job['currency'] ?? 'UGX';
+  if (min == null && max == null) return 'Negotiable';
+  if (min == null) return 'Up to $currency ${compactAmount(max!)}';
+  if (max == null) return '$currency ${compactAmount(min)}+';
+  return '$currency ${compactAmount(min)}–${compactAmount(max)}';
+}
+
 // ─────────────────────────────────────────
 //  JOB CARD
 //  Width is set by the parent: fixed in the Careers row,
@@ -248,15 +286,7 @@ class TalentJobCard extends StatelessWidget {
   /// Adds the Apply button under the footer.
   final bool showApply;
 
-  String get _salary {
-    final min = job['budget_min'] as num?;
-    final max = job['budget_max'] as num?;
-    final currency = job['currency'] ?? 'UGX';
-    if (min == null && max == null) return 'Negotiable';
-    if (min == null) return 'Up to $currency ${compactAmount(max!)}';
-    if (max == null) return '$currency ${compactAmount(min)}+';
-    return '$currency ${compactAmount(min)}–${compactAmount(max)}';
-  }
+  String get _salary => jobSalaryLabel(job);
 
   @override
   Widget build(BuildContext context) {
@@ -310,10 +340,10 @@ class TalentJobCard extends StatelessWidget {
           const SizedBox(height: 10),
           Text(
             _salary,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w700,
-              color: PixelColors.orange,
+              color: p.accent,
             ),
           ),
           const SizedBox(height: 8),
@@ -334,6 +364,324 @@ class TalentJobCard extends StatelessWidget {
           ),
           if (showApply) TalentApplyButton(job: job),
         ],
+      ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────
+//  JOB ROW
+//  Flat list row in the style of a LinkedIn job list: logo on the left,
+//  title, poster, place, then one meta line. No card, no button; tapping
+//  opens the job, where Apply lives. The parent draws the dividers and
+//  supplies the side padding.
+// ─────────────────────────────────────────
+
+class TalentJobRow extends ConsumerWidget {
+  const TalentJobRow({super.key, required this.job, this.onTap});
+
+  final Json job;
+  final VoidCallback? onTap;
+
+  static const double _logo = 56;
+
+  String _initials(String name) {
+    final parts = name.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty);
+    return parts.take(2).map((w) => w[0].toUpperCase()).join();
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final p = TalentPalette.of(context);
+    final poster = job['poster'] as Map<String, dynamic>?;
+    final posterName =
+        (poster?['display_name'] ?? poster?['username'] ?? 'Unknown')
+            .toString();
+    final avatar = poster?['avatar_url'] as String?;
+    final isRemote = job['is_remote'] == true;
+    final place = isRemote
+        ? 'Remote'
+        : '${job['location'] ?? 'Location not set'} (On-site)';
+    final jobType = job['job_type']?.toString();
+    final applied =
+        ref.watch(appliedJobIdsProvider).valueOrNull?.contains(job['id']) ??
+            false;
+
+    final meta = <String>[
+      jobSalaryLabel(job),
+      if (jobType != null && jobType.isNotEmpty) _sentenceCase(jobType),
+      timeAgo(job['created_at']),
+    ].where((e) => e.isNotEmpty).join(' · ');
+
+    final logo = ClipRRect(
+      borderRadius: BorderRadius.circular(8),
+      child: Container(
+        width: _logo,
+        height: _logo,
+        color: p.border,
+        alignment: Alignment.center,
+        child: (avatar != null && avatar.isNotEmpty)
+            ? Image.network(
+                avatar,
+                width: _logo,
+                height: _logo,
+                fit: BoxFit.cover,
+                errorBuilder: (_, error, __) {
+                  debugPrint('Job row avatar failed to load: $error');
+                  return _InitialsBox(text: _initials(posterName), palette: p);
+                },
+              )
+            : _InitialsBox(text: _initials(posterName), palette: p),
+      ),
+    );
+
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.15,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 14),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              logo,
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      (job['title'] ?? '').toString(),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 16,
+                        height: 1.25,
+                        fontWeight: FontWeight.w700,
+                        color: p.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      posterName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 14, color: p.textPrimary),
+                    ),
+                    Text(
+                      place,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 14, color: p.textSecond),
+                    ),
+                    const SizedBox(height: 4),
+                    Text.rich(
+                      TextSpan(
+                        children: [
+                          if (applied)
+                            TextSpan(
+                              text: 'Applied · ',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w700,
+                                color: PixelColors.success,
+                              ),
+                            ),
+                          TextSpan(text: meta),
+                        ],
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 13, color: p.textSecond),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _InitialsBox extends StatelessWidget {
+  const _InitialsBox({required this.text, required this.palette});
+
+  final String text;
+  final TalentPalette palette;
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      text.isEmpty ? '?' : text,
+      style: TextStyle(
+        fontSize: 18,
+        fontWeight: FontWeight.w700,
+        color: palette.accent,
+      ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────
+//  OPEN TO WORK
+// ─────────────────────────────────────────
+
+/// Small green label: "Open to work".
+class TalentOpenPill extends StatelessWidget {
+  const TalentOpenPill({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final p = TalentPalette.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+      decoration: BoxDecoration(
+        color: p.openBg,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Text(
+        'Open to work',
+        style: TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w700,
+          color: p.openFg,
+        ),
+      ),
+    );
+  }
+}
+
+/// Name, initials and avatar helpers shared by the row and detail screen.
+String personName(Json profile) {
+  final person = profile['person'] as Map<String, dynamic>?;
+  return (person?['display_name'] ?? person?['username'] ?? 'Unknown')
+      .toString();
+}
+
+String? personAvatar(Json profile) {
+  final url = (profile['person'] as Map<String, dynamic>?)?['avatar_url'];
+  return url is String && url.isNotEmpty ? url : null;
+}
+
+String personInitials(String name) {
+  final parts = name.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty);
+  final initials = parts.take(2).map((w) => w[0].toUpperCase()).join();
+  return initials.isEmpty ? '?' : initials;
+}
+
+/// "Kampala · 5 yrs" for the second line of a person row.
+String personMeta(Json profile) {
+  final location = (profile['location'] ?? '').toString().trim();
+  final years = (profile['experience_years'] as num?)?.toInt();
+  return [
+    if (location.isNotEmpty) location,
+    if (years != null) years == 1 ? '1 yr experience' : '$years yrs experience',
+  ].join(' · ');
+}
+
+/// Avatar circle: the photo when there is one, initials otherwise.
+class TalentAvatar extends StatelessWidget {
+  const TalentAvatar({super.key, required this.profile, this.size = 52});
+
+  final Json profile;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = TalentPalette.of(context);
+    final name = personName(profile);
+    final url = personAvatar(profile);
+    final initials = Text(
+      personInitials(name),
+      style: TextStyle(
+        fontSize: size * 0.36,
+        fontWeight: FontWeight.w700,
+        color: p.accent,
+      ),
+    );
+    return ClipOval(
+      child: Container(
+        width: size,
+        height: size,
+        color: p.border,
+        alignment: Alignment.center,
+        child: url == null
+            ? initials
+            : Image.network(
+                url,
+                width: size,
+                height: size,
+                fit: BoxFit.cover,
+                errorBuilder: (_, error, __) {
+                  debugPrint('Person avatar failed to load: $error');
+                  return initials;
+                },
+              ),
+      ),
+    );
+  }
+}
+
+/// One person in the "People open to work" list: avatar, name, what they
+/// do, where, and the green label. Flat row; the parent draws dividers and
+/// supplies the side padding.
+class TalentPersonRow extends StatelessWidget {
+  const TalentPersonRow({super.key, required this.profile, this.onTap});
+
+  final Json profile;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = TalentPalette.of(context);
+    final meta = personMeta(profile);
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.15,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 14),
+          child: Row(
+            children: [
+              TalentAvatar(profile: profile),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      personName(profile),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: p.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      (profile['profession'] ?? '').toString(),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 14, color: p.textPrimary),
+                    ),
+                    if (meta.isNotEmpty)
+                      Text(
+                        meta,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 13, color: p.textSecond),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              const TalentOpenPill(),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -391,7 +739,7 @@ class TalentCategoryCard extends StatelessWidget {
                 fit: StackFit.expand,
                 children: [
                   Center(
-                    child: Icon(icon, size: 40, color: PixelColors.orange),
+                    child: Icon(icon, size: 40, color: p.accent),
                   ),
                   Image.asset(
                     imageAsset,

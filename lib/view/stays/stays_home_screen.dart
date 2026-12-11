@@ -6,8 +6,9 @@
 //   StayHub / Welcome to stay
 //   Find your stay        (search; submitting opens Explore all)
 //   Hero banner           (opens Explore all)
-//   Popular destinations  (Kampala, Wakiso, Jinja -> stays in that town)
-//   Discovery             (Hotels, Beaches, Spa, Rentals, Clubs, Camp)
+//   Popular destinations  (Kampala, Wakiso, Jinja, Entebbe -> stays in that
+//                          town; "More areas" opens a plain text list)
+//   Discovery             (Hotels, Beaches, Spa, Rentals, Clubs, Tour places)
 //
 // This screen makes no database request. Its photos are the fixed files in
 // the stay-assets bucket (see stay_assets.dart); the stays themselves load
@@ -21,6 +22,9 @@ import '../../utils/stay_theme.dart';
 import 'my_stay_bookings_screen.dart';
 import 'stay_explore_screen.dart';
 import 'stay_widgets.dart';
+
+const double _destinationWidth = 112;
+const double _destinationHeight = 140;
 
 class StaysHomeScreen extends StatefulWidget {
   const StaysHomeScreen({super.key});
@@ -51,13 +55,53 @@ class _StaysHomeScreenState extends State<StaysHomeScreen> {
     );
   }
 
+  /// The areas without photos: a plain text list in a bottom sheet.
+  Future<void> _showMoreAreas() async {
+    final p = StayPalette.of(context);
+    final town = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: p.bg,
+      isScrollControlled: true,
+      showDragHandle: true,
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(context).height * 0.7,
+      ),
+      builder: (sheetContext) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+          children: [
+            Text('More areas', style: p.h2.copyWith(fontSize: 20)),
+            const SizedBox(height: 8),
+            for (final name in StayAssets.moreDestinations) ...[
+              Divider(height: 1, thickness: 1, color: p.border),
+              InkWell(
+                onTap: () => Navigator.of(sheetContext).pop(name),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  child: Row(
+                    children: [
+                      Expanded(child: Text(name, style: p.body)),
+                      Icon(Icons.chevron_right, color: p.muted),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+    if (town != null && mounted) _explore(town: town);
+  }
+
   static IconData _groupIcon(StayGroup g) => switch (g) {
         StayGroup.hotels => Icons.hotel_outlined,
         StayGroup.beaches => Icons.beach_access_outlined,
         StayGroup.spas => Icons.spa_outlined,
         StayGroup.rentals => Icons.home_work_outlined,
         StayGroup.clubs => Icons.nightlife_outlined,
-        StayGroup.camps => Icons.holiday_village_outlined,
+        StayGroup.tours => Icons.landscape_outlined,
       };
 
   @override
@@ -72,7 +116,12 @@ class _StaysHomeScreenState extends State<StaysHomeScreen> {
             _header(p),
             _searchField(p),
             _hero(p),
-            _sectionTitle(p, 'Popular destinations'),
+            _sectionTitle(
+              p,
+              'Popular destinations',
+              action: 'More areas',
+              onAction: _showMoreAreas,
+            ),
             _destinations(p),
             _sectionTitle(
               p,
@@ -149,7 +198,7 @@ class _StaysHomeScreenState extends State<StaysHomeScreen> {
         child: ClipRRect(
           borderRadius: BorderRadius.circular(28),
           child: SizedBox(
-            height: 172,
+            height: 212,
             child: Stack(
               fit: StackFit.expand,
               children: [
@@ -209,20 +258,22 @@ class _StaysHomeScreenState extends State<StaysHomeScreen> {
         ),
       );
 
-  Widget _destinations(StayPalette p) => Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20),
-        child: Row(
-          children: [
-            for (var i = 0; i < StayAssets.destinations.length; i++) ...[
-              if (i > 0) const SizedBox(width: 10),
-              Expanded(child: _destinationTile(p, StayAssets.destinations[i])),
-            ],
-          ],
+  Widget _destinations(StayPalette p) => SizedBox(
+        height: _destinationHeight,
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          itemCount: StayAssets.destinations.length,
+          separatorBuilder: (_, __) => const SizedBox(width: 10),
+          itemBuilder: (_, i) => SizedBox(
+            width: _destinationWidth,
+            child: _destinationTile(p, StayAssets.destinations[i]),
+          ),
         ),
       );
 
-  Widget _destinationTile(StayPalette p, StayDestination d) => AspectRatio(
-        aspectRatio: 0.8,
+  Widget _destinationTile(StayPalette p, StayDestination d) => SizedBox(
+        height: _destinationHeight,
         child: ClipRRect(
           borderRadius: BorderRadius.circular(20),
           child: Stack(
