@@ -99,11 +99,19 @@ class TalentTextField extends StatelessWidget {
     this.keyboardType,
     this.inputFormatters,
     this.validator,
+    this.suffixText,
+    this.onSubmitted,
+    this.textInputAction,
   });
 
   final TextEditingController controller;
   final String label;
   final String hint;
+
+  /// Fixed text after what the person types, e.g. "years".
+  final String? suffixText;
+  final ValueChanged<String>? onSubmitted;
+  final TextInputAction? textInputAction;
   final int maxLines;
   final int? maxLength;
   final TextInputType? keyboardType;
@@ -131,11 +139,18 @@ class TalentTextField extends StatelessWidget {
           keyboardType: keyboardType,
           inputFormatters: inputFormatters,
           validator: validator,
+          onFieldSubmitted: onSubmitted,
+          textInputAction: textInputAction,
           style: const TextStyle(fontSize: 15, color: PMColors.textPrimary),
           decoration: InputDecoration(
             hintText: hint,
             hintStyle:
                 const TextStyle(color: PMColors.textTertiary, fontSize: 15),
+            suffixText: suffixText,
+            suffixStyle: const TextStyle(
+              color: PMColors.textSecondary,
+              fontSize: 15,
+            ),
             counterText: '',
             filled: true,
             fillColor: PMColors.background,

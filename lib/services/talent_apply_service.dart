@@ -14,11 +14,19 @@ SupabaseClient get _db => Supabase.instance.client;
 /// The signed-in user as the Talent screens need them.
 @immutable
 class TalentViewer {
-  const TalentViewer({required this.id, this.cvUrl});
+  const TalentViewer({
+    required this.id,
+    this.cvUrl,
+    this.hasProfile = false,
+  });
 
   /// users.id (not the auth id).
   final String id;
   final String? cvUrl;
+
+  /// True once the person has saved their "Open to work" profile. That
+  /// profile is what an application sends, so Apply needs it.
+  final bool hasProfile;
 
   bool get hasCv => cvUrl != null && cvUrl!.isNotEmpty;
 }
@@ -34,9 +42,23 @@ final talentViewerProvider = FutureProvider.autoDispose<TalentViewer?>((ref) asy
         .eq('auth_id', authId)
         .maybeSingle();
     if (row == null) return null;
+    final id = row['id'] as String;
+    var hasProfile = false;
+    try {
+      final profile = await _db
+          .from('talent_profiles')
+          .select('user_id')
+          .eq('user_id', id)
+          .maybeSingle();
+      hasProfile = profile != null;
+    } catch (e, st) {
+      // Table missing or unreadable: treat as "no profile yet".
+      debugPrint('talent_apply_service: profile check failed: $e\n$st');
+    }
     return TalentViewer(
-      id: row['id'] as String,
+      id: id,
       cvUrl: row['cv_url'] as String?,
+      hasProfile: hasProfile,
     );
   } catch (e, st) {
     debugPrint('talent_apply_service: loading viewer failed: $e\n$st');
@@ -61,10 +83,12 @@ final appliedJobIdsProvider = FutureProvider.autoDispose<Set<String>>((ref) asyn
   }
 });
 
-enum ApplyOutcome { applied, alreadyApplied, needsCv, failed }
+enum ApplyOutcome { applied, alreadyApplied, failed }
 
-/// Inserts one application. Maps the two expected database refusals
-/// (duplicate application, CV required) to outcomes instead of raw errors.
+/// Inserts one application. The applicant's Open to work profile travels
+/// with it (the employer reads it through applicant_id); a CV is attached
+/// only when the person has one. A duplicate application is mapped to an
+/// outcome instead of a raw error.
 Future<ApplyOutcome> submitApplication({
   required String jobId,
   required TalentViewer viewer,
@@ -83,8 +107,6 @@ Future<ApplyOutcome> submitApplication({
     switch (e.code) {
       case '23505':
         return ApplyOutcome.alreadyApplied;
-      case '23502':
-        return ApplyOutcome.needsCv;
       default:
         return ApplyOutcome.failed;
     }

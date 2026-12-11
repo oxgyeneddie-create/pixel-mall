@@ -3,8 +3,11 @@
 // "Careers" row on the Profile tab opens this screen:
 //   Hiring        - post a job, your jobs with status and applicant count,
 //                   pause / close / mark as filled / reopen
-//   Open for work - your talent profile (shown under "People open to work"
-//                   on the Talent tab) and your CV
+//   Open for work - your Open to work profile: shown under "People open to
+//                   work" on the Talent tab, and sent as your application
+//                   when you apply (no CV needed)
+//   Applicants    - the "View applicants" action on each job lists who
+//                   applied and how to reach them
 //
 // Anyone can post - no store needed.
 
@@ -21,7 +24,7 @@ import '../../utils/pm_theme.dart';
 import '../../widgets/profile/pm_profile_widgets.dart';
 import '../../widgets/profile/talent_form_widgets.dart';
 import '../../widgets/profile/talent_profile_widgets.dart';
-import 'cv_upload_screen.dart';
+import 'job_applicants_screen.dart';
 import 'post_job_screen.dart';
 import 'talent_profile_screen.dart';
 
@@ -39,12 +42,12 @@ class CareerScreen extends StatefulWidget {
 }
 
 class _CareerScreenState extends State<CareerScreen> {
-  late UserModel _user = widget.user;
+  UserModel get _user => widget.user;
   List<Map<String, dynamic>> _jobs = [];
 
   /// The person's own open-to-work profile; null until they set one up (or
   /// if it could not be read, which never blocks the rest of the screen).
-  Map<String, dynamic>? _profile;
+  MyTalentProfile? _profile;
   bool _loading = true;
   bool _failed = false;
 
@@ -65,7 +68,7 @@ class _CareerScreenState extends State<CareerScreen> {
       final rows = await DatabaseService.instance.fetchMyPostedJobs(
         widget.userId,
       );
-      Map<String, dynamic>? profile;
+      MyTalentProfile? profile;
       try {
         profile = await TalentProfileService.instance.fetchMine(widget.userId);
       } on TalentProfileException catch (e) {
@@ -100,10 +103,7 @@ class _CareerScreenState extends State<CareerScreen> {
     final saved = await Navigator.push<bool>(
       context,
       MaterialPageRoute(
-        builder: (_) => TalentProfileScreen(
-          userId: widget.userId,
-          defaultCity: _user.city,
-        ),
+        builder: (_) => TalentProfileScreen(user: _user),
       ),
     );
     if (saved == true) _load(showSpinner: false);
@@ -112,7 +112,7 @@ class _CareerScreenState extends State<CareerScreen> {
   Widget _profileRow() {
     final profile = _profile;
     final has = profile != null;
-    final visible = profile != null && profile['open_to_work'] != false;
+    final visible = profile != null && profile.openToWork;
     final status = !has
         ? 'Not set up'
         : visible
@@ -143,7 +143,7 @@ class _CareerScreenState extends State<CareerScreen> {
                   Text(
                     profile == null
                         ? status
-                        : '${profile['profession']} · $status',
+                        : '${profile.profession} · $status',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: PMTextStyles.caption.copyWith(
@@ -157,77 +157,6 @@ class _CareerScreenState extends State<CareerScreen> {
             ),
             Text(
               has ? 'Edit' : 'Set up',
-              style: const TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-                color: PMColors.primary,
-              ),
-            ),
-            const SizedBox(width: 6),
-            const Icon(
-              Icons.chevron_right,
-              size: 18,
-              color: PMColors.textTertiary,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Future<void> _openCv() async {
-    final updated = await Navigator.push<UserModel>(
-      context,
-      MaterialPageRoute(builder: (_) => CvUploadScreen(user: _user)),
-    );
-    if (updated != null && mounted) setState(() => _user = updated);
-  }
-
-  Widget _cvRow() {
-    final has = _user.hasCv;
-    final updatedAt = _user.cvUpdatedAt;
-    const months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-    ];
-    final status = !has
-        ? 'Not uploaded'
-        : updatedAt == null
-            ? 'Uploaded'
-            : 'Uploaded · ${months[updatedAt.month - 1]} ${updatedAt.day}, ${updatedAt.year}';
-
-    return InkWell(
-      onTap: _openCv,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: PMSpacing.md,
-          vertical: 14,
-        ),
-        child: Row(
-          children: [
-            const Icon(
-              Icons.description_outlined,
-              size: 22,
-              color: PMColors.textSecondary,
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text('My CV', style: PMTextStyles.bodyMedium),
-                  const SizedBox(height: 2),
-                  Text(
-                    status,
-                    style: PMTextStyles.caption.copyWith(
-                      color: has ? PMColors.success : PMColors.textSecondary,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Text(
-              has ? 'Update' : 'Upload',
               style: const TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
@@ -263,6 +192,21 @@ class _CareerScreenState extends State<CareerScreen> {
     }
   }
 
+  /// Menu value for "View applicants" (not a job status).
+  static const String _viewApplicants = 'applicants';
+
+  void _openApplicants(Map<String, dynamic> job) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => JobApplicantsScreen(
+          jobId: job['id'] as String,
+          jobTitle: (job['title'] ?? '').toString(),
+        ),
+      ),
+    );
+  }
+
   static String _statusLabel(String status) => switch (status) {
         JobStatus.open => 'Open',
         JobStatus.paused => 'Paused',
@@ -281,11 +225,15 @@ class _CareerScreenState extends State<CareerScreen> {
   static List<TalentListingAction> _actionsFor(String status) =>
       status == JobStatus.open
           ? const [
+              TalentListingAction(_viewApplicants, 'View applicants'),
               TalentListingAction(JobStatus.paused, 'Pause'),
               TalentListingAction(JobStatus.closed, 'Close'),
               TalentListingAction(JobStatus.filled, 'Mark as filled'),
             ]
-          : const [TalentListingAction(JobStatus.open, 'Reopen')];
+          : const [
+              TalentListingAction(_viewApplicants, 'View applicants'),
+              TalentListingAction(JobStatus.open, 'Reopen'),
+            ];
 
   Widget _tile(Map<String, dynamic> job) {
     final status = (job['status'] ?? JobStatus.open).toString();
@@ -304,7 +252,9 @@ class _CareerScreenState extends State<CareerScreen> {
       statusLabel: _statusLabel(status),
       statusColor: _statusColor(status),
       actions: _actionsFor(status),
-      onAction: (value) => _changeStatus(job, value),
+      onAction: (value) => value == _viewApplicants
+          ? _openApplicants(job)
+          : _changeStatus(job, value),
     );
   }
 
@@ -387,7 +337,6 @@ class _CareerScreenState extends State<CareerScreen> {
             ..._content(),
             const PMSectionHeader(title: 'Open for work'),
             _profileRow(),
-            _cvRow(),
           ],
         ),
       ),

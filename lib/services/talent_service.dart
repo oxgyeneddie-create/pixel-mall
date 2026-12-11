@@ -59,8 +59,8 @@ const String _serviceCentreColumns = 'id, name, store_slug, logo_url, '
 /// What a person row and the person detail screen show. The CV file
 /// (users.cv_url) is deliberately not read here.
 const String _personColumns = '''
-  user_id, profession, skills, summary, location, experience_years,
-  open_to_work, category_id, created_at, updated_at,
+  user_id, full_name, profession, skills, summary, location,
+  experience_years, open_to_work, category_id, created_at, updated_at,
   person:users!user_id ( id, display_name, username, avatar_url ),
   category:categories!category_id ( id, name )
 ''';

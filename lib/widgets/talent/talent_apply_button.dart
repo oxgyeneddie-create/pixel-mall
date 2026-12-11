@@ -11,7 +11,9 @@ import 'talent_cards.dart' show TalentPalette;
 //    - your own job      → nothing
 //    - already applied   → disabled "Applied"
 //    - signed out        → asks you to sign in
-//    - otherwise         → cover-letter sheet, then submits
+//    - no profile yet    → asks you to set up "Open to work" first
+//    - otherwise         → note sheet, then submits (the profile is the
+//                          application; no CV is needed)
 // ─────────────────────────────────────────
 
 class TalentApplyButton extends ConsumerWidget {
@@ -40,6 +42,14 @@ class TalentApplyButton extends ConsumerWidget {
       return;
     }
 
+    if (!viewer.hasProfile) {
+      notify(
+        'Set up "Open to work" first: Profile, then Careers. '
+        'That profile is your application.',
+      );
+      return;
+    }
+
     final letter = await showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
@@ -64,8 +74,6 @@ class TalentApplyButton extends ConsumerWidget {
       case ApplyOutcome.alreadyApplied:
         ref.invalidate(appliedJobIdsProvider);
         notify("You've already applied to this job.");
-      case ApplyOutcome.needsCv:
-        notify('This job needs a CV. Upload yours from the Profile tab.');
       case ApplyOutcome.failed:
         notify("Couldn't send your application. Try again.");
     }
@@ -158,8 +166,10 @@ class _ApplySheetState extends State<_ApplySheet> {
           const SizedBox(height: 6),
           Text(
             widget.hasCv
-                ? 'Your CV is attached automatically.'
-                : "You haven't uploaded a CV yet. Some jobs require one.",
+                ? 'Your Open to work profile and your CV are sent to the '
+                    'employer.'
+                : 'Your Open to work profile is sent to the employer. '
+                    'No CV needed.',
             style: const TextStyle(fontSize: 13),
           ),
           const SizedBox(height: 14),
@@ -169,7 +179,7 @@ class _ApplySheetState extends State<_ApplySheet> {
             maxLength: 1000,
             textCapitalization: TextCapitalization.sentences,
             decoration: const InputDecoration(
-              hintText: 'Cover letter (optional)',
+              hintText: 'Add a short note (optional)',
               border: OutlineInputBorder(),
             ),
           ),

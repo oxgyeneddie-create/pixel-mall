@@ -554,6 +554,8 @@ class TalentOpenPill extends StatelessWidget {
 
 /// Name, initials and avatar helpers shared by the row and detail screen.
 String personName(Json profile) {
+  final typed = (profile['full_name'] ?? '').toString().trim();
+  if (typed.isNotEmpty) return typed;
   final person = profile['person'] as Map<String, dynamic>?;
   return (person?['display_name'] ?? person?['username'] ?? 'Unknown')
       .toString();
@@ -570,13 +572,16 @@ String personInitials(String name) {
   return initials.isEmpty ? '?' : initials;
 }
 
-/// "Kampala · 5 yrs" for the second line of a person row.
+/// "5 years" / "1 year" as shown to employers.
+String yearsLabel(int years) => years == 1 ? '1 year' : '$years years';
+
+/// "Kampala · 5 years" for the second line of a person row.
 String personMeta(Json profile) {
   final location = (profile['location'] ?? '').toString().trim();
   final years = (profile['experience_years'] as num?)?.toInt();
   return [
     if (location.isNotEmpty) location,
-    if (years != null) years == 1 ? '1 yr experience' : '$years yrs experience',
+    if (years != null) yearsLabel(years),
   ].join(' · ');
 }
 
@@ -627,10 +632,18 @@ class TalentAvatar extends StatelessWidget {
 /// do, where, and the green label. Flat row; the parent draws dividers and
 /// supplies the side padding.
 class TalentPersonRow extends StatelessWidget {
-  const TalentPersonRow({super.key, required this.profile, this.onTap});
+  const TalentPersonRow({
+    super.key,
+    required this.profile,
+    this.onTap,
+    this.trailingText,
+  });
 
   final Json profile;
   final VoidCallback? onTap;
+
+  /// Shown instead of the green label, e.g. "2d ago" on an applicant list.
+  final String? trailingText;
 
   @override
   Widget build(BuildContext context) {
@@ -678,7 +691,13 @@ class TalentPersonRow extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              const TalentOpenPill(),
+              if (trailingText != null)
+                Text(
+                  trailingText!,
+                  style: TextStyle(fontSize: 12, color: p.textSecond),
+                )
+              else
+                const TalentOpenPill(),
             ],
           ),
         ),
