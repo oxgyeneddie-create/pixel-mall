@@ -22,7 +22,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart' show HapticFeedback;
+import '../../utils/haptics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -158,7 +158,7 @@ class _FnbOwnerPanelState extends ConsumerState<FnbOwnerPanel> {
 
   void _announceNewOrder() {
     if (!mounted) return;
-    HapticFeedback.mediumImpact();
+    AppHaptics.medium();
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(const SnackBar(content: Text('New order received')));
@@ -182,7 +182,7 @@ class _FnbOwnerPanelState extends ConsumerState<FnbOwnerPanel> {
   Future<void> _toggle(MenuItem item) async {
     final index = _items.indexWhere((i) => i.id == item.id);
     if (index == -1) return;
-    HapticFeedback.selectionClick();
+    AppHaptics.selection();
 
     // Optimistic: flip now, put it back if the save fails.
     final next = item.copyWith(isAvailable: !item.isAvailable);

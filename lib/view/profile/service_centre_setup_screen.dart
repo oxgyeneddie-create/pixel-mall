@@ -29,6 +29,8 @@ import '../../models/store_model.dart';
 import '../../models/working_hours.dart';
 import '../../services/location_service.dart';
 import '../../services/stay_service.dart';
+import '../../utils/directory_kind.dart';
+import '../../widgets/service/kind_fields.dart';
 import '../../services/store_service.dart';
 import '../../services/working_hours_service.dart';
 import '../../utils/pm_theme.dart';
@@ -78,6 +80,11 @@ class _ServiceCentreSetupScreenState extends State<ServiceCentreSetupScreen> {
   File? _logo;
   StayType? _stayType;
 
+  // Rides and Education: the extra fields on step 1 (see kind_fields.dart).
+  final _kindFields = KindFieldsController();
+  DirectoryKind? get _directoryKind =>
+      directoryKindFor(widget.serviceCategoryName);
+
   bool get _isStays =>
       serviceKindFor(widget.serviceCategoryName) == ServiceKind.stays;
 
@@ -110,6 +117,7 @@ class _ServiceCentreSetupScreenState extends State<ServiceCentreSetupScreen> {
     _description.dispose();
     _address.dispose();
     _whatsapp.dispose();
+    _kindFields.dispose();
     super.dispose();
   }
 
@@ -349,6 +357,23 @@ class _ServiceCentreSetupScreenState extends State<ServiceCentreSetupScreen> {
           'from Settings on your page.');
     }
 
+    // Rides and Education keep their extra details in service_details, which a
+    // plain create does not write. The centre exists by now, so a failure here
+    // only asks the owner to add them from the centre page.
+    final directory = _directoryKind;
+    if (directory != null) {
+      try {
+        await _kindFields.saveFor(directory, store.id);
+      } catch (e, st) {
+        debugPrint('ServiceCentreSetup: details failed: $e\n$st');
+        if (mounted) {
+          _snack('Your centre is open, but its details were not saved. Add '
+              'them from your centre page.');
+        }
+      }
+    }
+    if (!mounted) return;
+
     final kind = serviceKindFor(store.categoryName);
     if (kind == ServiceKind.fnb || kind == ServiceKind.stays) {
       await Navigator.of(context).push(
@@ -545,6 +570,14 @@ class _ServiceCentreSetupScreenState extends State<ServiceCentreSetupScreen> {
                     ),
                 ],
               ),
+            ),
+            const SizedBox(height: PMSpacing.lg),
+          ],
+          if (_directoryKind != null) ...[
+            KindFields(
+              kind: _directoryKind!,
+              controller: _kindFields,
+              enabled: !_submitting,
             ),
             const SizedBox(height: PMSpacing.lg),
           ],

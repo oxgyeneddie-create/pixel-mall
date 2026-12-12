@@ -25,5 +25,9 @@ ProviderType providerTypeFrom(String? value) =>
 /// True when this kind of service cannot be opened as an individual.
 bool organizationOnly(String? categoryName) {
   final name = categoryName?.trim().toLowerCase() ?? '';
-  return name.startsWith('food') || name.startsWith('real estate');
+  // Education is organization only in the app (schools). The database rule
+  // in create_store_with_id was not extended, so it stays the looser side.
+  return name.startsWith('food') ||
+      name.startsWith('real estate') ||
+      name.startsWith('educat');
 }

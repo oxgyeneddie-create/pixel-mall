@@ -18,6 +18,9 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/theme/app_theme.dart';
 import '../../services/talent_service.dart' show talentCategoriesProvider;
 import '../../view/service_centres_screen.dart';
+import '../../utils/directory_kind.dart';
+import '../../view/education/education_home_screen.dart';
+import '../../view/rides/rides_home_screen.dart';
 import '../../view/stays/stays_home_screen.dart';
 import '../talent/talent_cards.dart'
     show TalentCategoryVisuals, kCategoryCardWidth, kCategoryCardImageHeight;
@@ -50,9 +53,13 @@ class ServicesSection extends ConsumerWidget {
     final isStays = name.trim().toLowerCase().startsWith('real estate');
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => isStays
-            ? const StaysHomeScreen()
-            : ServiceCentresScreen(categoryId: id, categoryName: name),
+        builder: (_) => switch (directoryKindFor(name)) {
+          DirectoryKind.rides => const RidesHomeScreen(),
+          DirectoryKind.education => const EducationHomeScreen(),
+          null => isStays
+              ? const StaysHomeScreen()
+              : ServiceCentresScreen(categoryId: id, categoryName: name),
+        },
       ),
     );
   }

@@ -39,6 +39,7 @@ import '../services/store_page_service.dart';
 import '../utils/directions_launcher.dart';
 import '../utils/service_kind.dart';
 import '../utils/service_layout.dart';
+import '../widgets/service/centre_details_card.dart';
 import '../widgets/store/fnb_announcement_banner.dart';
 import '../widgets/store/fnb_manage_sheet.dart';
 import '../widgets/store/fnb_meals_section.dart';
@@ -185,6 +186,11 @@ class ServiceCentrePage extends ConsumerWidget {
                   child: actions,
                 ),
               ),
+            // Rides and Education show their own details here; every other
+            // kind returns an empty box.
+            SliverToBoxAdapter(
+              child: CentreDetailsCard(store: store, isOwn: isOwn),
+            ),
             if (ownerFnb) ...[
               SliverToBoxAdapter(
                 child: FnbOwnerPanel(

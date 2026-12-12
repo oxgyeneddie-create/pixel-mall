@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'utils/haptics.dart';
 import 'utils/pm_theme.dart';
 import 'view/profile_view.dart';
 import 'view/market_view.dart';
@@ -27,6 +28,8 @@ Future<void> main() async {
     url: _supabaseUrl,
     anonKey: _supabaseAnon,
   );
+
+  await AppHaptics.load();
 
   runApp(
     const ProviderScope(

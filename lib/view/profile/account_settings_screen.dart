@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../models/user_model.dart';
+import '../../utils/haptics.dart';
 import '../../utils/pm_theme.dart';
 
 class AccountSettingsScreen extends StatefulWidget {
@@ -14,6 +15,7 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
   bool _notificationsEnabled = true;
   bool _businessHoursEnabled = false;
   bool _profileVisible = true;
+  bool _vibration = AppHaptics.enabled;
 
   @override
   Widget build(BuildContext context) {
@@ -64,6 +66,28 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
                     onTap: () {},
                   ),
                 ],
+              ),
+            ),
+
+            const SizedBox(height: PMSpacing.lg),
+
+            // Preferences section
+            const Padding(
+              padding: EdgeInsets.only(left: 4, bottom: 8),
+              child: Text('PREFERENCES', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: PMColors.textSecondary, letterSpacing: 0.8)),
+            ),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(PMRadius.card),
+              child: _SettingsToggle(
+                icon: Icons.vibration,
+                label: 'Vibration',
+                value: _vibration,
+                isFirst: true,
+                isLast: true,
+                onChanged: (v) {
+                  setState(() => _vibration = v);
+                  AppHaptics.setEnabled(v);
+                },
               ),
             ),
 

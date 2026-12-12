@@ -254,13 +254,13 @@ final jobDetailProvider =
 });
 
 // ─────────────────────────────────────────
-//  JOBS IN YOUR REGION
-//  The nearby_jobs RPC returns only id, title and distance, so the ids it
-//  gives are re-read from `jobs` with the same columns the other rows use.
+//  NEARBY: JOBS IN YOUR REGION, WORKSHOPS NEAR YOU
+//  Both rows use the person's position and the same radius.
+//
 //  Location is never asked for here: the Talent tab is built at app start,
-//  so a prompt from this provider would fire before the person opens the
-//  tab. If permission isn't already granted the section offers a button
-//  instead (see TalentView).
+//  so a prompt from a provider would fire before the person opens the tab.
+//  If permission isn't already granted the providers report needsLocation
+//  and the tab offers a button instead.
 // ─────────────────────────────────────────
 
 /// How far "your region" reaches.
@@ -269,18 +269,36 @@ const double kRegionRadiusKm = 25;
 /// Cards in the "Jobs in your region" row.
 const int kRegionJobsLimit = 10;
 
-enum RegionJobsStatus { ready, needsLocation }
+/// Cards in the "Workshops near you" row.
+const int kNearbyWorkshopsLimit = 10;
+
+/// The Workshops category. Its row in `categories` was the Engineering
+/// category, renamed; the slug stayed.
+const String kWorkshopsSlug = 'engineering';
+
+enum NearbyStatus { ready, needsLocation }
+
+/// The current position if location is already allowed and switched on,
+/// otherwise null. Never shows a permission prompt.
+Future<Position?> _grantedPosition() async {
+  final permission = await Geolocator.checkPermission();
+  final granted = permission == LocationPermission.always ||
+      permission == LocationPermission.whileInUse;
+  if (!granted || !await Geolocator.isLocationServiceEnabled()) return null;
+  final fix = await LocationService.instance.getCurrentSnapshot();
+  return fix.isSuccess ? fix.position : null;
+}
 
 @immutable
 class RegionJobs {
   const RegionJobs.ready(this.jobs, this.distanceKm)
-      : status = RegionJobsStatus.ready;
+      : status = NearbyStatus.ready;
   const RegionJobs.needsLocation()
-      : status = RegionJobsStatus.needsLocation,
+      : status = NearbyStatus.needsLocation,
         jobs = const <Json>[],
         distanceKm = const <String, double>{};
 
-  final RegionJobsStatus status;
+  final NearbyStatus status;
 
   /// Nearest first.
   final List<Json> jobs;
@@ -289,20 +307,12 @@ class RegionJobs {
   final Map<String, double> distanceKm;
 }
 
+/// The nearby_jobs RPC returns only id, title and distance, so the ids it
+/// gives are re-read from `jobs` with the same columns the other rows use.
 final regionJobsProvider = FutureProvider<RegionJobs>((ref) async {
   try {
-    final permission = await Geolocator.checkPermission();
-    final granted = permission == LocationPermission.always ||
-        permission == LocationPermission.whileInUse;
-    if (!granted || !await Geolocator.isLocationServiceEnabled()) {
-      return const RegionJobs.needsLocation();
-    }
-
-    final fix = await LocationService.instance.getCurrentSnapshot();
-    final position = fix.position;
-    if (!fix.isSuccess || position == null) {
-      return const RegionJobs.needsLocation();
-    }
+    final position = await _grantedPosition();
+    if (position == null) return const RegionJobs.needsLocation();
 
     final nearby = (await LocationService.instance.nearbyJobs(
       lat: position.latitude,
@@ -335,6 +345,75 @@ final regionJobsProvider = FutureProvider<RegionJobs>((ref) async {
     return RegionJobs.ready(jobs, distances);
   } catch (e, st) {
     debugPrint('talent_service: fetching region jobs failed: $e\n$st');
+    rethrow;
+  }
+});
+
+@immutable
+class NearbyWorkshops {
+  const NearbyWorkshops.ready(this.centres, this.distanceKm)
+      : status = NearbyStatus.ready;
+  const NearbyWorkshops.needsLocation()
+      : status = NearbyStatus.needsLocation,
+        centres = const <Json>[],
+        distanceKm = const <String, double>{};
+
+  final NearbyStatus status;
+
+  /// Service centres in the Workshops category, nearest first.
+  final List<Json> centres;
+
+  /// Store id to distance in km, from the RPC.
+  final Map<String, double> distanceKm;
+}
+
+/// Workshops are service centres (stores with store_type = 'service') in
+/// the Workshops category. The workshop list is small, so it is read first
+/// and then matched against the stores near the person (nearby_stores),
+/// which keeps the distance order without a new SQL function.
+final nearbyWorkshopsProvider = FutureProvider<NearbyWorkshops>((ref) async {
+  try {
+    final categoriesFuture = ref.watch(talentCategoriesProvider.future);
+
+    final position = await _grantedPosition();
+    if (position == null) return const NearbyWorkshops.needsLocation();
+
+    final categories = await categoriesFuture;
+    String? categoryId;
+    for (final row in categories) {
+      if (row['slug'] == kWorkshopsSlug) categoryId = row['id'] as String?;
+    }
+    if (categoryId == null) {
+      return const NearbyWorkshops.ready(<Json>[], <String, double>{});
+    }
+
+    final centres = await _fetchServiceCentres(
+      categoryId: categoryId,
+      limit: 200,
+    );
+    if (centres.isEmpty) {
+      return const NearbyWorkshops.ready(<Json>[], <String, double>{});
+    }
+
+    final nearby = await LocationService.instance.nearbyStores(
+      lat: position.latitude,
+      lng: position.longitude,
+      radiusKm: kRegionRadiusKm,
+    );
+    final byId = {for (final c in centres) (c['id'] as String): c};
+
+    final found = <Json>[];
+    final distances = <String, double>{};
+    for (final n in nearby) {
+      final centre = byId[n.id];
+      if (centre == null) continue;
+      found.add(centre);
+      distances[n.id] = n.distanceKm;
+      if (found.length == kNearbyWorkshopsLimit) break;
+    }
+    return NearbyWorkshops.ready(found, distances);
+  } catch (e, st) {
+    debugPrint('talent_service: fetching nearby workshops failed: $e\n$st');
     rethrow;
   }
 });

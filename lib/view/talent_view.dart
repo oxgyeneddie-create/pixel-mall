@@ -3,34 +3,39 @@
 // The Talent tab. Display-only: all creating and editing stays in Profile.
 //
 // Top to bottom:
-//   header → Explore all → four service banners (Stays, Rides, Kulya,
-//   Education; a row that scrolls sideways) → Careers (LinkedIn-style rows,
-//   first six) → Jobs in your region (cards that scroll sideways, within
-//   25 km) → "Explore more service providers" (chips that scroll sideways)
-//   → People open to work → a down arrow. Swiping up past the end of the
-//   page switches to the Market tab (swipe only; the arrow is not a button).
+//   header → Explore all → five service banners (Stays, Rides, Kulya,
+//   Education, Workshops; a row that scrolls sideways) → how-to note →
+//   Careers (LinkedIn-style rows, first six) → Jobs in your region (cards
+//   that scroll sideways, within 25 km) → "Explore more service providers"
+//   (chips that scroll sideways) → People open to work → Workshops near
+//   you (cards, hidden until there are some) → a pull-down handle.
+//   Touching the round arrow and pulling it down switches to the Market
+//   tab. Only the handle does this; taps and drags elsewhere do nothing.
 //
 // The banner photos are not in the app. They sit in the public
 // `stay-assets` bucket (see lib/utils/stay_assets.dart) so they can change
 // without a release:
 //   banner-stays.webp, banner-rides.webp, banner-kulya.webp,
-//   banner-education.webp
+//   banner-education.webp, banner-workshops.webp
 // Portrait, about 400 x 750, WebP, under 100 KB each. Until a photo is
 // uploaded the banner shows a plain coloured panel with its icon.
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../services/location_service.dart';
 import '../services/talent_apply_service.dart';
 import '../services/talent_service.dart';
+import '../utils/haptics.dart';
 import '../utils/service_kind.dart';
 import '../utils/stay_assets.dart';
 import '../widgets/talent/talent_cards.dart';
+import '../utils/directory_kind.dart';
+import 'education/education_home_screen.dart';
+import 'rides/rides_home_screen.dart';
 import 'service_centres_screen.dart';
 import 'stays/stays_home_screen.dart';
 import 'talent/people_list_screen.dart';
@@ -52,6 +57,7 @@ const String _werStoreUrl = '';
 const String _ridesSlug = 'transport';
 const String _kulyaSlug = 'food-beverage';
 const String _educationSlug = 'education';
+const String _workshopsSlug = kWorkshopsSlug;
 
 /// Jobs shown on the Talent tab; the rest are under "See more".
 const int _jobsShown = 6;
@@ -63,6 +69,7 @@ const Set<String> _bannerSlugs = {
   _kulyaSlug,
   _educationSlug,
   'real-estate-accommodation',
+  _workshopsSlug,
 };
 
 const Widget _careersList = TalentListScreen(
@@ -77,7 +84,11 @@ const double _bannerWidth = 136;
 /// "Jobs in your region" cards. Height holds the card at the largest text
 /// scale the row allows (1.15).
 const double _regionCardWidth = 288;
-const double _regionCardHeight = 176;
+const double _regionCardHeight = 152;
+
+/// "Workshops near you" cards: photo on top, name and place under it.
+const double _workshopCardWidth = 150;
+const double _workshopListHeight = 196;
 
 class TalentView extends ConsumerWidget {
   const TalentView({super.key, this.onSwipeToMarket});
@@ -91,6 +102,7 @@ class TalentView extends ConsumerWidget {
     ref.invalidate(openToWorkProvider);
     ref.invalidate(talentCategoriesProvider);
     ref.invalidate(regionJobsProvider);
+    ref.invalidate(nearbyWorkshopsProvider);
     ref.invalidate(appliedJobIdsProvider);
     try {
       await Future.wait([
@@ -144,6 +156,15 @@ class TalentView extends ConsumerWidget {
   Widget _pageFor(Map<String, dynamic> row) {
     final name = (row['name'] ?? '').toString();
     final id = row['id'] as String?;
+    // Rides and Education have their own home screens.
+    switch (directoryKindFor(name)) {
+      case DirectoryKind.rides:
+        return const RidesHomeScreen();
+      case DirectoryKind.education:
+        return const EducationHomeScreen();
+      case null:
+        break;
+    }
     switch (serviceKindFor(name)) {
       case ServiceKind.stays:
         return const StaysHomeScreen();
@@ -217,6 +238,7 @@ class TalentView extends ConsumerWidget {
     final categories = ref.watch(talentCategoriesProvider);
     final people = ref.watch(openToWorkProvider);
     final region = ref.watch(regionJobsProvider);
+    final workshops = ref.watch(nearbyWorkshopsProvider);
 
     const sidePad = 16.0;
 
@@ -225,355 +247,411 @@ class TalentView extends ConsumerWidget {
       body: RefreshIndicator(
         color: p.accent,
         onRefresh: () => _refresh(ref),
-        child: _EndPullListener(
-          onTriggered: onSwipeToMarket,
-          child: CustomScrollView(
-            slivers: [
-              // ── Collapsing header
-              SliverAppBar(
-                pinned: true,
-                expandedHeight: 150,
-                backgroundColor: p.background,
-                surfaceTintColor: Colors.transparent,
-                elevation: 0,
-                scrolledUnderElevation: 0,
-                flexibleSpace: FlexibleSpaceBar(
-                  centerTitle: false,
-                  titlePadding:
-                      const EdgeInsetsDirectional.only(start: 16, bottom: 14),
-                  title: Text(
-                    'Talents',
-                    style: TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.5,
-                      color: p.textPrimary,
-                    ),
+        child: CustomScrollView(
+          slivers: [
+            // ── Collapsing header
+            SliverAppBar(
+              pinned: true,
+              expandedHeight: 150,
+              backgroundColor: p.background,
+              surfaceTintColor: Colors.transparent,
+              elevation: 0,
+              scrolledUnderElevation: 0,
+              flexibleSpace: FlexibleSpaceBar(
+                centerTitle: false,
+                titlePadding:
+                    const EdgeInsetsDirectional.only(start: 16, bottom: 14),
+                title: Text(
+                  'Talents',
+                  style: TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.5,
+                    color: p.textPrimary,
                   ),
                 ),
               ),
+            ),
 
-              // ── Explore all (words only)
-              SliverToBoxAdapter(
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: InkWell(
-                    onTap: () => _push(
-                      context,
-                      const TalentListScreen(title: 'Explore all'),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                      child: Text(
-                        'Explore all',
-                        style: TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w700,
-                          color: p.link,
-                        ),
+            // ── Explore all (words only)
+            SliverToBoxAdapter(
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: InkWell(
+                  onTap: () => _push(
+                    context,
+                    const TalentListScreen(title: 'Explore all'),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                    child: Text(
+                      'Explore all',
+                      style: TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w700,
+                        color: p.link,
                       ),
                     ),
                   ),
                 ),
               ),
+            ),
 
-              // ── Four service banners (sideways row)
-              SliverToBoxAdapter(
-                child: SizedBox(
-                  height: _bannerHeight,
-                  child: ListView(
-                    scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    children: [
-                      _ServiceBanner(
-                        title: 'Stays',
-                        file: 'banner-stays.webp',
-                        icon: Icons.apartment_outlined,
-                        fallback: const Color(0xFF4A3322),
-                        onExplore: () => _push(context, const StaysHomeScreen()),
-                      ),
-                      const SizedBox(width: 10),
-                      _ServiceBanner(
-                        title: 'Rides',
-                        file: 'banner-rides.webp',
-                        icon: Icons.local_taxi_outlined,
-                        fallback: const Color(0xFF3B2A1E),
-                        onExplore: () => _openBySlug(context, ref, _ridesSlug),
-                      ),
-                      const SizedBox(width: 10),
-                      _ServiceBanner(
-                        title: 'Kulya',
-                        file: 'banner-kulya.webp',
-                        icon: Icons.restaurant_outlined,
-                        fallback: const Color(0xFF5A3A2A),
-                        onExplore: () => _openBySlug(context, ref, _kulyaSlug),
-                      ),
-                      const SizedBox(width: 10),
-                      _ServiceBanner(
-                        title: 'Education',
-                        file: 'banner-education.webp',
-                        icon: Icons.school_outlined,
-                        fallback: const Color(0xFF3E3226),
-                        onExplore: () =>
-                            _openBySlug(context, ref, _educationSlug),
-                      ),
-                    ],
-                  ),
+            // ── Four service banners (sideways row)
+            SliverToBoxAdapter(
+              child: SizedBox(
+                height: _bannerHeight,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  children: [
+                    _ServiceBanner(
+                      title: 'Stays',
+                      file: 'banner-stays.webp',
+                      icon: Icons.apartment_outlined,
+                      fallback: const Color(0xFF4A3322),
+                      onExplore: () => _push(context, const StaysHomeScreen()),
+                    ),
+                    const SizedBox(width: 10),
+                    _ServiceBanner(
+                      title: 'Rides',
+                      file: 'banner-rides.webp',
+                      icon: Icons.local_taxi_outlined,
+                      fallback: const Color(0xFF3B2A1E),
+                      onExplore: () => _openBySlug(context, ref, _ridesSlug),
+                    ),
+                    const SizedBox(width: 10),
+                    _ServiceBanner(
+                      title: 'Kulya',
+                      file: 'banner-kulya.webp',
+                      icon: Icons.restaurant_outlined,
+                      fallback: const Color(0xFF5A3A2A),
+                      onExplore: () => _openBySlug(context, ref, _kulyaSlug),
+                    ),
+                    const SizedBox(width: 10),
+                    _ServiceBanner(
+                      title: 'Education',
+                      file: 'banner-education.webp',
+                      icon: Icons.school_outlined,
+                      fallback: const Color(0xFF3E3226),
+                      onExplore: () =>
+                          _openBySlug(context, ref, _educationSlug),
+                    ),
+                    const SizedBox(width: 10),
+                    _ServiceBanner(
+                      title: 'Workshops',
+                      file: 'banner-workshops.webp',
+                      icon: Icons.handyman_outlined,
+                      fallback: const Color(0xFF2F241B),
+                      onExplore: () =>
+                          _openBySlug(context, ref, _workshopsSlug),
+                    ),
+                  ],
                 ),
               ),
+            ),
 
-              // ── Careers
-              SliverToBoxAdapter(
-                child: _SectionHeader(
-                  title: 'Explore career opportunities',
-                  palette: p,
-                  onSeeMore: () => _push(context, _careersList),
-                ),
+            // ── How to register or hire (words only; Profile does the work)
+            const SliverToBoxAdapter(child: _HowToNote()),
+
+            // ── Careers
+            SliverToBoxAdapter(
+              child: _SectionHeader(
+                title: 'Explore career opportunities',
+                palette: p,
+                onSeeMore: () => _push(context, _careersList),
               ),
-              SliverToBoxAdapter(
-                child: careers.when(
-                  loading: () => SizedBox(
-                    height: 120,
-                    child: Center(
-                      child: CircularProgressIndicator(color: p.accent),
-                    ),
+            ),
+            SliverToBoxAdapter(
+              child: careers.when(
+                loading: () => SizedBox(
+                  height: 120,
+                  child: Center(
+                    child: CircularProgressIndicator(color: p.accent),
                   ),
-                  error: (e, _) => SizedBox(
-                    height: 120,
-                    child: TalentErrorState(
-                      onRetry: () => ref.invalidate(careersProvider),
-                    ),
+                ),
+                error: (e, _) => SizedBox(
+                  height: 120,
+                  child: TalentErrorState(
+                    onRetry: () => ref.invalidate(careersProvider),
                   ),
-                  data: (jobs) {
-                    if (jobs.isEmpty) {
-                      return const SizedBox(
-                        height: 120,
-                        child: TalentEmptyState(label: 'No jobs posted yet'),
-                      );
-                    }
-                    final shown = jobs.take(_jobsShown).toList();
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: sidePad),
-                      child: Column(
-                        children: [
-                          for (var i = 0; i < shown.length; i++) ...[
-                            if (i > 0)
-                              Divider(height: 1, thickness: 1, color: p.border),
-                            TalentJobRow(
-                              job: shown[i],
-                              onTap: () => openJobDetail(context, shown[i]),
-                            ),
-                          ],
-                          if (jobs.length >= _jobsShown) ...[
+                ),
+                data: (jobs) {
+                  if (jobs.isEmpty) {
+                    return const SizedBox(
+                      height: 120,
+                      child: TalentEmptyState(label: 'No jobs posted yet'),
+                    );
+                  }
+                  final shown = jobs.take(_jobsShown).toList();
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: sidePad),
+                    child: Column(
+                      children: [
+                        for (var i = 0; i < shown.length; i++) ...[
+                          if (i > 0)
                             Divider(height: 1, thickness: 1, color: p.border),
-                            InkWell(
-                              onTap: () => _push(context, _careersList),
-                              child: Padding(
-                                padding:
-                                    const EdgeInsets.symmetric(vertical: 14),
-                                child: Center(
-                                  child: Text(
-                                    'See more jobs',
-                                    style: TextStyle(
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.w700,
-                                      color: p.link,
-                                    ),
+                          TalentJobRow(
+                            job: shown[i],
+                            onTap: () => openJobDetail(context, shown[i]),
+                          ),
+                        ],
+                        if (jobs.length >= _jobsShown) ...[
+                          Divider(height: 1, thickness: 1, color: p.border),
+                          InkWell(
+                            onTap: () => _push(context, _careersList),
+                            child: Padding(
+                              padding:
+                                  const EdgeInsets.symmetric(vertical: 14),
+                              child: Center(
+                                child: Text(
+                                  'See more jobs',
+                                  style: TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w700,
+                                    color: p.link,
                                   ),
                                 ),
                               ),
                             ),
-                          ],
+                          ),
                         ],
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ),
+
+            // ── Jobs in your region: cards that scroll sideways
+            SliverToBoxAdapter(
+              child: _SectionHeader(
+                title: 'Jobs in your region',
+                palette: p,
+              ),
+            ),
+            SliverToBoxAdapter(
+              child: region.when(
+                loading: () => SizedBox(
+                  height: _regionCardHeight,
+                  child: Center(
+                    child: CircularProgressIndicator(color: p.accent),
+                  ),
+                ),
+                error: (e, _) => SizedBox(
+                  height: 120,
+                  child: TalentErrorState(
+                    onRetry: () => ref.invalidate(regionJobsProvider),
+                  ),
+                ),
+                data: (result) {
+                  if (result.status == NearbyStatus.needsLocation) {
+                    return _LocationPrompt(
+                      palette: p,
+                      onEnable: () => _enableLocation(context, ref),
+                    );
+                  }
+                  if (result.jobs.isEmpty) {
+                    return const SizedBox(
+                      height: 96,
+                      child: TalentEmptyState(
+                        label: 'No jobs within 25 km yet',
                       ),
                     );
-                  },
-                ),
-              ),
-
-              // ── Jobs in your region: cards that scroll sideways
-              SliverToBoxAdapter(
-                child: _SectionHeader(
-                  title: 'Jobs in your region',
-                  palette: p,
-                ),
-              ),
-              SliverToBoxAdapter(
-                child: region.when(
-                  loading: () => SizedBox(
-                    height: _regionCardHeight,
-                    child: Center(
-                      child: CircularProgressIndicator(color: p.accent),
-                    ),
-                  ),
-                  error: (e, _) => SizedBox(
-                    height: 120,
-                    child: TalentErrorState(
-                      onRetry: () => ref.invalidate(regionJobsProvider),
-                    ),
-                  ),
-                  data: (result) {
-                    if (result.status == RegionJobsStatus.needsLocation) {
-                      return _LocationPrompt(
-                        palette: p,
-                        onEnable: () => _enableLocation(context, ref),
-                      );
-                    }
-                    if (result.jobs.isEmpty) {
-                      return const SizedBox(
-                        height: 96,
-                        child: TalentEmptyState(
-                          label: 'No jobs within 25 km yet',
-                        ),
-                      );
-                    }
-                    return MediaQuery.withClampedTextScaling(
-                      maxScaleFactor: 1.15,
-                      child: SizedBox(
-                        height: _regionCardHeight,
-                        child: ListView.separated(
-                          scrollDirection: Axis.horizontal,
-                          padding: const EdgeInsets.symmetric(horizontal: sidePad),
-                          itemCount: result.jobs.length,
-                          separatorBuilder: (_, __) => const SizedBox(width: 12),
-                          itemBuilder: (context, i) {
-                            final job = result.jobs[i];
-                            return SizedBox(
-                              width: _regionCardWidth,
-                              child: TalentJobCard(
-                                job: job,
-                                distanceKm: result.distanceKm[job['id']],
-                                onTap: () => openJobDetail(context, job),
-                              ),
-                            );
-                          },
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ),
-
-              // ── Service providers: chips that scroll sideways
-              SliverToBoxAdapter(
-                child: _SectionHeader(
-                  title: 'Explore more service providers',
-                  palette: p,
-                  onSeeMore: () => _push(
-                    context,
-                    const TalentListScreen(
-                      title: 'Service providers',
-                      initialKind: TalentKind.services,
-                      showKindFilter: false,
-                    ),
-                  ),
-                ),
-              ),
-              SliverToBoxAdapter(
-                child: categories.when(
-                  loading: () => SizedBox(
-                    height: 56,
-                    child: Center(
-                      child: CircularProgressIndicator(color: p.accent),
-                    ),
-                  ),
-                  error: (e, _) => SizedBox(
-                    height: 120,
-                    child: TalentErrorState(
-                      onRetry: () => ref.invalidate(talentCategoriesProvider),
-                    ),
-                  ),
-                  data: (rows) {
-                    final chips = [
-                      for (final r in rows)
-                        if (!_bannerSlugs.contains(r['slug']))
-                          Map<String, dynamic>.from(r),
-                    ];
-                    return SizedBox(
-                      height: 44,
+                  }
+                  return MediaQuery.withClampedTextScaling(
+                    maxScaleFactor: 1.15,
+                    child: SizedBox(
+                      height: _regionCardHeight,
                       child: ListView.separated(
                         scrollDirection: Axis.horizontal,
                         padding: const EdgeInsets.symmetric(horizontal: sidePad),
-                        // The last chip hands off to WER instead of a list.
-                        itemCount: chips.length + 1,
-                        separatorBuilder: (_, __) => const SizedBox(width: 8),
+                        itemCount: result.jobs.length,
+                        separatorBuilder: (_, __) => const SizedBox(width: 12),
                         itemBuilder: (context, i) {
-                          if (i == chips.length) {
-                            return _CategoryChip(
-                              label: 'Music, dance & drama',
-                              icon: TalentCategoryVisuals.iconFor('mdd'),
-                              onTap: () => _openWer(context),
-                            );
-                          }
-                          final row = chips[i];
-                          return _CategoryChip(
-                            label: (row['name'] ?? '').toString(),
-                            icon: TalentCategoryVisuals.iconFor(
-                              row['slug'] as String?,
+                          final job = result.jobs[i];
+                          return SizedBox(
+                            width: _regionCardWidth,
+                            child: TalentJobCard(
+                              job: job,
+                              distanceKm: result.distanceKm[job['id']],
+                              onTap: () => openJobDetail(context, job),
                             ),
-                            onTap: () => _push(context, _pageFor(row)),
                           );
                         },
                       ),
-                    );
-                  },
-                ),
+                    ),
+                  );
+                },
               ),
+            ),
 
-              // ── People open to work
-              SliverToBoxAdapter(
-                child: _SectionHeader(
-                  title: 'People open to work',
-                  palette: p,
-                  onSeeMore: () => _push(context, const PeopleListScreen()),
+            // ── Service providers: chips that scroll sideways
+            SliverToBoxAdapter(
+              child: _SectionHeader(
+                title: 'Explore more service providers',
+                palette: p,
+                onSeeMore: () => _push(
+                  context,
+                  const TalentListScreen(
+                    title: 'Service providers',
+                    initialKind: TalentKind.services,
+                    showKindFilter: false,
+                  ),
                 ),
               ),
-              SliverToBoxAdapter(
-                child: people.when(
-                  loading: () => SizedBox(
-                    height: 120,
-                    child: Center(
-                      child: CircularProgressIndicator(color: p.accent),
-                    ),
+            ),
+            SliverToBoxAdapter(
+              child: categories.when(
+                loading: () => SizedBox(
+                  height: 56,
+                  child: Center(
+                    child: CircularProgressIndicator(color: p.accent),
                   ),
-                  error: (e, _) => SizedBox(
-                    height: 120,
-                    child: TalentErrorState(
-                      onRetry: () => ref.invalidate(openToWorkProvider),
-                    ),
+                ),
+                error: (e, _) => SizedBox(
+                  height: 120,
+                  child: TalentErrorState(
+                    onRetry: () => ref.invalidate(talentCategoriesProvider),
                   ),
-                  data: (rows) {
-                    if (rows.isEmpty) {
-                      return const SizedBox(
-                        height: 120,
-                        child: TalentEmptyState(
-                          label: 'Nobody is open to work yet',
-                        ),
-                      );
-                    }
-                    return Padding(
+                ),
+                data: (rows) {
+                  final chips = [
+                    for (final r in rows)
+                      if (!_bannerSlugs.contains(r['slug']))
+                        Map<String, dynamic>.from(r),
+                  ];
+                  return SizedBox(
+                    height: 44,
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
                       padding: const EdgeInsets.symmetric(horizontal: sidePad),
-                      child: Column(
-                        children: [
-                          for (var i = 0; i < rows.length; i++) ...[
-                            if (i > 0)
-                              Divider(height: 1, thickness: 1, color: p.border),
-                            TalentPersonRow(
-                              profile: rows[i],
-                              onTap: () => openPersonDetail(context, rows[i]),
-                            ),
-                          ],
-                        ],
+                      // The last chip hands off to WER instead of a list.
+                      itemCount: chips.length + 1,
+                      separatorBuilder: (_, __) => const SizedBox(width: 8),
+                      itemBuilder: (context, i) {
+                        if (i == chips.length) {
+                          return _CategoryChip(
+                            label: 'Music, dance & drama',
+                            icon: TalentCategoryVisuals.iconFor('mdd'),
+                            onTap: () => _openWer(context),
+                          );
+                        }
+                        final row = chips[i];
+                        return _CategoryChip(
+                          label: (row['name'] ?? '').toString(),
+                          icon: TalentCategoryVisuals.iconFor(
+                            row['slug'] as String?,
+                          ),
+                          onTap: () => _push(context, _pageFor(row)),
+                        );
+                      },
+                    ),
+                  );
+                },
+              ),
+            ),
+
+            // ── People open to work
+            SliverToBoxAdapter(
+              child: _SectionHeader(
+                title: 'People open to work',
+                palette: p,
+                onSeeMore: () => _push(context, const PeopleListScreen()),
+              ),
+            ),
+            SliverToBoxAdapter(
+              child: people.when(
+                loading: () => SizedBox(
+                  height: 120,
+                  child: Center(
+                    child: CircularProgressIndicator(color: p.accent),
+                  ),
+                ),
+                error: (e, _) => SizedBox(
+                  height: 120,
+                  child: TalentErrorState(
+                    onRetry: () => ref.invalidate(openToWorkProvider),
+                  ),
+                ),
+                data: (rows) {
+                  if (rows.isEmpty) {
+                    return const SizedBox(
+                      height: 120,
+                      child: TalentEmptyState(
+                        label: 'Nobody is open to work yet',
                       ),
                     );
-                  },
-                ),
+                  }
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: sidePad),
+                    child: Column(
+                      children: [
+                        for (var i = 0; i < rows.length; i++) ...[
+                          if (i > 0)
+                            Divider(height: 1, thickness: 1, color: p.border),
+                          TalentPersonRow(
+                            profile: rows[i],
+                            onTap: () => openPersonDetail(context, rows[i]),
+                          ),
+                        ],
+                      ],
+                    ),
+                  );
+                },
               ),
+            ),
 
-              // ── End of page: swipe up for Market
-              const SliverToBoxAdapter(child: _MarketHint()),
-            ],
-          ),
+            // ── Workshops near you (hidden until there are some)
+            SliverToBoxAdapter(
+              child: workshops.maybeWhen(
+                data: (result) {
+                  if (result.status != NearbyStatus.ready ||
+                      result.centres.isEmpty) {
+                    return const SizedBox.shrink();
+                  }
+                  return Column(
+                    children: [
+                      _SectionHeader(
+                        title: 'Workshops near you',
+                        palette: p,
+                        onSeeMore: () =>
+                            _openBySlug(context, ref, _workshopsSlug),
+                      ),
+                      MediaQuery.withClampedTextScaling(
+                        maxScaleFactor: 1.15,
+                        child: SizedBox(
+                          height: _workshopListHeight,
+                          child: ListView.separated(
+                            scrollDirection: Axis.horizontal,
+                            padding:
+                                const EdgeInsets.symmetric(horizontal: sidePad),
+                            itemCount: result.centres.length,
+                            separatorBuilder: (_, __) =>
+                                const SizedBox(width: 12),
+                            itemBuilder: (context, i) {
+                              final centre = result.centres[i];
+                              return _WorkshopCard(
+                                centre: centre,
+                                distanceKm: result.distanceKm[centre['id']],
+                                onTap: () => openServiceCentre(context, centre),
+                              );
+                            },
+                          ),
+                        ),
+                      ),
+                    ],
+                  );
+                },
+                orElse: () => const SizedBox.shrink(),
+              ),
+            ),
+
+            // ── End of page: pull the arrow down for Market
+            SliverToBoxAdapter(
+              child: _PullHandle(onTriggered: onSwipeToMarket),
+            ),
+          ],
         ),
       ),
     );
@@ -828,89 +906,271 @@ class _LocationPrompt extends StatelessWidget {
 }
 
 // ─────────────────────────────────────────
-//  END OF PAGE  (down arrow + hint; not a button)
+//  HOW-TO NOTE
+//  Tells people where to go to find work or to hire. Words only: creating
+//  stays in Profile (Careers).
 // ─────────────────────────────────────────
 
-class _MarketHint extends StatelessWidget {
-  const _MarketHint();
+class _HowToNote extends StatelessWidget {
+  const _HowToNote();
 
   @override
   Widget build(BuildContext context) {
     final p = TalentPalette.of(context);
+    final body = TextStyle(fontSize: 13, height: 1.45, color: p.textPrimary);
+    final lead = body.copyWith(fontWeight: FontWeight.w700);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 28, 16, 36),
-      child: ExcludeSemantics(
-        child: Column(
-          children: [
-            Icon(Icons.keyboard_arrow_down, size: 28, color: p.accent),
-            Text(
-              'Swipe up for Market',
-              style: TextStyle(fontSize: 13, color: p.textSecond),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      child: MediaQuery.withClampedTextScaling(
+        maxScaleFactor: 1.15,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: p.surface,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: p.border),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(top: 1),
+                  child: Icon(Icons.info_outline, size: 18, color: p.accent),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text.rich(
+                    TextSpan(
+                      style: body,
+                      children: [
+                        TextSpan(text: 'Looking for work? ', style: lead),
+                        const TextSpan(
+                          text: 'Open Profile, then Careers, and switch on '
+                              'Open to work.\n',
+                        ),
+                        TextSpan(text: 'Hiring? ', style: lead),
+                        const TextSpan(
+                          text: 'Open Profile, then Careers, and tap '
+                              'Post a job.',
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );
   }
 }
 
-/// Fires [onTriggered] once per drag when the finger pulls the page past
-/// its end by [_threshold]. Only drags count: a fling that merely reaches
-/// the bottom does nothing, so the switch is always deliberate. Covers both
-/// Android (clamping: overscroll notifications) and iOS (bouncing: pixels
-/// beyond the extent). Never consumes the notification, so pull-to-refresh
-/// at the top is unaffected.
-class _EndPullListener extends StatefulWidget {
-  const _EndPullListener({required this.onTriggered, required this.child});
+// ─────────────────────────────────────────
+//  WORKSHOP CARD  (photo, name, place and distance)
+// ─────────────────────────────────────────
 
-  final VoidCallback? onTriggered;
-  final Widget child;
+class _WorkshopCard extends StatelessWidget {
+  const _WorkshopCard({
+    required this.centre,
+    required this.distanceKm,
+    required this.onTap,
+  });
+
+  final Json centre;
+  final double? distanceKm;
+  final VoidCallback onTap;
 
   @override
-  State<_EndPullListener> createState() => _EndPullListenerState();
+  Widget build(BuildContext context) {
+    final p = TalentPalette.of(context);
+    final name = (centre['name'] ?? '').toString();
+    final cover = (centre['cover_url'] ?? centre['logo_url'])?.toString();
+    final place = (centre['location'] ?? '').toString().trim();
+    final rating = (centre['rating'] as num?)?.toDouble();
+    final reviews = (centre['review_count'] as num?)?.toInt() ?? 0;
+
+    final panel = ColoredBox(
+      color: p.accent.withValues(alpha: 0.12),
+      child: Center(
+        child: Icon(Icons.handyman_outlined, size: 32, color: p.accent),
+      ),
+    );
+
+    final where = [
+      if (place.isNotEmpty) place,
+      if (distanceKm != null) formatDistanceKm(distanceKm!),
+    ].join(' · ');
+
+    return Semantics(
+      button: true,
+      label: 'Open $name',
+      child: GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        child: SizedBox(
+          width: _workshopCardWidth,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(14),
+                child: SizedBox(
+                  height: 120,
+                  width: double.infinity,
+                  child: cover == null || cover.isEmpty
+                      ? panel
+                      : CachedNetworkImage(
+                          imageUrl: cover,
+                          fit: BoxFit.cover,
+                          memCacheWidth: 400,
+                          placeholder: (_, __) => panel,
+                          errorWidget: (_, __, ___) => panel,
+                        ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: p.textPrimary,
+                ),
+              ),
+              if (where.isNotEmpty)
+                Text(
+                  where,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 12, color: p.textSecond),
+                ),
+              if (rating != null && reviews > 0)
+                Text(
+                  '${rating.toStringAsFixed(1)} ★  ($reviews)',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 12, color: p.textSecond),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
 
-class _EndPullListenerState extends State<_EndPullListener> {
-  static const double _threshold = 72;
+// ─────────────────────────────────────────
+//  PULL HANDLE  (end of page)
+//  A round down arrow. Touch it and pull it down: it follows the finger,
+//  a tick tells the person they are past the line, and letting go there
+//  calls [onTriggered] (the shell switches to Market). Letting go early
+//  springs it back. Taps do nothing, and so do drags that start anywhere
+//  else, because only this widget listens.
+// ─────────────────────────────────────────
 
-  double _pull = 0;
-  bool _fired = false;
+class _PullHandle extends StatefulWidget {
+  const _PullHandle({required this.onTriggered});
 
-  bool _onScroll(ScrollNotification n) {
-    if (n.metrics.axis != Axis.vertical) return false;
+  final VoidCallback? onTriggered;
 
-    if (n is ScrollStartNotification || n is ScrollEndNotification) {
-      _pull = 0;
-      _fired = false;
-      return false;
-    }
-    if (n.metrics.extentAfter > 0) {
-      _pull = 0;
-      return false;
-    }
+  @override
+  State<_PullHandle> createState() => _PullHandleState();
+}
 
-    if (n is OverscrollNotification &&
-        n.dragDetails != null &&
-        n.overscroll > 0) {
-      _pull += n.overscroll;
-    } else if (n is ScrollUpdateNotification && n.dragDetails != null) {
-      final beyond = n.metrics.pixels - n.metrics.maxScrollExtent;
-      if (beyond > 0) _pull = beyond;
-    }
+class _PullHandleState extends State<_PullHandle> {
+  /// How far the arrow can travel, and where letting go counts.
+  static const double _maxPull = 56;
+  static const double _line = 40;
 
-    if (!_fired && _pull >= _threshold) {
-      _fired = true;
-      HapticFeedback.selectionClick();
+  double _dy = 0;
+  bool _dragging = false;
+  bool _pastLine = false;
+
+  void _onUpdate(DragUpdateDetails d) {
+    final next = (_dy + d.delta.dy).clamp(0.0, _maxPull);
+    final past = next >= _line;
+    if (past != _pastLine) AppHaptics.selection();
+    setState(() {
+      _dy = next;
+      _dragging = true;
+      _pastLine = past;
+    });
+  }
+
+  void _release({required bool allowTrigger}) {
+    final fire = allowTrigger && _pastLine;
+    setState(() {
+      _dy = 0;
+      _dragging = false;
+      _pastLine = false;
+    });
+    if (fire) {
+      AppHaptics.medium();
       widget.onTriggered?.call();
     }
-    return false;
   }
 
   @override
   Widget build(BuildContext context) {
-    return NotificationListener<ScrollNotification>(
-      onNotification: _onScroll,
-      child: widget.child,
+    final p = TalentPalette.of(context);
+    return Padding(
+      // Room below so the arrow can travel without leaving the screen.
+      padding: const EdgeInsets.fromLTRB(16, 24, 16, 96),
+      child: Center(
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onVerticalDragUpdate: _onUpdate,
+          onVerticalDragEnd: (_) => _release(allowTrigger: true),
+          onVerticalDragCancel: () => _release(allowTrigger: false),
+          child: ExcludeSemantics(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 36, vertical: 8),
+              child: AnimatedContainer(
+                duration: _dragging
+                    ? Duration.zero
+                    : const Duration(milliseconds: 180),
+                curve: Curves.easeOut,
+                transform: Matrix4.translationValues(0, _dy, 0),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: _pastLine ? p.accent : p.surface,
+                        border: Border.all(
+                          color: _pastLine ? p.accent : p.border,
+                        ),
+                      ),
+                      child: Icon(
+                        Icons.keyboard_arrow_down,
+                        size: 26,
+                        color: _pastLine ? p.onAccent : p.accent,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      _pastLine ? 'Let go for Market' : 'Pull down for Market',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight:
+                            _pastLine ? FontWeight.w600 : FontWeight.w400,
+                        color: _pastLine ? p.accent : p.textSecond,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
