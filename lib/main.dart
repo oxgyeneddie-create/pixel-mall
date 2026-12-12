@@ -96,7 +96,9 @@ class _MainShellState extends State<MainShell> {
           // isActive lets the feed pause video and defer its first fetch
           // until the tab is actually opened.
           ShowroomView(isActive: _currentIndex == 1),
-          const TalentView(),
+          TalentView(
+            onSwipeToMarket: () => setState(() => _currentIndex = 0),
+          ),
           const ProfileView(),
         ],
       ),

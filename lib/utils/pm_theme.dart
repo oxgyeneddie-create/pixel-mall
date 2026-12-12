@@ -8,9 +8,10 @@ class PMColors {
   static const Color cardLight    = Color(0xFFFFFFFF);
   static const Color cardDark     = Color(0xFF1C1C1E);
 
-  // Brand
-  static const Color primary      = Color(0xFF2563EB);
-  static const Color primaryLight = Color(0xFFE8F0FE);
+  // Brand: Walnut brown. Blue is no longer a brand colour; it stays only
+  // for links (see TalentPalette.link) and the semantic [info] colour.
+  static const Color primary      = Color(0xFF6B4226);
+  static const Color primaryLight = Color(0xFFF0E4D7);
 
   /// Legacy names from when the brand colour was orange. Same values as
   /// [primary] / [primaryLight]; kept so the Profile screens recolour

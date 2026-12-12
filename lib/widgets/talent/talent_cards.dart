@@ -255,6 +255,13 @@ class _Footer extends StatelessWidget {
   }
 }
 
+/// "Under 1 km", "4.5 km" or "12 km", for the distance on a nearby job.
+String formatDistanceKm(double km) {
+  if (km < 1) return 'Under 1 km';
+  if (km < 10) return '${km.toStringAsFixed(1)} km';
+  return '${km.round()} km';
+}
+
 /// "UGX 10K–20K", "UGX 5K+", "Up to UGX 20K" or "Negotiable".
 String jobSalaryLabel(Json job) {
   final min = job['budget_min'] as num?;
@@ -278,10 +285,15 @@ class TalentJobCard extends StatelessWidget {
     required this.job,
     this.onTap,
     this.showApply = false,
+    this.distanceKm,
   });
 
   final Json job;
   final VoidCallback? onTap;
+
+  /// Straight-line distance from the person, shown in the footer on the
+  /// "Jobs in your region" row. Null everywhere else.
+  final double? distanceKm;
 
   /// Adds the Apply button under the footer.
   final bool showApply;
@@ -297,8 +309,10 @@ class TalentJobCard extends StatelessWidget {
             .toString();
     final isRemote = job['is_remote'] == true;
     final jobType = job['job_type']?.toString();
-    final location =
+    final place =
         isRemote ? 'Remote' : (job['location']?.toString() ?? 'Location not set');
+    final location =
+        distanceKm == null ? place : '$place · ${formatDistanceKm(distanceKm!)}';
 
     return _CardShell(
       palette: p,
@@ -575,13 +589,13 @@ String personInitials(String name) {
 /// "5 years" / "1 year" as shown to employers.
 String yearsLabel(int years) => years == 1 ? '1 year' : '$years years';
 
-/// "Kampala · 5 years" for the second line of a person row.
+/// "Kampala · 5 years experience" for the second line of a person row.
 String personMeta(Json profile) {
   final location = (profile['location'] ?? '').toString().trim();
   final years = (profile['experience_years'] as num?)?.toInt();
   return [
     if (location.isNotEmpty) location,
-    if (years != null) yearsLabel(years),
+    if (years != null) '${yearsLabel(years)} experience',
   ].join(' · ');
 }
 

@@ -1,6 +1,9 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+
+import 'location_service.dart';
 
 // ─────────────────────────────────────────
 //  TALENT SERVICE
@@ -246,6 +249,92 @@ final jobDetailProvider =
         .maybeSingle();
   } catch (e, st) {
     debugPrint('talent_service: fetching job $jobId failed: $e\n$st');
+    rethrow;
+  }
+});
+
+// ─────────────────────────────────────────
+//  JOBS IN YOUR REGION
+//  The nearby_jobs RPC returns only id, title and distance, so the ids it
+//  gives are re-read from `jobs` with the same columns the other rows use.
+//  Location is never asked for here: the Talent tab is built at app start,
+//  so a prompt from this provider would fire before the person opens the
+//  tab. If permission isn't already granted the section offers a button
+//  instead (see TalentView).
+// ─────────────────────────────────────────
+
+/// How far "your region" reaches.
+const double kRegionRadiusKm = 25;
+
+/// Cards in the "Jobs in your region" row.
+const int kRegionJobsLimit = 10;
+
+enum RegionJobsStatus { ready, needsLocation }
+
+@immutable
+class RegionJobs {
+  const RegionJobs.ready(this.jobs, this.distanceKm)
+      : status = RegionJobsStatus.ready;
+  const RegionJobs.needsLocation()
+      : status = RegionJobsStatus.needsLocation,
+        jobs = const <Json>[],
+        distanceKm = const <String, double>{};
+
+  final RegionJobsStatus status;
+
+  /// Nearest first.
+  final List<Json> jobs;
+
+  /// Job id to distance in km, from the RPC.
+  final Map<String, double> distanceKm;
+}
+
+final regionJobsProvider = FutureProvider<RegionJobs>((ref) async {
+  try {
+    final permission = await Geolocator.checkPermission();
+    final granted = permission == LocationPermission.always ||
+        permission == LocationPermission.whileInUse;
+    if (!granted || !await Geolocator.isLocationServiceEnabled()) {
+      return const RegionJobs.needsLocation();
+    }
+
+    final fix = await LocationService.instance.getCurrentSnapshot();
+    final position = fix.position;
+    if (!fix.isSuccess || position == null) {
+      return const RegionJobs.needsLocation();
+    }
+
+    final nearby = (await LocationService.instance.nearbyJobs(
+      lat: position.latitude,
+      lng: position.longitude,
+      radiusKm: kRegionRadiusKm,
+    ))
+        .take(kRegionJobsLimit)
+        .toList();
+    if (nearby.isEmpty) {
+      return const RegionJobs.ready(<Json>[], <String, double>{});
+    }
+
+    final rows = await _db
+        .from('jobs')
+        .select(_jobColumns)
+        .inFilter('id', [for (final n in nearby) n.id])
+        .eq('status', 'open');
+    final byId = {
+      for (final r in rows) (r['id'] as String): Json.from(r as Map),
+    };
+
+    final jobs = <Json>[];
+    final distances = <String, double>{};
+    for (final n in nearby) {
+      final row = byId[n.id];
+      if (row == null) continue;
+      jobs.add(row);
+      distances[n.id] = n.distanceKm;
+    }
+    return RegionJobs.ready(jobs, distances);
+  } catch (e, st) {
+    debugPrint('talent_service: fetching region jobs failed: $e\n$st');
     rethrow;
   }
 });
