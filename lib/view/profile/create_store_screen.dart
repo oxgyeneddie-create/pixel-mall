@@ -16,12 +16,12 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../models/store_model.dart';
 import '../../services/store_service.dart';
 import '../../services/location_service.dart';
 import 'store_dashboard_screen.dart';
+import '../../utils/photo_crop.dart';
 
 class CreateStoreScreen extends StatefulWidget {
   const CreateStoreScreen({
@@ -80,8 +80,6 @@ class _CreateStoreScreenState extends State<CreateStoreScreen> {
   // Dropdown data loaded from Supabase
   List<Map<String, dynamic>> _categories = [];
   List<Map<String, dynamic>> _cities     = [];
-
-  final _picker = ImagePicker();
 
   // ── Lifecycle ─────────────────────────────────────────────────
 
@@ -150,16 +148,12 @@ class _CreateStoreScreenState extends State<CreateStoreScreen> {
   // ── Image picking ─────────────────────────────────────────────
 
   Future<void> _pickCover() async {
-    final x = await _picker.pickImage(
-      source: ImageSource.gallery, maxWidth: 1400, imageQuality: 85,
-    );
+    final x = await pickCropped(PhotoKind.cover);
     if (x != null && mounted) setState(() => _coverFile = File(x.path));
   }
 
   Future<void> _pickLogo() async {
-    final x = await _picker.pickImage(
-      source: ImageSource.gallery, maxWidth: 500, imageQuality: 90,
-    );
+    final x = await pickCropped(PhotoKind.logo);
     if (x != null && mounted) setState(() => _logoFile = File(x.path));
   }
 

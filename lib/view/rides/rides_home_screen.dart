@@ -8,20 +8,27 @@
 //   List of riders             available first, then best rated
 //
 // Each rider is a service centre (an individual, or an organization such as
-// a stage). Tapping one opens its centre page, where the customer can call,
-// WhatsApp or message. Requests, live tracking and payments are not part of
-// this version.
+// a stage), shown as a big card: vehicle photo, face, "Negotiable", and a
+// View profile button (see RideCard). The rider's page is where the customer
+// can call, WhatsApp, message or send a ride request. Live tracking and
+// payments are not part of this version.
 //
 // One query loads the list (see DirectoryService); search and chips filter
-// it on the phone.
+// it on the phone. When the person allows location, one GPS reading puts the
+// nearest riders first and shows "2.3 km away" (straight line, no map API).
+// If they say no, the list works exactly as before.
 
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:geolocator/geolocator.dart';
 
 import '../../models/directory_models.dart';
 import '../../services/directory_service.dart';
+import '../../services/location_service.dart';
 import '../../utils/stay_theme.dart';
 import '../../widgets/service/directory_widgets.dart';
+import '../../widgets/service/ride_card.dart';
 import '../store_public_page.dart';
 
 class RidesHomeScreen extends ConsumerStatefulWidget {
@@ -35,6 +42,41 @@ class _RidesHomeScreenState extends ConsumerState<RidesHomeScreen> {
   final _search = TextEditingController();
   RideType? _type;
   bool _availableOnly = false;
+  Position? _me;
+
+  @override
+  void initState() {
+    super.initState();
+    _locate();
+  }
+
+  /// One GPS reading, never a stream. A refusal is fine: no distances.
+  Future<void> _locate() async {
+    try {
+      final result = await LocationService.instance.getCurrentSnapshot();
+      if (!mounted || !result.isSuccess) return;
+      setState(() => _me = result.position);
+    } catch (e, st) {
+      debugPrint('RidesHomeScreen._locate failed: $e\n$st');
+    }
+  }
+
+  /// Straight-line km from the person to each rider that has a location.
+  Map<String, double> _distances(List<DirectoryListing> all) {
+    final me = _me;
+    if (me == null) return const {};
+    return {
+      for (final l in all)
+        if (l.hasLocation)
+          l.storeId: Geolocator.distanceBetween(
+                me.latitude,
+                me.longitude,
+                l.lat!,
+                l.lng!,
+              ) /
+              1000,
+    };
+  }
 
   @override
   void dispose() {
@@ -57,13 +99,6 @@ class _RidesHomeScreenState extends ConsumerState<RidesHomeScreen> {
       MaterialPageRoute(builder: (_) => StorePublicPage(storeId: l.storeId)),
     );
   }
-
-  List<String> _tags(DirectoryListing l) => [
-        if (l.ride.type != null) l.ride.type!.label,
-        if (l.ride.vehicle.isNotEmpty) l.ride.vehicle,
-        if (l.ride.plate.isNotEmpty) l.ride.plate,
-        if (l.ride.area.isNotEmpty) l.ride.area,
-      ];
 
   @override
   Widget build(BuildContext context) {
@@ -136,11 +171,13 @@ class _RidesHomeScreenState extends ConsumerState<RidesHomeScreen> {
                   ),
                 ],
                 data: (all) {
+                  final km = _distances(all);
                   final shown = DirectoryFilter.rides(
                     all,
                     type: _type,
                     availableOnly: _availableOnly,
                     query: _search.text,
+                    distancesKm: km,
                   );
                   if (shown.isEmpty) {
                     return [
@@ -162,15 +199,10 @@ class _RidesHomeScreenState extends ConsumerState<RidesHomeScreen> {
                         separatorBuilder: (_, __) => const SizedBox(height: 14),
                         itemBuilder: (context, i) {
                           final l = shown[i];
-                          return DirectoryCard(
+                          return RideCard(
                             listing: l,
-                            fallbackIcon:
-                                l.ride.type?.icon ?? Icons.local_taxi_outlined,
-                            tags: _tags(l),
-                            statusLabel:
-                                l.ride.available ? 'Available' : 'Offline',
-                            statusGood: l.ride.available,
-                            onTap: () => _open(l),
+                            distanceKm: km[l.storeId],
+                            onOpen: () => _open(l),
                           );
                         },
                       ),

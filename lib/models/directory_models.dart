@@ -7,7 +7,8 @@
 // stores.service_details jsonb, one key per kind, the same way Kulya uses
 // "fnb" and Stays uses "stay":
 //
-//   service_details -> "ride"       { type, vehicle, plate, area, available }
+//   service_details -> "ride"       { type, vehicle, plate, area, available,
+//                                     delivery }
 //   service_details -> "education"  { levels: ["primary", "secondary"] }
 //
 // Every reader here tolerates a missing or malformed block and falls back to
@@ -50,6 +51,7 @@ class RideDetails {
     this.plate = '',
     this.area = '',
     this.available = true,
+    this.delivery = false,
   });
 
   final RideType? type;
@@ -63,6 +65,14 @@ class RideDetails {
 
   /// The owner's "Available now" switch.
   final bool available;
+
+  /// The owner's "I also do deliveries" switch. Only an explicit true counts,
+  /// so riders saved before this existed stay off until they turn it on.
+  final bool delivery;
+
+  /// True for delivery-only riders and for boda or taxi riders who also
+  /// carry parcels. The Delivery chip filters on this.
+  bool get doesDelivery => delivery || type == RideType.delivery;
 
   bool get isEmpty =>
       type == null && vehicle.isEmpty && plate.isEmpty && area.isEmpty;
@@ -84,6 +94,7 @@ class RideDetails {
       area: text('area'),
       // Anything but an explicit false counts as available.
       available: block['available'] != false,
+      delivery: block['delivery'] == true,
     );
   }
 
@@ -93,14 +104,16 @@ class RideDetails {
         'plate': plate,
         'area': area,
         'available': available,
+        'delivery': delivery,
       };
 
-  RideDetails copyWith({bool? available}) => RideDetails(
+  RideDetails copyWith({bool? available, bool? delivery}) => RideDetails(
         type: type,
         vehicle: vehicle,
         plate: plate,
         area: area,
         available: available ?? this.available,
+        delivery: delivery ?? this.delivery,
       );
 }
 
@@ -168,6 +181,8 @@ class DirectoryListing {
     required this.education,
     this.coverUrl,
     this.logoUrl,
+    this.lat,
+    this.lng,
   });
 
   final String storeId;
@@ -182,6 +197,12 @@ class DirectoryListing {
   final EducationDetails education;
   final String? coverUrl;
   final String? logoUrl;
+
+  /// The centre's saved location (null for centres opened without GPS).
+  final double? lat;
+  final double? lng;
+
+  bool get hasLocation => lat != null && lng != null;
 
   bool get isIndividual => providerType == 'individual';
 
@@ -212,6 +233,8 @@ class DirectoryListing {
       education: EducationDetails.fromServiceDetails(details),
       coverUrl: m['cover_url'] as String?,
       logoUrl: m['logo_url'] as String?,
+      lat: (m['lat'] as num?)?.toDouble(),
+      lng: (m['lng'] as num?)?.toDouble(),
     );
   }
 }
@@ -225,15 +248,24 @@ abstract final class DirectoryFilter {
     return fields.any((f) => f.toLowerCase().contains(q));
   }
 
+  /// [distancesKm] maps a store id to its distance from the person; when it
+  /// is given, nearer riders come first within each availability group.
   static List<DirectoryListing> rides(
     List<DirectoryListing> all, {
     RideType? type,
     bool availableOnly = false,
     String query = '',
+    Map<String, double>? distancesKm,
   }) {
+    bool matchesType(DirectoryListing l) => switch (type) {
+          null => true,
+          RideType.delivery => l.ride.doesDelivery,
+          _ => l.ride.type == type,
+        };
+
     final out = [
       for (final l in all)
-        if ((type == null || l.ride.type == type) &&
+        if (matchesType(l) &&
             (!availableOnly || l.ride.available) &&
             _matchesText(query, [
               l.name,
@@ -243,13 +275,22 @@ abstract final class DirectoryFilter {
             ]))
           l,
     ];
-    // Riders who are available come first; the list is already best rated
-    // first, and List.sort is not stable, so ties keep their order by index.
+    // Available riders first, then nearest (when the distance is known),
+    // then the order the list came in (best rated first). List.sort is not
+    // stable, so ties are broken by index.
     final indexed = [for (var i = 0; i < out.length; i++) (i, out[i])];
     indexed.sort((a, b) {
       final byAvailability =
           (b.$2.ride.available ? 1 : 0) - (a.$2.ride.available ? 1 : 0);
-      return byAvailability != 0 ? byAvailability : a.$1 - b.$1;
+      if (byAvailability != 0) return byAvailability;
+      if (distancesKm != null) {
+        final da = distancesKm[a.$2.storeId];
+        final db = distancesKm[b.$2.storeId];
+        if (da != null && db != null && da != db) return da.compareTo(db);
+        if (da != null && db == null) return -1;
+        if (da == null && db != null) return 1;
+      }
+      return a.$1 - b.$1;
     });
     return [for (final e in indexed) e.$2];
   }

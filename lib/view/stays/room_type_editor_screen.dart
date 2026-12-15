@@ -19,6 +19,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../models/stay_models.dart';
 import '../../services/stay_service.dart';
+import '../../utils/photo_crop.dart';
 import '../../utils/stay_theme.dart';
 import 'stay_widgets.dart';
 
@@ -95,8 +96,9 @@ class _RoomTypeEditorScreenState extends State<RoomTypeEditorScreen> {
         );
       }
       if (files.isEmpty) return;
+      final cropped = await cropEach(files.take(free).toList());
       final picked = <_NewPhoto>[];
-      for (final file in files.take(free)) {
+      for (final file in cropped) {
         picked.add(_NewPhoto(file, await file.readAsBytes()));
       }
       if (!mounted) return;

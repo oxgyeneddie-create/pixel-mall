@@ -21,6 +21,7 @@ import '../../models/menu_item.dart';
 import '../../services/menu_service.dart';
 import '../../utils/pm_theme.dart';
 import '../../utils/price_input.dart';
+import '../../utils/photo_crop.dart';
 
 class MenuItemFormScreen extends StatefulWidget {
   const MenuItemFormScreen({
@@ -112,7 +113,8 @@ class _MenuItemFormScreenState extends State<MenuItemFormScreen> {
         imageQuality: 80,
       );
       if (picked.isEmpty) return;
-      final files = picked.take(room).toList();
+      final files = await cropEach(picked.take(room).toList());
+      if (files.isEmpty) return;
       final bytes = await Future.wait(files.map((f) => f.readAsBytes()));
       if (!mounted) return;
       setState(() {

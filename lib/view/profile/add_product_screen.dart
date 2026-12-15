@@ -20,7 +20,6 @@
 
 import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:image_picker/image_picker.dart';
 import '../../models/product_model.dart' show ProductSpec;
 import '../../services/product_service.dart';
 import '../../utils/category_fields.dart';
@@ -28,6 +27,7 @@ import '../../utils/currency_format.dart';
 import '../../utils/price_input.dart';
 import '../../utils/pm_theme.dart';
 import '../../widgets/profile/pm_profile_widgets.dart';
+import '../../utils/photo_crop.dart';
 
 class AddProductScreen extends StatefulWidget {
   final String storeId;
@@ -61,7 +61,6 @@ class _AddProductScreenState extends State<AddProductScreen> {
   };
 
   final _formKey = GlobalKey<FormState>();
-  final _picker = ImagePicker();
 
   final _titleCtrl = TextEditingController();
   final _descCtrl = TextEditingController();
@@ -138,11 +137,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
   Future<void> _pickImage() async {
     if (_images.length >= _maxImages) return;
     try {
-      final x = await _picker.pickImage(
-        source: ImageSource.gallery,
-        maxWidth: 1400,
-        imageQuality: 85,
-      );
+      final x = await pickCropped(PhotoKind.free);
       if (x == null || !mounted) return;
       setState(() => _images.add(File(x.path)));
     } catch (e) {

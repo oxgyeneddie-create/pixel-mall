@@ -41,6 +41,7 @@ class CentreDetailsCard extends ConsumerStatefulWidget {
 
 class _CentreDetailsCardState extends ConsumerState<CentreDetailsCard> {
   bool _savingAvailability = false;
+  bool _savingDelivery = false;
 
   void _snack(String message) {
     ScaffoldMessenger.of(context)
@@ -70,6 +71,25 @@ class _CentreDetailsCardState extends ConsumerState<CentreDetailsCard> {
       }
     } finally {
       if (mounted) setState(() => _savingAvailability = false);
+    }
+  }
+
+  Future<void> _setDelivery(RideDetails current, bool value) async {
+    if (_savingDelivery) return;
+    setState(() => _savingDelivery = true);
+    try {
+      await DirectoryService.instance.saveRideDetails(
+        widget.store.id,
+        current.copyWith(delivery: value),
+      );
+      _refreshLists();
+    } catch (e, st) {
+      debugPrint('CentreDetailsCard delivery failed: $e\n$st');
+      if (mounted) {
+        _snack(e is DirectoryException ? e.message : "Couldn't save. Try again.");
+      }
+    } finally {
+      if (mounted) setState(() => _savingDelivery = false);
     }
   }
 
@@ -175,6 +195,29 @@ class _CentreDetailsCardState extends ConsumerState<CentreDetailsCard> {
       if (d.vehicle.isNotEmpty) row('Vehicle', d.vehicle),
       if (d.plate.isNotEmpty) row('Number plate', d.plate),
       if (d.area.isNotEmpty) row('Works in', d.area),
+      if (d.delivery && d.type != RideType.delivery)
+        row('Also does', 'Deliveries'),
+      row('Price', 'Negotiable with the rider'),
+      if (widget.isOwn && d.type != null && d.type != RideType.delivery)
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(
+            'I also do deliveries',
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+              color: p.textPrimary,
+            ),
+          ),
+          subtitle: Text(
+            'Shown on your card and under the Delivery filter.',
+            style: TextStyle(fontSize: 13, color: p.textSecond),
+          ),
+          value: d.delivery,
+          activeColor: p.onAccent,
+          activeTrackColor: p.accent,
+          onChanged: _savingDelivery ? null : (v) => _setDelivery(d, v),
+        ),
       if (widget.isOwn)
         SwitchListTile(
           contentPadding: EdgeInsets.zero,

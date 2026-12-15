@@ -21,7 +21,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:image_picker/image_picker.dart';
 import '../../models/store_model.dart';
 import '../../models/working_hours.dart';
 import '../../services/database_service.dart';
@@ -35,6 +34,7 @@ import 'post_job_screen.dart';
 import 'product_list_screen.dart';
 import 'store_page_settings_screen.dart';
 import 'working_hours_screen.dart';
+import '../../utils/photo_crop.dart';
 
 class StoreDashboardScreen extends StatefulWidget {
   final StoreModel store;
@@ -61,8 +61,6 @@ class _StoreDashboardScreenState extends State<StoreDashboardScreen> {
   bool _loadingProductCount = true;
   WorkingHours? _hours;
   bool _hoursLoading = true;
-
-  final _picker = ImagePicker();
   final _scrollCtrl = ScrollController();
   final _settingsKey = GlobalKey();
 
@@ -195,9 +193,7 @@ class _StoreDashboardScreenState extends State<StoreDashboardScreen> {
   // ── Image picking + upload ────────────────────────────────────
 
   Future<void> _pickAndUploadCover() async {
-    final x = await _picker.pickImage(
-      source: ImageSource.gallery, maxWidth: 1400, imageQuality: 85,
-    );
+    final x = await pickCropped(PhotoKind.cover);
     if (x == null || !mounted) return;
 
     // Capture the old URL before doing anything — we only delete it
@@ -243,9 +239,7 @@ class _StoreDashboardScreenState extends State<StoreDashboardScreen> {
   }
 
   Future<void> _pickAndUploadLogo() async {
-    final x = await _picker.pickImage(
-      source: ImageSource.gallery, maxWidth: 500, imageQuality: 90,
-    );
+    final x = await pickCropped(PhotoKind.logo);
     if (x == null || !mounted) return;
 
     // Capture the old URL before doing anything — we only delete it

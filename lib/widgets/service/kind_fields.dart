@@ -26,6 +26,7 @@ class KindFieldsController extends ChangeNotifier {
       plate.text = ride.plate;
       area.text = ride.area;
       available = ride.available;
+      delivery = ride.delivery;
     }
     if (education != null) levels.addAll(education.levels);
   }
@@ -35,11 +36,17 @@ class KindFieldsController extends ChangeNotifier {
   final plate = TextEditingController();
   final area = TextEditingController();
   bool available = true;
+  bool delivery = false;
 
   final Set<SchoolLevel> levels = {};
 
   void setRideType(RideType type) {
     rideType = type;
+    notifyListeners();
+  }
+
+  void setDelivery(bool value) {
+    delivery = value;
     notifyListeners();
   }
 
@@ -54,6 +61,9 @@ class KindFieldsController extends ChangeNotifier {
         plate: plate.text.trim().toUpperCase(),
         area: area.text.trim(),
         available: available,
+        // Delivery-only riders already are deliveries; the flag is for boda
+        // and taxi riders who also carry parcels.
+        delivery: rideType == RideType.delivery ? false : delivery,
       );
 
   EducationDetails get education => EducationDetails(levels: {...levels});
@@ -136,6 +146,15 @@ class KindFields extends StatelessWidget {
             ],
           ),
         ),
+        if (controller.rideType != null &&
+            controller.rideType != RideType.delivery)
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('I also do deliveries'),
+            subtitle: const Text('Parcels and errands, not only passengers.'),
+            value: controller.delivery,
+            onChanged: enabled ? controller.setDelivery : null,
+          ),
         const SizedBox(height: PMSpacing.lg),
         const _FieldLabel('Vehicle (optional)'),
         TextFormField(

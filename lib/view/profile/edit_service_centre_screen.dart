@@ -24,11 +24,11 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:image_picker/image_picker.dart';
 
 import '../../models/store_model.dart';
 import '../../services/store_service.dart';
 import '../../utils/pm_theme.dart';
+import '../../utils/photo_crop.dart';
 
 class EditServiceCentreScreen extends StatefulWidget {
   const EditServiceCentreScreen({super.key, required this.centre});
@@ -48,7 +48,6 @@ class _EditServiceCentreScreenState extends State<EditServiceCentreScreen> {
   static const double _logoSize = 88;
 
   final _formKey = GlobalKey<FormState>();
-  final _picker = ImagePicker();
 
   late final TextEditingController _nameCon;
   late final TextEditingController _descCon;
@@ -105,11 +104,7 @@ class _EditServiceCentreScreenState extends State<EditServiceCentreScreen> {
 
   Future<void> _pickCover() async {
     try {
-      final x = await _picker.pickImage(
-        source: ImageSource.gallery,
-        maxWidth: 1400,
-        imageQuality: 85,
-      );
+      final x = await pickCropped(PhotoKind.cover);
       if (x != null && mounted) setState(() => _coverFile = File(x.path));
     } catch (e, st) {
       debugPrint('EditServiceCentre: cover pick failed: $e\n$st');
@@ -119,11 +114,7 @@ class _EditServiceCentreScreenState extends State<EditServiceCentreScreen> {
 
   Future<void> _pickLogo() async {
     try {
-      final x = await _picker.pickImage(
-        source: ImageSource.gallery,
-        maxWidth: 500,
-        imageQuality: 90,
-      );
+      final x = await pickCropped(PhotoKind.logo);
       if (x != null && mounted) setState(() => _logoFile = File(x.path));
     } catch (e, st) {
       debugPrint('EditServiceCentre: logo pick failed: $e\n$st');

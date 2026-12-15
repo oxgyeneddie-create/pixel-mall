@@ -12,7 +12,6 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:image_picker/image_picker.dart';
 
 import '../../services/location_service.dart';
 import '../../services/store_service.dart';
@@ -20,6 +19,7 @@ import '../../services/talent_posting_service.dart';
 import '../../utils/pm_theme.dart';
 import '../../widgets/profile/pm_profile_widgets.dart';
 import '../../widgets/profile/talent_form_widgets.dart';
+import '../../utils/photo_crop.dart';
 
 class PostServiceScreen extends StatefulWidget {
   const PostServiceScreen({super.key, required this.userId});
@@ -38,7 +38,6 @@ class _PostServiceScreenState extends State<PostServiceScreen> {
   final _titleCon = TextEditingController();
   final _descCon = TextEditingController();
   final _priceCon = TextEditingController();
-  final _picker = ImagePicker();
 
   String? _categoryId;
   String? _cityName;
@@ -111,7 +110,7 @@ class _PostServiceScreenState extends State<PostServiceScreen> {
     if (_photos.length >= _maxPhotos) return;
     try {
       // Resizing and JPEG conversion happen at upload time.
-      final picked = await _picker.pickImage(source: ImageSource.gallery);
+      final picked = await pickCropped(PhotoKind.free);
       if (picked != null && mounted) {
         setState(() => _photos.add(File(picked.path)));
       }

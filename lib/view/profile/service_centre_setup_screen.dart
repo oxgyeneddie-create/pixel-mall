@@ -21,7 +21,6 @@ import 'dart:io';
 import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../models/stay_models.dart';
@@ -38,6 +37,7 @@ import '../../utils/provider_type.dart';
 import '../../utils/service_kind.dart';
 import '../../utils/service_type.dart';
 import '../store_public_page.dart';
+import '../../utils/photo_crop.dart';
 
 class ServiceCentreSetupScreen extends StatefulWidget {
   const ServiceCentreSetupScreen({
@@ -65,7 +65,6 @@ class _ServiceCentreSetupScreenState extends State<ServiceCentreSetupScreen> {
 
   final _aboutKey = GlobalKey<FormState>();
   final _whereKey = GlobalKey<FormState>();
-  final _picker = ImagePicker();
 
   final _name = TextEditingController();
   final _description = TextEditingController();
@@ -164,20 +163,12 @@ class _ServiceCentreSetupScreenState extends State<ServiceCentreSetupScreen> {
   }
 
   Future<void> _pickCover() async {
-    final x = await _picker.pickImage(
-      source: ImageSource.gallery,
-      maxWidth: 1400,
-      imageQuality: 85,
-    );
+    final x = await pickCropped(PhotoKind.cover);
     if (x != null && mounted) setState(() => _cover = File(x.path));
   }
 
   Future<void> _pickLogo() async {
-    final x = await _picker.pickImage(
-      source: ImageSource.gallery,
-      maxWidth: 500,
-      imageQuality: 90,
-    );
+    final x = await pickCropped(PhotoKind.logo);
     if (x != null && mounted) setState(() => _logo = File(x.path));
   }
 
