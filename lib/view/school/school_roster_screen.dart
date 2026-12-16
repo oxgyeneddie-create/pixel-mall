@@ -84,8 +84,10 @@ class _SchoolRosterScreenState extends State<SchoolRosterScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Give this ID to the child or their parent. They use it, with '
-                "the classroom's password, to enter a classroom.",
+                kClassroomsEnabled
+                    ? 'Give this ID to the child or their parent. They use it, '
+                        "with the classroom's password, to enter a classroom."
+                    : 'Give this ID to the child or their parent to keep.',
                 style: TextStyle(fontSize: 14, height: 1.4, color: p.textSecond),
               ),
               const SizedBox(height: 14),
@@ -460,9 +462,9 @@ class _StudentSheetState extends State<_StudentSheet> {
                 if (s.dateOfBirth != null) 'Born ${schoolDate(s.dateOfBirth!)}',
                 if (!s.active)
                   'Left the school'
-                else if (s.claimed)
+                else if (kClassroomsEnabled && s.claimed)
                   'Has entered a classroom'
-                else
+                else if (kClassroomsEnabled)
                   'Has not entered a classroom yet',
               ].join('  ·  '),
               style: TextStyle(fontSize: 13, color: p.textSecond),
@@ -516,7 +518,7 @@ class _StudentSheetState extends State<_StudentSheet> {
                 'Saved.',
               ),
             ),
-            if (s.active && s.claimed) ...[
+            if (kClassroomsEnabled && s.active && s.claimed) ...[
               const SizedBox(height: 10),
               SchoolButton(
                 label: 'Release ID',
@@ -550,8 +552,10 @@ class _StudentSheetState extends State<_StudentSheet> {
                       if (s.active) {
                         final ok = await _confirm(
                           'Mark as left?',
-                          '${s.fullName} loses access to every classroom. '
-                              'You can return them to the roll later.',
+                          kClassroomsEnabled
+                              ? '${s.fullName} loses access to every classroom. '
+                                  'You can return them to the roll later.'
+                              : 'You can return ${s.fullName} to the roll later.',
                           'Mark as left',
                         );
                         if (!ok) return;

@@ -9,6 +9,10 @@ import 'package:flutter/services.dart';
 
 import '../talent/talent_cards.dart';
 
+/// Classrooms are parked for now. The screens and tables stay in the project;
+/// set this to true to bring every classroom entry point back.
+const bool kClassroomsEnabled = false;
+
 PreferredSizeWidget schoolAppBar(
   BuildContext context,
   String title, {

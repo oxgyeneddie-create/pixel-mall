@@ -4,10 +4,12 @@
 // get an empty box).
 //
 //   Everyone   motto, about the school, photos, agenda
-//   Parents    Register a child, Enter classroom, their registrations (with
-//              the child's ID once accepted) and the classrooms they entered
+//   Parents    Register a child and their registrations (with the child's ID
+//              once accepted)
 //   The school School page (edit), Registrations (red dot while some wait),
-//              Pupils and students, Classrooms
+//              Pupils and students
+//
+// Classroom rows show only while kClassroomsEnabled is true.
 //
 // All of it loads with a handful of small queries when the page opens.
 
@@ -241,34 +243,36 @@ class SchoolPanel extends ConsumerWidget {
           }
         },
       ),
-      Divider(height: 1, thickness: 1, color: p.border),
-      SchoolRow(
-        icon: Icons.meeting_room_outlined,
-        title: 'Enter classroom',
-        subtitle: 'With your ID and the classroom password',
-        onTap: () async {
-          if (!_signedIn()) {
-            schoolSnack(context, 'Sign in to enter a classroom.');
-            return;
-          }
-          await _go(context, EnterClassroomScreen(store: store));
-          ref.invalidate(myClassroomsProvider(store.id));
-        },
-      ),
-      if (rooms.isNotEmpty) ...[
-        _title(p, 'Your classrooms'),
-        for (final r in rooms)
-          Container(
-            decoration: BoxDecoration(
-              border: Border(bottom: BorderSide(color: p.border)),
+      if (kClassroomsEnabled) ...[
+        Divider(height: 1, thickness: 1, color: p.border),
+        SchoolRow(
+          icon: Icons.meeting_room_outlined,
+          title: 'Enter classroom',
+          subtitle: 'With your ID and the classroom password',
+          onTap: () async {
+            if (!_signedIn()) {
+              schoolSnack(context, 'Sign in to enter a classroom.');
+              return;
+            }
+            await _go(context, EnterClassroomScreen(store: store));
+            ref.invalidate(myClassroomsProvider(store.id));
+          },
+        ),
+        if (rooms.isNotEmpty) ...[
+          _title(p, 'Your classrooms'),
+          for (final r in rooms)
+            Container(
+              decoration: BoxDecoration(
+                border: Border(bottom: BorderSide(color: p.border)),
+              ),
+              child: SchoolRow(
+                icon: Icons.groups_2_outlined,
+                title: r.name,
+                subtitle: r.levelLabel.isEmpty ? null : r.levelLabel,
+                onTap: () => _go(context, ClassroomScreen(room: r, isSchool: false)),
+              ),
             ),
-            child: SchoolRow(
-              icon: Icons.groups_2_outlined,
-              title: r.name,
-              subtitle: r.levelLabel.isEmpty ? null : r.levelLabel,
-              onTap: () => _go(context, ClassroomScreen(room: r, isSchool: false)),
-            ),
-          ),
+        ],
       ],
       if (admissions.isNotEmpty) ...[
         _title(p, 'Your registrations'),
@@ -311,7 +315,9 @@ class SchoolPanel extends ConsumerWidget {
           if (approved && a.studentCode != null) ...[
             const SizedBox(height: 10),
             Text(
-              "${a.childName}'s ID. Keep it safe: they need it to enter a classroom.",
+              kClassroomsEnabled
+                  ? "${a.childName}'s ID. Keep it safe: they need it to enter a classroom."
+                  : "${a.childName}'s ID. Keep it safe for school records.",
               style: TextStyle(fontSize: 13, height: 1.4, color: p.textSecond),
             ),
             const SizedBox(height: 8),
@@ -399,13 +405,15 @@ class SchoolPanel extends ConsumerWidget {
         subtitle: 'The roll, with each child\'s ID',
         onTap: () => _go(context, SchoolRosterScreen(storeId: store.id)),
       ),
-      rule(),
-      SchoolRow(
-        icon: Icons.groups_2_outlined,
-        title: 'Classrooms',
-        subtitle: 'Homework, notes and results for each class',
-        onTap: () => _go(context, ClassroomsScreen(storeId: store.id)),
-      ),
+      if (kClassroomsEnabled) ...[
+        rule(),
+        SchoolRow(
+          icon: Icons.groups_2_outlined,
+          title: 'Classrooms',
+          subtitle: 'Homework, notes and results for each class',
+          onTap: () => _go(context, ClassroomsScreen(storeId: store.id)),
+        ),
+      ],
     ];
   }
 }
