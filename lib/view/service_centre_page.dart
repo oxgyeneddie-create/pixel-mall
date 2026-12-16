@@ -40,6 +40,7 @@ import '../utils/directions_launcher.dart';
 import '../utils/service_kind.dart';
 import '../utils/service_layout.dart';
 import '../widgets/rides/ride_request_panel.dart';
+import '../widgets/school/school_panel.dart';
 import '../widgets/service/centre_details_card.dart';
 import '../widgets/store/fnb_announcement_banner.dart';
 import '../widgets/store/fnb_manage_sheet.dart';
@@ -196,6 +197,12 @@ class ServiceCentrePage extends ConsumerWidget {
             // list for the rider. Every other kind returns an empty box.
             SliverToBoxAdapter(
               child: RideRequestPanel(store: store, isOwn: isOwn),
+            ),
+            // Education centres: school page content, Register a child,
+            // Enter classroom, and the school's own tools. Every other
+            // kind returns an empty box.
+            SliverToBoxAdapter(
+              child: SchoolPanel(store: store, isOwn: isOwn),
             ),
             if (ownerFnb) ...[
               SliverToBoxAdapter(

@@ -24,6 +24,7 @@ dependencies:
   flutter_image_compress: ^2.5.1
   video_player: ^2.9.2
   shared_preferences: ^2.3.2
+  file_picker: ^8.1.2
 
 dev_dependencies:
   flutter_test:
