@@ -11,6 +11,7 @@ import '../widgets/market/market_cards.dart';
 import '../widgets/market/services_section.dart';
 import 'product_detail_screen.dart';
 import 'store_public_page.dart';
+import '../widgets/market/storefront_card.dart';
 
 // ─────────────────────────────────────────
 //  SUPABASE CLIENT
@@ -797,11 +798,11 @@ class _ShopList extends StatelessWidget {
   final ValueChanged<String> onOpen;
 
   /// Used by the loading placeholder so the section does not jump.
-  static const double height = ShopFacadeRow.height;
+  static const double height = StorefrontRow.height;
 
   @override
   Widget build(BuildContext context) {
-    return ShopFacadeRow(shops: shops, onOpen: onOpen);
+    return StorefrontRow(shops: shops, onOpen: onOpen);
   }
 }
 
