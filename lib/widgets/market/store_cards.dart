@@ -1,11 +1,17 @@
 // lib/widgets/market/store_cards.dart
 //
-// Store cards in three sizes. Photo on top, plain details below it:
-// name, rating with review count, location and (for nearby stores) distance.
+// Store cards in three sizes:
 //
-//   StorePopularCard   big      Market "Popular Shops", Explore popular
-//   StoreNearbyCard    small    Explore "Shops in your area"
-//   StoreCategoryCard  medium   Explore category rows
+//   StorePopularCard   big      the cover photo fills the card, logo in the
+//                               bottom-left corner, details on a dark strip
+//   StoreCategoryCard  medium   same layout, smaller
+//   StoreNearbyCard    small    plain card: logo left, details right
+//
+// The strip is a flat translucent black band, not glass: white text straight
+// on a bright photo is unreadable.
+//
+// Details are name, rating with review count, location and, for nearby
+// stores, distance.
 //
 // Cards read a raw Supabase map: id, name, logo_url, cover_url, rating,
 // review_count, city_code and, for nearby stores, distance_km.
@@ -23,6 +29,9 @@ class StoreCardText {
   StoreCardText._();
 
   static const Color star = Color(0xFFFFC244);
+
+  /// Flat dark band behind text that sits on a photo.
+  static const Color stripFill = Color(0x8C000000);
 
   static const List<Color> _palette = [
     Color(0xFF2563EB),
@@ -89,7 +98,7 @@ class StorePopularCard extends StatelessWidget {
   static const double width = 150;
   static const double height = 200;
 
-  static const double _photoHeight = 126;
+  static const double _stripHeight = 64;
 
   final Map<String, dynamic> shop;
   final String cityName;
@@ -107,45 +116,32 @@ class StorePopularCard extends StatelessWidget {
       isDark: isDark,
       name: name,
       onTap: onTap,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Stack(
+        fit: StackFit.expand,
         children: [
-          SizedBox(
-            height: _photoHeight,
-            width: double.infinity,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                _Photo(
-                  url: shop['cover_url'] as String?,
-                  tint: StoreCardText.tintFor(id),
-                ),
-                Positioned(
-                  left: 8,
-                  bottom: 8,
-                  child: _Logo(
-                    url: shop['logo_url'] as String?,
-                    name: name,
-                    id: id,
-                    size: 30,
-                    radius: 15,
-                  ),
-                ),
-              ],
-            ),
+          _Photo(
+            url: shop['cover_url'] as String?,
+            tint: StoreCardText.tintFor(id),
           ),
-          Expanded(
-            child: Padding(
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: _stripHeight,
+            child: _PhotoStrip(
               padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  _Name(name: name, isDark: isDark, fontSize: 13),
-                  _Rating(label: StoreCardText.ratingLabel(shop), isDark: isDark),
-                  _Place(city: cityName, isDark: isDark),
-                ],
+              logo: _Logo(
+                url: shop['logo_url'] as String?,
+                name: name,
+                id: id,
+                size: 34,
+                radius: 17,
               ),
+              logoGap: 8,
+              name: name,
+              nameSize: 13,
+              rating: StoreCardText.ratingLabel(shop),
+              city: cityName,
             ),
           ),
         ],
@@ -235,9 +231,9 @@ class StoreCategoryCard extends StatelessWidget {
   });
 
   static const double width = 112;
-  static const double height = 132;
+  static const double height = 140;
 
-  static const double _photoHeight = 70;
+  static const double _stripHeight = 58;
 
   final Map<String, dynamic> shop;
   final String cityName;
@@ -255,30 +251,33 @@ class StoreCategoryCard extends StatelessWidget {
       isDark: isDark,
       name: name,
       onTap: onTap,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Stack(
+        fit: StackFit.expand,
         children: [
-          SizedBox(
-            height: _photoHeight,
-            width: double.infinity,
-            child: _Photo(
-              url: shop['cover_url'] as String?,
-              tint: StoreCardText.tintFor(id),
-              memCacheWidth: 300,
-            ),
+          _Photo(
+            url: shop['cover_url'] as String?,
+            tint: StoreCardText.tintFor(id),
+            memCacheWidth: 300,
           ),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(8, 5, 8, 5),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  _Name(name: name, isDark: isDark, fontSize: 12),
-                  _Rating(label: StoreCardText.ratingLabel(shop), isDark: isDark),
-                  _Place(city: cityName, isDark: isDark),
-                ],
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: _stripHeight,
+            child: _PhotoStrip(
+              padding: const EdgeInsets.fromLTRB(6, 5, 6, 5),
+              logo: _Logo(
+                url: shop['logo_url'] as String?,
+                name: name,
+                id: id,
+                size: 24,
+                radius: 12,
               ),
+              logoGap: 6,
+              name: name,
+              nameSize: 12,
+              rating: StoreCardText.ratingLabel(shop),
+              city: cityName,
             ),
           ),
         ],
@@ -489,16 +488,72 @@ class _Logo extends StatelessWidget {
   }
 }
 
+/// Dark band along the bottom of a full-photo card: logo in the corner, then
+/// name, rating and location. Text is white because it sits on the band.
+class _PhotoStrip extends StatelessWidget {
+  const _PhotoStrip({
+    required this.padding,
+    required this.logo,
+    required this.logoGap,
+    required this.name,
+    required this.nameSize,
+    required this.rating,
+    required this.city,
+  });
+
+  final EdgeInsets padding;
+  final Widget logo;
+  final double logoGap;
+  final String name;
+  final double nameSize;
+  final String rating;
+  final String city;
+
+  @override
+  Widget build(BuildContext context) {
+    return ColoredBox(
+      color: StoreCardText.stripFill,
+      child: Padding(
+        padding: padding,
+        child: Row(
+          children: [
+            logo,
+            SizedBox(width: logoGap),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  _Name(
+                    name: name,
+                    isDark: false,
+                    fontSize: nameSize,
+                    onPhoto: true,
+                  ),
+                  _Rating(label: rating, isDark: false, onPhoto: true),
+                  _Place(city: city, isDark: false, onPhoto: true),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _Name extends StatelessWidget {
   const _Name({
     required this.name,
     required this.isDark,
     required this.fontSize,
+    this.onPhoto = false,
   });
 
   final String name;
   final bool isDark;
   final double fontSize;
+  final bool onPhoto;
 
   @override
   Widget build(BuildContext context) {
@@ -509,19 +564,26 @@ class _Name extends StatelessWidget {
       style: TextStyle(
         fontSize: fontSize,
         fontWeight: FontWeight.w600,
-        color: isDark
-            ? PixelColors.darkTextPrimary
-            : PixelColors.lightTextPrimary,
+        color: onPhoto
+            ? Colors.white
+            : (isDark
+                ? PixelColors.darkTextPrimary
+                : PixelColors.lightTextPrimary),
       ),
     );
   }
 }
 
 class _Rating extends StatelessWidget {
-  const _Rating({required this.label, required this.isDark});
+  const _Rating({
+    required this.label,
+    required this.isDark,
+    this.onPhoto = false,
+  });
 
   final String label;
   final bool isDark;
+  final bool onPhoto;
 
   @override
   Widget build(BuildContext context) {
@@ -536,9 +598,11 @@ class _Rating extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
               fontSize: 12,
-              color: isDark
-                  ? PixelColors.darkTextSecond
-                  : PixelColors.lightTextSecond,
+              color: onPhoto
+                  ? Colors.white
+                  : (isDark
+                      ? PixelColors.darkTextSecond
+                      : PixelColors.lightTextSecond),
             ),
           ),
         ),
@@ -549,16 +613,23 @@ class _Rating extends StatelessWidget {
 
 /// Location pin with the city, and the distance after it when there is one.
 class _Place extends StatelessWidget {
-  const _Place({required this.city, required this.isDark, this.distance});
+  const _Place({
+    required this.city,
+    required this.isDark,
+    this.distance,
+    this.onPhoto = false,
+  });
 
   final String city;
   final String? distance;
   final bool isDark;
+  final bool onPhoto;
 
   @override
   Widget build(BuildContext context) {
-    final muted =
-        isDark ? PixelColors.darkTextSecond : PixelColors.lightTextSecond;
+    final muted = onPhoto
+        ? Colors.white
+        : (isDark ? PixelColors.darkTextSecond : PixelColors.lightTextSecond);
     final parts = [
       if (city.isNotEmpty) city,
       if (distance != null) distance!,
