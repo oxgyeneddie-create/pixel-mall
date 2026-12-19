@@ -986,7 +986,9 @@ class _WorkshopCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = TalentPalette.of(context);
     final name = (centre['name'] ?? '').toString();
-    final cover = (centre['cover_url'] ?? centre['logo_url'])?.toString();
+    final logo = (centre['logo_url'] ?? '').toString();
+    final String? cover =
+        logo.isNotEmpty ? logo : centre['cover_url']?.toString();
     final place = (centre['location'] ?? '').toString().trim();
     final rating = (centre['rating'] as num?)?.toDouble();
     final reviews = (centre['review_count'] as num?)?.toInt() ?? 0;

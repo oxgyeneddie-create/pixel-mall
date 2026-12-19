@@ -4,7 +4,8 @@
 // long form for service centres. (Product stores keep CreateStoreScreen.)
 //
 //   Step 1  About      cover photo, logo, name, description (Stays also
-//                      pick the property type here; it is required)
+//                      pick the property type here; it is required).
+//                      Workshops have no cover: profile photo only.
 //   Step 2  Location   city, address / landmark, map location, WhatsApp
 //   Step 3  Hours      open days and opening / closing time (optional)
 //
@@ -36,6 +37,7 @@ import '../../utils/pm_theme.dart';
 import '../../utils/provider_type.dart';
 import '../../utils/service_kind.dart';
 import '../../utils/service_type.dart';
+import '../../utils/workshop_kind.dart';
 import '../store_public_page.dart';
 import '../../utils/photo_crop.dart';
 
@@ -62,6 +64,7 @@ class _ServiceCentreSetupScreenState extends State<ServiceCentreSetupScreen> {
   static const int _steps = 3;
   static const double _coverHeight = 168;
   static const double _logoSize = 84;
+  static const double _profilePhotoSize = 112;
 
   final _aboutKey = GlobalKey<FormState>();
   final _whereKey = GlobalKey<FormState>();
@@ -86,6 +89,8 @@ class _ServiceCentreSetupScreenState extends State<ServiceCentreSetupScreen> {
 
   bool get _isStays =>
       serviceKindFor(widget.serviceCategoryName) == ServiceKind.stays;
+
+  bool get _isWorkshop => isWorkshopCategory(widget.serviceCategoryName);
 
   // Step 2
   List<Map<String, dynamic>> _cities = [];
@@ -572,50 +577,69 @@ class _ServiceCentreSetupScreenState extends State<ServiceCentreSetupScreen> {
             ),
             const SizedBox(height: PMSpacing.lg),
           ],
-          const _Label('Photos'),
-          SizedBox(
-            height: _coverHeight + _logoSize / 2,
-            child: Stack(
-              children: [
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  top: 0,
-                  height: _coverHeight,
-                  child: _PhotoBox(
-                    file: _cover,
-                    radius: PMRadius.card,
-                    icon: Icons.add_photo_alternate_outlined,
-                    hint: 'Add a cover photo',
-                    onTap: _submitting ? null : _pickCover,
-                  ),
+          if (_isWorkshop) ...[
+            const _Label('Profile photo'),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: SizedBox(
+                width: _profilePhotoSize,
+                height: _profilePhotoSize,
+                child: _PhotoBox(
+                  file: _logo,
+                  radius: 28,
+                  icon: Icons.add_a_photo_outlined,
+                  hint: 'Add a profile photo',
+                  compact: true,
+                  onTap: _submitting ? null : _pickLogo,
                 ),
-                Positioned(
-                  left: PMSpacing.md,
-                  bottom: 0,
-                  width: _logoSize,
-                  height: _logoSize,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: PMColors.background,
-                      borderRadius: BorderRadius.circular(26),
+              ),
+            ),
+          ] else ...[
+            const _Label('Photos'),
+            SizedBox(
+              height: _coverHeight + _logoSize / 2,
+              child: Stack(
+                children: [
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    top: 0,
+                    height: _coverHeight,
+                    child: _PhotoBox(
+                      file: _cover,
+                      radius: PMRadius.card,
+                      icon: Icons.add_photo_alternate_outlined,
+                      hint: 'Add a cover photo',
+                      onTap: _submitting ? null : _pickCover,
                     ),
-                    child: Padding(
-                      padding: const EdgeInsets.all(3),
-                      child: _PhotoBox(
-                        file: _logo,
-                        radius: 23,
-                        icon: Icons.storefront_outlined,
-                        hint: 'Logo',
-                        compact: true,
-                        onTap: _submitting ? null : _pickLogo,
+                  ),
+                  Positioned(
+                    left: PMSpacing.md,
+                    bottom: 0,
+                    width: _logoSize,
+                    height: _logoSize,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: PMColors.background,
+                        borderRadius: BorderRadius.circular(26),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.all(3),
+                        child: _PhotoBox(
+                          file: _logo,
+                          radius: 23,
+                          icon: Icons.storefront_outlined,
+                          hint: 'Logo',
+                          compact: true,
+                          onTap: _submitting ? null : _pickLogo,
+                        ),
                       ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
+          ],
           const SizedBox(height: PMSpacing.md),
           const _Label('Name'),
           TextFormField(

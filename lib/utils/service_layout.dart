@@ -14,16 +14,27 @@
 //                (no such category in the current list of 10; wired for when
 //                 it is added)
 //   mobile       Transport & Delivery (comes to the customer)
+//   workshop     Workshops (carpenters, mechanics, makers): profile photo
+//                only, no cover, and the one family that lists products
 //   general      everything else: Finance, Technology, Art & Craft,
-//                Agriculture, Engineering, Entertainment
+//                Agriculture, Entertainment
 //
 // To change a family's page, edit its spec below. Nothing else moves.
 
-enum ServiceLayout { hospitality, education, health, mobile, general }
+enum ServiceLayout {
+  hospitality,
+  education,
+  health,
+  mobile,
+  workshop,
+  general,
+}
 
 /// The blocks a service centre page can show, in the order a spec lists them.
-/// There is deliberately no products block: services never show products.
-enum ServiceSection { menu, about, hours, location, reviews }
+/// `products` is used by the workshop spec alone: a workshop sells what it
+/// makes, and those products also reach Market. Every other service kind
+/// still shows no products.
+enum ServiceSection { menu, about, products, hours, location, reviews }
 
 class ServiceLayoutSpec {
   const ServiceLayoutSpec({
@@ -139,6 +150,21 @@ class ServiceLayoutSpec {
     ],
   );
 
+  // No cover photo: coverHeight is unused because the page draws
+  // WorkshopHeader (profile photo and name) instead of a cover.
+  static const _workshop = ServiceLayoutSpec(
+    layout: ServiceLayout.workshop,
+    coverHeight: 0,
+    actionLabel: 'Message',
+    sections: [
+      ServiceSection.about,
+      ServiceSection.products,
+      ServiceSection.location,
+      ServiceSection.hours,
+      ServiceSection.reviews,
+    ],
+  );
+
   static const _general = ServiceLayoutSpec(
     layout: ServiceLayout.general,
     coverHeight: 220,
@@ -164,6 +190,8 @@ class ServiceLayoutSpec {
     if (has(['educat', 'school'])) return _education;
     if (has(['health', 'hospital', 'clinic', 'medical'])) return _health;
     if (has(['transport', 'deliver'])) return _mobile;
+    // Workshops used to be the Engineering category; the row kept its slug.
+    if (has(['workshop', 'engineering'])) return _workshop;
     return _general;
   }
 }

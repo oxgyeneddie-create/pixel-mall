@@ -7,10 +7,12 @@
 // Deliberately different from the product store page:
 //   - shorter flat cover, no fade, no glass identity card
 //   - square rounded DP on the left, name under it on the page background
-//   - no products block, ever
+//   - no products block, except on Workshops (they sell what they make)
 //   - blocks and their order come from ServiceLayoutSpec, chosen by the
 //     centre's service category (hospitality, education, health, mobile,
-//     general). See utils/service_layout.dart.
+//     workshop, general). See utils/service_layout.dart.
+//   - Workshops have no cover photo: WorkshopHeader shows the profile photo
+//     and the name instead of the cover + overlapping DP.
 //
 // Layout (top -> bottom):
 //   1. Cover photo, square DP overlapping its bottom edge
@@ -42,6 +44,8 @@ import '../utils/service_layout.dart';
 import '../widgets/rides/ride_request_panel.dart';
 import '../widgets/school/school_panel.dart';
 import '../widgets/service/centre_details_card.dart';
+import '../widgets/service/workshop_header.dart';
+import '../widgets/service/workshop_products_section.dart';
 import '../widgets/store/fnb_announcement_banner.dart';
 import '../widgets/store/fnb_manage_sheet.dart';
 import '../widgets/store/fnb_meals_section.dart';
@@ -165,13 +169,20 @@ class ServiceCentrePage extends ConsumerWidget {
                       whatsappNumber: whatsappNumber,
                       followRow: followRow,
                     )
-                  : _Header(
-                      store: store,
-                      spec: spec,
-                      cityName: cityName,
-                      isDark: isDark,
-                      followRow: followRow(showFollow: !isOwn),
-                    ),
+                  : spec.layout == ServiceLayout.workshop
+                      ? WorkshopHeader(
+                          store: store,
+                          cityName: cityName,
+                          isDark: isDark,
+                          followRow: followRow(showFollow: !isOwn),
+                        )
+                      : _Header(
+                          store: store,
+                          spec: spec,
+                          cityName: cityName,
+                          isDark: isDark,
+                          followRow: followRow(showFollow: !isOwn),
+                        ),
             ),
             // The owner's announcement, for customers of an order-taking page.
             if (spec.takesOrders && !isOwn)
@@ -335,6 +346,12 @@ class ServiceCentrePage extends ConsumerWidget {
           extras: extras,
           isDark: isDark,
           topPadding: spec.takesOrders ? gap : 24,
+        );
+      case ServiceSection.products:
+        return WorkshopProductsSection(
+          store: store,
+          isOwn: isOwn,
+          isDark: isDark,
         );
       case ServiceSection.hours:
         return StoreHoursSection(storeId: store.id, isDark: isDark);

@@ -7,6 +7,7 @@
 //
 // Editable:   cover photo, logo, name, description, WhatsApp number,
 //             and whether the centre is visible to customers.
+//             Workshops have no cover photo, only the profile photo (logo).
 // Read-only:  kind of service, city and centre number. The page style
 //             depends on the kind, and the centre number is built from the
 //             city, so neither can change after the centre is open.
@@ -29,6 +30,7 @@ import '../../models/store_model.dart';
 import '../../services/store_service.dart';
 import '../../utils/pm_theme.dart';
 import '../../utils/photo_crop.dart';
+import '../../utils/workshop_kind.dart';
 
 class EditServiceCentreScreen extends StatefulWidget {
   const EditServiceCentreScreen({super.key, required this.centre});
@@ -59,6 +61,8 @@ class _EditServiceCentreScreenState extends State<EditServiceCentreScreen> {
   bool _saving = false;
 
   StoreModel get _centre => widget.centre;
+
+  bool get _isWorkshop => isWorkshopCategory(_centre.categoryName);
 
   @override
   void initState() {
@@ -262,7 +266,9 @@ class _EditServiceCentreScreenState extends State<EditServiceCentreScreen> {
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             children: [
               _header(),
-              const SizedBox(height: _logoSize / 2 + PMSpacing.md),
+              SizedBox(
+                height: _isWorkshop ? PMSpacing.md : _logoSize / 2 + PMSpacing.md,
+              ),
               _section(
                 'Details',
                 Column(
@@ -327,6 +333,7 @@ class _EditServiceCentreScreenState extends State<EditServiceCentreScreen> {
   // ── Header: cover + overlapping logo ──────────────────────────
 
   Widget _header() {
+    if (_isWorkshop) return _workshopHeader();
     final top = MediaQuery.of(context).padding.top;
     return Stack(
       clipBehavior: Clip.none,
@@ -353,70 +360,91 @@ class _EditServiceCentreScreenState extends State<EditServiceCentreScreen> {
             ),
           ),
         ),
-        Positioned(
-          top: top + PMSpacing.sm,
-          left: PMSpacing.md - 4,
-          child: GestureDetector(
-            onTap: () => Navigator.maybePop(context),
-            child: Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                color: Colors.black.withValues(alpha: 0.38),
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(
-                Icons.arrow_back_ios_new,
-                color: Colors.white,
-                size: 18,
-              ),
-            ),
-          ),
-        ),
+        _backButton(top),
         Positioned(
           bottom: -_logoSize / 2,
           left: 0,
           right: 0,
-          child: Center(
-            child: GestureDetector(
-              onTap: _saving ? null : _pickLogo,
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  Container(
-                    width: _logoSize,
-                    height: _logoSize,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: PMColors.cardLight,
-                      border: Border.all(color: PMColors.cardLight, width: 3),
-                      boxShadow: PMShadows.avatar,
-                    ),
-                    child: ClipOval(child: _logoImage()),
-                  ),
-                  Positioned(
-                    right: -2,
-                    bottom: -2,
-                    child: Container(
-                      width: 28,
-                      height: 28,
-                      decoration: BoxDecoration(
-                        color: PMColors.primary,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: PMColors.background, width: 2),
-                      ),
-                      child: const Icon(
-                        Icons.edit,
-                        size: 14,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ),
-                ],
+          child: Center(child: _logoPicker()),
+        ),
+      ],
+    );
+  }
+
+  Widget _backButton(double top) {
+    return Positioned(
+      top: top + PMSpacing.sm,
+      left: PMSpacing.md - 4,
+      child: GestureDetector(
+        onTap: () => Navigator.maybePop(context),
+        child: Container(
+          width: 36,
+          height: 36,
+          decoration: BoxDecoration(
+            color: Colors.black.withValues(alpha: 0.38),
+            shape: BoxShape.circle,
+          ),
+          child: const Icon(
+            Icons.arrow_back_ios_new,
+            color: Colors.white,
+            size: 18,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _logoPicker() {
+    return GestureDetector(
+      onTap: _saving ? null : _pickLogo,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Container(
+            width: _logoSize,
+            height: _logoSize,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: PMColors.cardLight,
+              border: Border.all(color: PMColors.cardLight, width: 3),
+              boxShadow: PMShadows.avatar,
+            ),
+            child: ClipOval(child: _logoImage()),
+          ),
+          Positioned(
+            right: -2,
+            bottom: -2,
+            child: Container(
+              width: 28,
+              height: 28,
+              decoration: BoxDecoration(
+                color: PMColors.primary,
+                shape: BoxShape.circle,
+                border: Border.all(color: PMColors.background, width: 2),
+              ),
+              child: const Icon(
+                Icons.edit,
+                size: 14,
+                color: Colors.white,
               ),
             ),
           ),
+        ],
+      ),
+    );
+  }
+
+  // ── Header for workshops: profile photo only, no cover ────────
+
+  Widget _workshopHeader() {
+    final top = MediaQuery.of(context).padding.top;
+    return Stack(
+      children: [
+        Padding(
+          padding: EdgeInsets.only(top: top + PMSpacing.md),
+          child: Center(child: _logoPicker()),
         ),
+        _backButton(top),
       ],
     );
   }
