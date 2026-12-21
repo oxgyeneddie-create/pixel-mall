@@ -21,6 +21,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../models/directory_models.dart';
 import '../../models/store_model.dart';
 import '../../services/directory_service.dart';
+import '../../utils/currency_format.dart';
 import '../../utils/directory_kind.dart';
 import '../talent/talent_cards.dart';
 import 'kind_fields.dart';
@@ -299,7 +300,48 @@ class _CentreDetailsCardState extends ConsumerState<CentreDetailsCard> {
                   ],
                 ),
         ),
+        if (d.hasFees)
+          Padding(
+            padding: const EdgeInsets.only(top: 14),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.payments_outlined, size: 18, color: p.textSecond),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text.rich(
+                    TextSpan(
+                      children: [
+                        TextSpan(
+                          text: 'Fees per term  ',
+                          style: TextStyle(color: p.textSecond),
+                        ),
+                        TextSpan(
+                          text: _feeText(d),
+                          style: TextStyle(
+                            fontWeight: FontWeight.w600,
+                            color: p.textPrimary,
+                          ),
+                        ),
+                      ],
+                    ),
+                    style: const TextStyle(fontSize: 14, height: 1.35),
+                  ),
+                ),
+              ],
+            ),
+          ),
       ];
+
+  /// "UGX 450,000 to UGX 1,200,000", or one figure when only one is set.
+  static String _feeText(EducationDetails d) {
+    final lo = d.feeMin;
+    final hi = d.feeMax;
+    if (lo != null && hi != null && lo != hi) {
+      return '${formatUgx(lo)} to ${formatUgx(hi)}';
+    }
+    return formatUgx((lo ?? hi)!);
+  }
 }
 
 /// Bottom sheet that edits one kind's details with the setup fields.

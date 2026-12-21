@@ -151,6 +151,7 @@ class ServiceCentrePage extends ConsumerWidget {
       label: spec.actionLabel,
       whatsappNumber: whatsappNumber,
       isDark: isDark,
+      hoursStoreId: spec.hoursUnderAction ? store.id : null,
     );
 
     return Stack(
@@ -251,7 +252,7 @@ class ServiceCentrePage extends ConsumerWidget {
             SliverPadding(
               padding: EdgeInsets.only(
                 bottom: pinnedActions
-                    ? 120
+                    ? (spec.hoursUnderAction ? 150 : 120)
                     : (showOrderBar && basket.isNotEmpty ? 104 : 48),
               ),
             ),
@@ -571,7 +572,7 @@ class _FnbHeader extends StatelessWidget {
   static const double _dpSize = 88;
   static const double _dpOverlap = 44;
 
-  /// Message button. Follow keeps the brand blue.
+  /// Message button. Follow keeps the brand colour (walnut).
   static const Color _messageColor = Color(0xFF7C3AED);
 
   @override
@@ -1067,12 +1068,16 @@ class _ContactActions extends StatelessWidget {
     required this.label,
     required this.whatsappNumber,
     required this.isDark,
+    this.hoursStoreId,
   });
 
   final StoreModel store;
   final String label;
   final String? whatsappNumber;
   final bool isDark;
+
+  /// When set, the open/closed line shows under the buttons.
+  final String? hoursStoreId;
 
   @override
   Widget build(BuildContext context) {
@@ -1081,7 +1086,7 @@ class _ContactActions extends StatelessWidget {
     final iconColor =
         isDark ? PixelColors.darkTextPrimary : PixelColors.lightTextPrimary;
 
-    return Row(
+    final buttons = Row(
       children: [
         Expanded(
           child: SizedBox(
@@ -1134,6 +1139,16 @@ class _ContactActions extends StatelessWidget {
             ),
           ),
         ],
+      ],
+    );
+
+    final hoursId = hoursStoreId;
+    if (hoursId == null) return buttons;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        buttons,
+        StoreHoursLine(storeId: hoursId, isDark: isDark),
       ],
     );
   }

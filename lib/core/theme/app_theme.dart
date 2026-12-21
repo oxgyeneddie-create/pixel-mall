@@ -13,7 +13,8 @@ class PixelColors {
   PixelColors._();
 
   // ── Brand ──────────────────────────────
-  static const primary = Color(0xFF2563EB);
+  /// Walnut brown. Blue is no longer a brand colour.
+  static const primary = Color(0xFF6B4226);
 
   /// Legacy name from when the brand colour was orange. Same value as
   /// [primary]; kept so existing screens recolour without edits. New code

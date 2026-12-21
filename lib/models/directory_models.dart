@@ -134,11 +134,22 @@ extension SchoolLevelX on SchoolLevel {
 }
 
 class EducationDetails {
-  const EducationDetails({this.levels = const {}});
+  const EducationDetails({
+    this.levels = const {},
+    this.feeMin,
+    this.feeMax,
+  });
 
   final Set<SchoolLevel> levels;
 
-  bool get isEmpty => levels.isEmpty;
+  /// Fees per term in UGX. Both optional; a school may give one number
+  /// (feeMin only) or a range.
+  final int? feeMin;
+  final int? feeMax;
+
+  bool get isEmpty => levels.isEmpty && !hasFees;
+
+  bool get hasFees => feeMin != null || feeMax != null;
 
   /// Levels in teaching order (nursery first), whatever order they were
   /// ticked in.
@@ -152,18 +163,26 @@ class EducationDetails {
     final block = raw['education'];
     if (block is! Map) return const EducationDetails();
     final list = block['levels'];
-    if (list is! List) return const EducationDetails();
     final levels = <SchoolLevel>{};
-    for (final item in list) {
-      for (final l in SchoolLevel.values) {
-        if (l.value == item) levels.add(l);
+    if (list is List) {
+      for (final item in list) {
+        for (final l in SchoolLevel.values) {
+          if (l.value == item) levels.add(l);
+        }
       }
     }
-    return EducationDetails(levels: levels);
+    int? fee(Object? v) => v is num && v > 0 ? v.round() : null;
+    return EducationDetails(
+      levels: levels,
+      feeMin: fee(block['fee_min']),
+      feeMax: fee(block['fee_max']),
+    );
   }
 
   Map<String, dynamic> toJson() => {
         'levels': [for (final l in ordered) l.value],
+        if (feeMin != null) 'fee_min': feeMin,
+        if (feeMax != null) 'fee_max': feeMax,
       };
 }
 

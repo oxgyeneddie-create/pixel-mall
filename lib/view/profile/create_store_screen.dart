@@ -43,7 +43,7 @@ class _CreateStoreScreenState extends State<CreateStoreScreen> {
   // ── Pixel Mall design tokens ──────────────────────────────────
   static const _bg       = Color(0xFFF3EEE3);
   static const _card     = Color(0xFFFFFFFF);
-  static const _orange   = Color(0xFF2563EB);
+  static const _orange   = Color(0xFF6B4226);
   static const _textMain = Color(0xFF1C1C1E);
   static const _textSub  = Color(0xFF6C6C70);
   static const _border   = Color(0xFFE6DFD2);

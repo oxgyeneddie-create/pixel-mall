@@ -228,3 +228,72 @@ class StoreHoursStatus extends ConsumerWidget {
   static String _capitalise(String s) =>
       s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
 }
+
+/// One centred line for under a contact button:
+///
+///     ● Open · closes 5 PM        (green)
+///     ○ Closed · opens tomorrow 8 AM   (grey)
+///
+/// Tap opens the week sheet. Draws nothing when the centre has set no hours.
+class StoreHoursLine extends ConsumerWidget {
+  const StoreHoursLine({
+    super.key,
+    required this.storeId,
+    required this.isDark,
+  });
+
+  final String storeId;
+  final bool isDark;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final hours = ref.watch(storeHoursProvider(storeId)).valueOrNull;
+    if (hours == null) return const SizedBox.shrink();
+
+    final now = DateTime.now();
+    final open = hours.isOpenAt(now);
+    final textSecond =
+        isDark ? PixelColors.darkTextSecond : PixelColors.lightTextSecond;
+    final color = open ? PixelColors.success : textSecond;
+
+    var label = hours.statusLabel(now);
+    // Before opening time the label is just "Opens 8 AM".
+    if (label.startsWith('Opens')) label = 'Closed · ${label.toLowerCase()}';
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(8),
+        onTap: () => showWeekHoursSheet(context, hours, isDark),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 6),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 8,
+                height: 8,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: open ? color : Colors.transparent,
+                  border: Border.all(color: color, width: 1.5),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: color,
+                ),
+              ),
+              const SizedBox(width: 2),
+              Icon(Icons.keyboard_arrow_down, size: 18, color: textSecond),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -48,6 +48,7 @@ class ServiceLayoutSpec {
     this.fadeCover = false,
     this.takesOrders = false,
     this.quietLocation = false,
+    this.hoursUnderAction = false,
   });
 
   final ServiceLayout layout;
@@ -83,6 +84,10 @@ class ServiceLayoutSpec {
   /// True shows a single "Go to store" row; the map opens only when tapped.
   final bool quietLocation;
 
+  /// True puts the open/closed line under the contact button instead of in a
+  /// block of its own (Education).
+  final bool hoursUnderAction;
+
   static const _hospitality = ServiceLayoutSpec(
     layout: ServiceLayout.hospitality,
     coverHeight: 260,
@@ -115,9 +120,10 @@ class ServiceLayoutSpec {
     layout: ServiceLayout.education,
     coverHeight: 220,
     actionLabel: 'Enquire',
+    // No store About (the school writes its own in SchoolPanel) and no hours
+    // block: the open/closed line sits under the Enquire button instead.
+    hoursUnderAction: true,
     sections: [
-      ServiceSection.about,
-      ServiceSection.hours,
       ServiceSection.location,
       ServiceSection.reviews,
     ],

@@ -34,7 +34,7 @@ class StoreGlass {
   static const Color star = Color(0xFFFFC244);
 
   static const List<Color> _palette = [
-    Color(0xFF2563EB),
+    Color(0xFF5E3A5A),
     Color(0xFF6B4226),
     Color(0xFF14532D),
     Color(0xFFB4532A),

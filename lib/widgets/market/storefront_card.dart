@@ -47,7 +47,7 @@ class StorefrontCard extends StatelessWidget {
   static const Color _warmLight = Color(0xFFFFD9A0);
 
   static const List<Color> _palette = [
-    Color(0xFF2563EB), // brand blue
+    Color(0xFF5E3A5A), // plum
     Color(0xFF6B4226), // walnut
     Color(0xFF14532D), // forest
     Color(0xFFB4532A), // terracotta

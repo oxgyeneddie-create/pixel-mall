@@ -197,7 +197,7 @@ class _Dp extends StatelessWidget {
       height: ServiceCard._dpSize,
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: const Color(0xFF2563EB),
+        color: const Color(0xFF6B4226),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: Colors.white, width: 2),
       ),

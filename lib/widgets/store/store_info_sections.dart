@@ -7,8 +7,6 @@
 //
 // Moved out of store_public_page.dart unchanged apart from being public.
 
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -295,40 +293,9 @@ class _MapPreview extends StatefulWidget {
 }
 
 class _MapPreviewState extends State<_MapPreview> {
-  MapLibreMapController? _controller;
-
-  // addSymbol must be called AFTER onStyleLoadedCallback fires —
-  // NOT in onMapCreated. Calling it before style loads throws in
-  // maplibre_gl v0.26+. We use a Completer to bridge the two
-  // callbacks safely regardless of which fires first.
-  final _styleReady = Completer<void>();
-
-  void _onMapCreated(MapLibreMapController controller) {
-    _controller = controller;
-    // Style may already be loaded by the time this fires.
-    // The completer handles both orderings.
-  }
-
-  void _onStyleLoaded() {
-    if (!_styleReady.isCompleted) _styleReady.complete();
-    _addPin();
-  }
-
-  Future<void> _addPin() async {
-    await _styleReady.future;
-    final ctrl = _controller;
-    if (ctrl == null || !mounted) return;
-    await ctrl.addSymbol(
-      SymbolOptions(
-        geometry: LatLng(widget.lat, widget.lng),
-        iconImage: 'marker-15',
-        // 'marker-15' ships with the MapLibre demo sprite sheet.
-        // Swap for a custom branded pin before production by
-        // calling ctrl.addImage() first, then referencing it here.
-        iconSize: 1.5,
-      ),
-    );
-  }
+  // OpenFreeMap: free street-level vector tiles, no API key. The old demo
+  // style (demotiles.maplibre.org) has no streets, so the card looked empty.
+  static const _style = 'https://tiles.openfreemap.org/styles/liberty';
 
   @override
   Widget build(BuildContext context) {
@@ -338,28 +305,41 @@ class _MapPreviewState extends State<_MapPreview> {
         ClipRRect(
           borderRadius: BorderRadius.circular(12),
           child: SizedBox(
-            height: 160,
-            child: IgnorePointer(
-              // Preview-only: suppresses pan/zoom gestures so
-              // scrolling the page doesn't accidentally move the map.
-              // Remove IgnorePointer if interactive pan is ever wanted.
-              child: MapLibreMap(
-                styleString: 'https://demotiles.maplibre.org/style.json',
-                // ⚠️  Dev-only tiles. Swap before production:
-                // Stadia Maps / MapTiler / your own self-hosted style.
-                initialCameraPosition: CameraPosition(
-                  target: LatLng(widget.lat, widget.lng),
-                  zoom: 15,
+            height: 180,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                IgnorePointer(
+                  // Preview-only: suppresses pan/zoom gestures so
+                  // scrolling the page doesn't accidentally move the map.
+                  child: MapLibreMap(
+                    styleString: _style,
+                    initialCameraPosition: CameraPosition(
+                      target: LatLng(widget.lat, widget.lng),
+                      zoom: 16,
+                    ),
+                    zoomGesturesEnabled: false,
+                    rotateGesturesEnabled: false,
+                    scrollGesturesEnabled: false,
+                    tiltGesturesEnabled: false,
+                  ),
                 ),
-                onMapCreated: _onMapCreated,
-                onStyleLoadedCallback: _onStyleLoaded,
-                // Disable all user interaction — this is a preview,
-                // not a navigation surface.
-                zoomGesturesEnabled: false,
-                rotateGesturesEnabled: false,
-                scrollGesturesEnabled: false,
-                tiltGesturesEnabled: false,
-              ),
+                // The camera is centred on the pin and cannot move, so a
+                // Flutter icon in the middle sits exactly on the spot. The
+                // icon's tip is its bottom edge, hence the lift.
+                Center(
+                  child: IgnorePointer(
+                    child: Transform.translate(
+                      offset: const Offset(0, -18),
+                      child: const Icon(
+                        Icons.location_on,
+                        size: 44,
+                        color: PixelColors.primary,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ),
@@ -378,7 +358,7 @@ class _MapPreviewState extends State<_MapPreview> {
               style: TextStyle(fontWeight: FontWeight.w600),
             ),
             style: ElevatedButton.styleFrom(
-              backgroundColor: PixelColors.orange,
+              backgroundColor: PixelColors.primary,
               foregroundColor: Colors.white,
               elevation: 0,
               shape: RoundedRectangleBorder(

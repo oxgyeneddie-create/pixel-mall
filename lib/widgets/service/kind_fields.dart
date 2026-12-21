@@ -12,6 +12,7 @@
 // selection; the owner of the controller disposes it.
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../models/directory_models.dart';
 import '../../services/directory_service.dart';
@@ -28,7 +29,11 @@ class KindFieldsController extends ChangeNotifier {
       available = ride.available;
       delivery = ride.delivery;
     }
-    if (education != null) levels.addAll(education.levels);
+    if (education != null) {
+      levels.addAll(education.levels);
+      if (education.feeMin != null) feeMin.text = '${education.feeMin}';
+      if (education.feeMax != null) feeMax.text = '${education.feeMax}';
+    }
   }
 
   RideType? rideType;
@@ -39,6 +44,17 @@ class KindFieldsController extends ChangeNotifier {
   bool delivery = false;
 
   final Set<SchoolLevel> levels = {};
+
+  /// Fees per term in UGX, digits only. Both optional.
+  final feeMin = TextEditingController();
+  final feeMax = TextEditingController();
+
+  static int? _digits(String raw) {
+    final d = raw.replaceAll(RegExp(r'[^0-9]'), '');
+    if (d.isEmpty) return null;
+    final n = int.tryParse(d);
+    return (n == null || n <= 0) ? null : n;
+  }
 
   void setRideType(RideType type) {
     rideType = type;
@@ -66,7 +82,11 @@ class KindFieldsController extends ChangeNotifier {
         delivery: rideType == RideType.delivery ? false : delivery,
       );
 
-  EducationDetails get education => EducationDetails(levels: {...levels});
+  EducationDetails get education => EducationDetails(
+        levels: {...levels},
+        feeMin: _digits(feeMin.text),
+        feeMax: _digits(feeMax.text),
+      );
 
   /// Saves the block for [kind] to the centre.
   Future<void> saveFor(DirectoryKind kind, String storeId) {
@@ -84,6 +104,8 @@ class KindFieldsController extends ChangeNotifier {
     vehicle.dispose();
     plate.dispose();
     area.dispose();
+    feeMin.dispose();
+    feeMax.dispose();
     super.dispose();
   }
 }
@@ -222,6 +244,42 @@ class KindFields extends StatelessWidget {
               if (field.hasError) _FieldError(field.errorText!),
             ],
           ),
+        ),
+        const SizedBox(height: PMSpacing.lg),
+        const _FieldLabel('Fees per term in UGX (optional)'),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: TextFormField(
+                controller: controller.feeMin,
+                enabled: enabled,
+                keyboardType: TextInputType.number,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                maxLength: 9,
+                decoration: _decoration('From, e.g. 450000'),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: TextFormField(
+                controller: controller.feeMax,
+                enabled: enabled,
+                keyboardType: TextInputType.number,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                maxLength: 9,
+                validator: (v) {
+                  final lo = KindFieldsController._digits(controller.feeMin.text);
+                  final hi = KindFieldsController._digits(v ?? '');
+                  if (lo != null && hi != null && hi < lo) {
+                    return 'Must be above the first';
+                  }
+                  return null;
+                },
+                decoration: _decoration('To, e.g. 1200000'),
+              ),
+            ),
+          ],
         ),
       ],
     );
