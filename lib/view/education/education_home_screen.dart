@@ -3,7 +3,8 @@
 // Home of Education: opened from the Education banner on the Talent tab and
 // from the Education card on the Market tab.
 //
-//   Education / Find a school     title and search (name, place)
+//   picture header                the art says it (see ArtHeaderSliver)
+//   search                        by name or place
 //   All, Near me, Nursery ...     level chips; Near me sorts by distance
 //   List of schools               flat rows, details left, picture right
 //   "Is your school missing?"     note under the list
@@ -24,6 +25,7 @@ import '../../models/directory_models.dart';
 import '../../services/directory_service.dart';
 import '../../services/location_service.dart';
 import '../../utils/stay_theme.dart';
+import '../../widgets/service/art_header.dart';
 import '../../widgets/service/directory_widgets.dart';
 import '../../widgets/service/school_row.dart';
 import '../store_public_page.dart';
@@ -146,17 +148,21 @@ class _EducationHomeScreenState extends ConsumerState<EducationHomeScreen> {
     return Scaffold(
       backgroundColor: p.bg,
       body: SafeArea(
+        top: false, // the picture header handles the status bar
         child: RefreshIndicator(
           color: p.accent,
+          edgeOffset: MediaQuery.paddingOf(context).top + kToolbarHeight,
           onRefresh: _refresh,
           child: CustomScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
             slivers: [
+              const ArtHeaderSliver(
+                title: 'Education',
+                art: ArtHeader.education,
+              ),
               SliverToBoxAdapter(
-                child: DirectoryHeader(
-                  title: 'Education',
-                  subtitle: 'Find a school',
-                  searchHint: 'Search by school name or place',
+                child: DirectorySearch(
+                  hint: 'Search by school name or place',
                   controller: _search,
                   onChanged: (_) => setState(() {}),
                 ),

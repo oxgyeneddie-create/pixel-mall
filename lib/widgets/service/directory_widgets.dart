@@ -1,6 +1,6 @@
 // lib/widgets/service/directory_widgets.dart
 //
-// Pieces shared by the Rides and Education home screens: header with search,
+// Pieces shared by the Rides and Education home screens: search field,
 // chip row, listing card and the centred message for empty / error states.
 // The look follows the Stays screens (Walnut + oat, Inter) so the Talent
 // banners open into one family.
@@ -11,74 +11,42 @@ import '../../models/directory_models.dart';
 import '../../utils/stay_theme.dart';
 import '../../view/stays/stay_widgets.dart';
 
-/// Back button, title, subtitle and a search field.
-class DirectoryHeader extends StatelessWidget {
-  const DirectoryHeader({
+/// The search field under a page's picture header.
+class DirectorySearch extends StatelessWidget {
+  const DirectorySearch({
     super.key,
-    required this.title,
-    required this.subtitle,
-    required this.searchHint,
+    required this.hint,
     required this.controller,
     required this.onChanged,
   });
 
-  final String title;
-  final String subtitle;
-  final String searchHint;
+  final String hint;
   final TextEditingController controller;
   final ValueChanged<String> onChanged;
 
   @override
   Widget build(BuildContext context) {
     final p = StayPalette.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
-          child: IconButton(
-            tooltip: 'Back',
-            icon: Icon(Icons.arrow_back, color: p.text),
-            onPressed: () => Navigator.of(context).maybePop(),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+      child: TextField(
+        controller: controller,
+        onChanged: onChanged,
+        textInputAction: TextInputAction.search,
+        style: p.body,
+        decoration: InputDecoration(
+          hintText: hint,
+          hintStyle: p.body.copyWith(color: p.muted),
+          prefixIcon: Icon(Icons.search, color: p.muted),
+          filled: true,
+          fillColor: p.chip,
+          contentPadding: const EdgeInsets.symmetric(vertical: 14),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(28),
+            borderSide: BorderSide.none,
           ),
         ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(title, style: p.h1.copyWith(fontSize: 30)),
-              const SizedBox(height: 2),
-              Text(
-                subtitle,
-                style: p.h2.copyWith(
-                  color: p.muted,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: controller,
-                onChanged: onChanged,
-                textInputAction: TextInputAction.search,
-                style: p.body,
-                decoration: InputDecoration(
-                  hintText: searchHint,
-                  hintStyle: p.body.copyWith(color: p.muted),
-                  prefixIcon: Icon(Icons.search, color: p.muted),
-                  filled: true,
-                  fillColor: p.chip,
-                  contentPadding: const EdgeInsets.symmetric(vertical: 14),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(28),
-                    borderSide: BorderSide.none,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
+      ),
     );
   }
 }

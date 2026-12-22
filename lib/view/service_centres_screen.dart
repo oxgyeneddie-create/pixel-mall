@@ -13,7 +13,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/theme/app_theme.dart';
+import '../utils/service_kind.dart';
 import '../widgets/market/service_centre_card.dart';
+import '../widgets/service/art_header.dart';
 import 'store_public_page.dart';
 
 /// Active service centres of one category: featured first, then best
@@ -75,9 +77,49 @@ class ServiceCentresScreen extends ConsumerWidget {
         isDark ? PixelColors.darkTextSecond : PixelColors.lightTextSecond;
     final async = ref.watch(serviceCentresProvider(categoryId));
 
+    // Food & Beverages opens under its picture; other categories keep words.
+    final isKulya = serviceKindFor(categoryName) == ServiceKind.fnb;
+
+    // One body for both headers: a loader, a message or the list, as a sliver.
+    final content = async.when<Widget>(
+      loading: () => const SliverFillRemaining(
+        hasScrollBody: false,
+        child: Center(
+          child: CircularProgressIndicator(color: PixelColors.primary),
+        ),
+      ),
+      error: (_, __) => _Message(
+        text: "Couldn't load service centres",
+        color: textSecond,
+        action: TextButton(
+          onPressed: () => ref.invalidate(serviceCentresProvider(categoryId)),
+          child: const Text('Retry'),
+        ),
+      ),
+      data: (centres) {
+        if (centres.isEmpty) {
+          return _Message(
+            text: 'No service centres in $categoryName yet',
+            color: textSecond,
+          );
+        }
+        return SliverPadding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+          sliver: SliverList.separated(
+            itemCount: centres.length,
+            separatorBuilder: (_, __) => const SizedBox(height: 12),
+            itemBuilder: (context, i) => ServiceCentreCard(
+              centre: centres[i],
+              onTap: () => _open(context, centres[i]['id'] as String),
+            ),
+          ),
+        );
+      },
+    );
+
     return Scaffold(
       backgroundColor: bg,
-      appBar: AppBar(
+      appBar: isKulya ? null : AppBar(
         backgroundColor: bg,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
@@ -95,38 +137,16 @@ class ServiceCentresScreen extends ConsumerWidget {
       ),
       body: RefreshIndicator(
         color: PixelColors.primary,
+        edgeOffset:
+            isKulya ? MediaQuery.paddingOf(context).top + kToolbarHeight : 0,
         onRefresh: () => _refresh(ref),
-        child: async.when(
-          loading: () => const Center(
-            child: CircularProgressIndicator(color: PixelColors.primary),
-          ),
-          error: (_, __) => _Message(
-            text: "Couldn't load service centres",
-            color: textSecond,
-            action: TextButton(
-              onPressed: () =>
-                  ref.invalidate(serviceCentresProvider(categoryId)),
-              child: const Text('Retry'),
-            ),
-          ),
-          data: (centres) {
-            if (centres.isEmpty) {
-              return _Message(
-                text: 'No service centres in $categoryName yet',
-                color: textSecond,
-              );
-            }
-            return ListView.separated(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-              itemCount: centres.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 12),
-              itemBuilder: (context, i) => ServiceCentreCard(
-                centre: centres[i],
-                onTap: () => _open(context, centres[i]['id'] as String),
-              ),
-            );
-          },
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            if (isKulya)
+              const ArtHeaderSliver(title: 'Kulya', art: ArtHeader.kulya),
+            content,
+          ],
         ),
       ),
     );
@@ -143,19 +163,19 @@ class _Message extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      physics: const AlwaysScrollableScrollPhysics(),
-      children: [
-        SizedBox(height: MediaQuery.of(context).size.height * 0.25),
-        Center(
-          child: Text(
+    return SliverFillRemaining(
+      hasScrollBody: false,
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Text(
             text,
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 15, color: color),
           ),
-        ),
-        if (action != null) Center(child: action),
-      ],
+          if (action != null) action!,
+        ],
+      ),
     );
   }
 }
