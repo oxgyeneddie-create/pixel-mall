@@ -14,6 +14,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/theme/app_theme.dart';
 import '../utils/service_kind.dart';
+import '../widgets/market/fnb_centre_card.dart';
 import '../widgets/market/service_centre_card.dart';
 import '../widgets/service/art_header.dart';
 import 'store_public_page.dart';
@@ -101,6 +102,25 @@ class ServiceCentresScreen extends ConsumerWidget {
           return _Message(
             text: 'No service centres in $categoryName yet',
             color: textSecond,
+          );
+        }
+        // Kulya: tall cards, two to a row.
+        if (isKulya) {
+          return SliverPadding(
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
+            sliver: SliverGrid.builder(
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 2,
+                mainAxisSpacing: 10,
+                crossAxisSpacing: 10,
+                childAspectRatio: 0.74,
+              ),
+              itemCount: centres.length,
+              itemBuilder: (context, i) => FnbCentreCard(
+                centre: centres[i],
+                onTap: () => _open(context, centres[i]['id'] as String),
+              ),
+            ),
           );
         }
         return SliverPadding(

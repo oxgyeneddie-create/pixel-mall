@@ -2,13 +2,13 @@
 //
 // One school in the Education list. A flat row on the page background (the
 // same rule as the Profile menu: no white card boxes on lists), with the
-// details on the left and the picture on the right:
+// picture on the left and the details on the right:
 //
-//   School name (up to two lines)                       ┌────────┐
-//   Place · 2.3 km away                                 │ photo  │
-//   Nursery · Primary                                   └────────┘
-//   UGX 300,000 – 450,000 per term
-//   ★ 4.6 (12)  /  New
+//   ┌────────┐  School name (up to two lines)
+//   │ photo  │  Place · 2.3 km away
+//   └────────┘  Nursery · Primary
+//               UGX 300,000 – 450,000 per term
+//               ★ 4.6 (12)  /  New
 //
 // The picture is never stretched into a tall banner. A school logo or crest
 // is shown whole (BoxFit.contain on a light tile), because cropping a crest
@@ -82,6 +82,8 @@ class SchoolRow extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              _Thumb(listing: listing),
+              const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -140,8 +142,6 @@ class SchoolRow extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(width: 14),
-              _Thumb(listing: listing),
             ],
           ),
         ),
