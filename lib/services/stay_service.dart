@@ -43,7 +43,7 @@ class StayService {
 
   static const String _roomColumns =
       'id, store_id, name, description, price_per_night, rooms_total, '
-      'max_guests, image_urls, is_active';
+      'max_guests, image_urls, is_active, price_period, deposit';
 
   static const String _bookingColumns =
       'id, booking_no, store_id, room_type_id, guest_name, guest_phone, '
@@ -70,7 +70,7 @@ class StayService {
             'id, name, cover_url, logo_url, location, city_code, rating, '
             'review_count, service_details, '
             'categories!category_id!inner(name), '
-            'stay_room_types(price_per_night, is_active)',
+            'stay_room_types(price_per_night, price_period, is_active)',
           )
           .eq('is_active', true)
           .eq('store_type', 'service')
@@ -242,6 +242,8 @@ class StayService {
     required int maxGuests,
     required List<String> imageUrls,
     required bool isActive,
+    required bool isMonthly,
+    int? deposit,
   }) async {
     final values = <String, dynamic>{
       'name': name.trim(),
@@ -251,6 +253,8 @@ class StayService {
       'max_guests': maxGuests,
       'image_urls': imageUrls,
       'is_active': isActive,
+      'price_period': isMonthly ? 'month' : 'night',
+      'deposit': isMonthly ? deposit : null,
     };
     try {
       final rows = id == null

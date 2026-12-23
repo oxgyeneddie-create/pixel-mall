@@ -21,6 +21,7 @@ import '../../utils/currency_format.dart';
 import '../../utils/stay_theme.dart';
 import 'stay_book_screen.dart';
 import 'stay_photo_pager.dart';
+import 'stay_room_screen.dart';
 import 'stay_widgets.dart';
 
 class StayDetailScreen extends ConsumerStatefulWidget {
@@ -41,8 +42,20 @@ class _StayDetailScreenState extends ConsumerState<StayDetailScreen> {
       MaterialPageRoute(
         builder: (_) => StayBookScreen(
           store: widget.store,
-          rooms: rooms,
+          rooms: rooms.where((r) => !r.isMonthly).toList(),
           initial: initial,
+        ),
+      ),
+    );
+  }
+
+  void _openRoom(List<StayRoomType> rooms, StayRoomType room) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => StayRoomScreen(
+          store: widget.store,
+          room: room,
+          onBook: () => _book(rooms, room),
         ),
       ),
     );
@@ -57,9 +70,11 @@ class _StayDetailScreenState extends ConsumerState<StayDetailScreen> {
         ref.watch(stayDetailsProvider(store.id)).valueOrNull ??
             StayDetails.empty;
     final rooms = roomsAsync.valueOrNull ?? const <StayRoomType>[];
-    final fromPrice = rooms.isEmpty
+    final nightly = rooms.where((r) => !r.isMonthly).toList();
+    final priced = nightly.isEmpty ? rooms : nightly;
+    final fromPrice = priced.isEmpty
         ? null
-        : rooms.map((r) => r.pricePerNight).reduce((a, b) => a < b ? a : b);
+        : priced.map((r) => r.pricePerNight).reduce((a, b) => a < b ? a : b);
 
     return Scaffold(
       backgroundColor: p.bg,
@@ -222,7 +237,7 @@ class _StayDetailScreenState extends ConsumerState<StayDetailScreen> {
                           Divider(height: 28, thickness: 1, color: p.border),
                         _RoomRow(
                           room: list[i],
-                          onTap: () => _book(list, list[i]),
+                          onTap: () => _openRoom(list, list[i]),
                         ),
                       ],
                     ],
@@ -256,15 +271,29 @@ class _StayDetailScreenState extends ConsumerState<StayDetailScreen> {
                   fromPrice == null ? 'No rooms yet' : formatUgx(fromPrice),
                   style: p.h2.copyWith(fontSize: 19),
                 ),
-                if (fromPrice != null) Text('per night', style: p.meta),
+                if (fromPrice != null) Text(
+                    rooms.every((r) => r.isMonthly) ? 'per month' : 'per night',
+                    style: p.meta,
+                  ),
               ],
             ),
           ),
           SizedBox(
             width: 170,
             child: StayButton(
-              label: 'Book Now',
-              onPressed: rooms.isEmpty ? null : () => _book(rooms, rooms.first),
+              label: rooms.isNotEmpty && rooms.every((r) => r.isMonthly)
+                  ? 'View rooms'
+                  : 'Book Now',
+              onPressed: rooms.isEmpty
+                  ? null
+                  : () {
+                      final nightly = rooms.where((r) => !r.isMonthly);
+                      if (nightly.isEmpty) {
+                        _openRoom(rooms, rooms.first);
+                      } else {
+                        _book(rooms, nightly.first);
+                      }
+                    },
             ),
           ),
         ],
@@ -317,7 +346,7 @@ class _RoomRow extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     Text(formatUgx(room.pricePerNight), style: p.bodyBold),
-                    Text('/ night', style: p.meta),
+                    Text(room.unit, style: p.meta),
                   ],
                 ),
               ],

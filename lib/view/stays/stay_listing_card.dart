@@ -180,7 +180,10 @@ class StayListingCard extends StatelessWidget {
                               formatUgx(listing.fromPrice ?? 0),
                               style: p.h2.copyWith(fontSize: 18),
                             ),
-                            Text('per night', style: p.meta),
+                            Text(
+                              listing.fromMonthly ? 'per month' : 'per night',
+                              style: p.meta,
+                            ),
                           ],
                         ),
                       ],

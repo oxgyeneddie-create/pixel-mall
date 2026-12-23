@@ -36,7 +36,6 @@ class StayDatesScreen extends StatefulWidget {
 }
 
 class _StayDatesScreenState extends State<StayDatesScreen> {
-  static const int _maxNights = 30;
   static const int _horizonDays = 365;
   static const int _months = 12;
 
@@ -101,10 +100,6 @@ class _StayDatesScreenState extends State<StayDatesScreen> {
       }
       if (!d.isAfter(start)) {
         if (!_isFull(d)) _in = d;
-        return;
-      }
-      if (_nightsBetween(start, d) > _maxNights) {
-        showStaySnack(context, 'You can book up to $_maxNights nights.');
         return;
       }
       if (_nightsFree(start, d)) {

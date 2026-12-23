@@ -1,7 +1,7 @@
 // lib/view/stays/room_type_editor_screen.dart
 //
-// Add or edit one room type: name, short description, price per night, how
-// many rooms of this type exist, how many guests one room sleeps, up to four
+// Add or edit one room type: name, short description, price per night or
+// month, how many rooms of this type exist, how many guests one room sleeps, up to eight
 // photos, and whether it can be booked.
 //
 // Several photos can be picked at once (the picker shows how many fit).
@@ -42,7 +42,7 @@ class _NewPhoto {
 }
 
 class _RoomTypeEditorScreenState extends State<RoomTypeEditorScreen> {
-  static const int _maxPhotos = 4;
+  static const int _maxPhotos = 8;
 
   late final _name = TextEditingController(text: widget.room?.name ?? '');
   late final _description =
@@ -53,6 +53,15 @@ class _RoomTypeEditorScreenState extends State<RoomTypeEditorScreen> {
   late final _rooms = TextEditingController(
     text: widget.room == null ? '1' : '${widget.room!.roomsTotal}',
   );
+
+  late final _deposit = TextEditingController(
+    text: widget.room?.deposit?.toString() ?? '',
+  );
+  late bool _monthly = widget.room?.isMonthly ?? false;
+
+  static const _quickNames = [
+    'Studio', '1 Bedroom', '2 Bedroom', 'Single Room', 'Double Room',
+  ];
 
   late int _maxGuests = widget.room?.maxGuests ?? 2;
   late bool _active = widget.room?.isActive ?? true;
@@ -69,6 +78,7 @@ class _RoomTypeEditorScreenState extends State<RoomTypeEditorScreen> {
     _description.dispose();
     _price.dispose();
     _rooms.dispose();
+    _deposit.dispose();
     super.dispose();
   }
 
@@ -118,7 +128,7 @@ class _RoomTypeEditorScreenState extends State<RoomTypeEditorScreen> {
     final price = int.tryParse(_price.text.trim()) ?? 0;
     final rooms = int.tryParse(_rooms.text.trim()) ?? 0;
     if (name.isEmpty) return showStaySnack(context, 'Give the room a name.');
-    if (price <= 0) return showStaySnack(context, 'Enter the price per night.');
+    if (price <= 0) return showStaySnack(context, _monthly ? 'Enter the monthly rent.' : 'Enter the price per night.');
     if (rooms < 1 || rooms > 500) {
       return showStaySnack(context, 'Rooms must be between 1 and 500.');
     }
@@ -141,6 +151,8 @@ class _RoomTypeEditorScreenState extends State<RoomTypeEditorScreen> {
         maxGuests: _maxGuests,
         imageUrls: [..._kept, ...uploaded],
         isActive: _active,
+        isMonthly: _monthly,
+        deposit: int.tryParse(_deposit.text.trim()),
       );
       await StayService.instance.removeImages(_removed);
       if (!mounted) return;
@@ -293,7 +305,22 @@ class _RoomTypeEditorScreenState extends State<RoomTypeEditorScreen> {
               ],
             ),
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 8),
+          Text('Everyone can browse these photos.', style: p.meta),
+          const SizedBox(height: 14),
+          Wrap(
+            spacing: 8,
+            children: [
+              for (final n in _quickNames)
+                ActionChip(
+                  label: Text(n),
+                  backgroundColor: p.chip,
+                  side: BorderSide.none,
+                  onPressed: () => setState(() => _name.text = n),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
           TextField(
             controller: _name,
             textCapitalization: TextCapitalization.words,
@@ -310,6 +337,25 @@ class _RoomTypeEditorScreenState extends State<RoomTypeEditorScreen> {
             decoration: _field(p, 'Description (optional)'),
           ),
           const SizedBox(height: 4),
+          Wrap(
+            spacing: 8,
+            children: [
+              for (final monthly in const [false, true])
+                ChoiceChip(
+                  label: Text(monthly ? 'Per month' : 'Per night'),
+                  selected: _monthly == monthly,
+                  selectedColor: p.accent,
+                  backgroundColor: p.chip,
+                  side: BorderSide.none,
+                  showCheckmark: false,
+                  labelStyle: TextStyle(
+                    color: _monthly == monthly ? Colors.white : p.text,
+                  ),
+                  onSelected: (_) => setState(() => _monthly = monthly),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
           Row(
             children: [
               Expanded(
@@ -319,7 +365,11 @@ class _RoomTypeEditorScreenState extends State<RoomTypeEditorScreen> {
                   keyboardType: TextInputType.number,
                   inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                   style: p.body,
-                  decoration: _field(p, 'Price per night', suffix: 'UGX'),
+                  decoration: _field(
+                    p,
+                    _monthly ? 'Monthly rent' : 'Price per night',
+                    suffix: 'UGX',
+                  ),
                 ),
               ),
               const SizedBox(width: 12),
@@ -335,6 +385,16 @@ class _RoomTypeEditorScreenState extends State<RoomTypeEditorScreen> {
               ),
             ],
           ),
+          if (_monthly) ...[
+            const SizedBox(height: 12),
+            TextField(
+              controller: _deposit,
+              keyboardType: TextInputType.number,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              style: p.body,
+              decoration: _field(p, 'Deposit (optional)', suffix: 'UGX'),
+            ),
+          ],
           const SizedBox(height: 16),
           Row(
             children: [

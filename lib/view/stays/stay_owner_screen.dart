@@ -359,7 +359,7 @@ class _StayOwnerScreenState extends ConsumerState<StayOwnerScreen> {
                         children: [
                           Text(r.name, style: p.bodyBold),
                           Text(
-                            '${formatUgx(r.pricePerNight)} / night · '
+                            '${formatUgx(r.pricePerNight)} ${r.unit} · '
                             '${r.roomsTotal} ${r.roomsTotal == 1 ? 'room' : 'rooms'}'
                             ' · sleeps ${r.maxGuests}',
                             style: p.meta,

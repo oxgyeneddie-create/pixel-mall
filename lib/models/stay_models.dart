@@ -147,6 +147,7 @@ class StayListing {
     this.coverUrl,
     this.logoUrl,
     this.fromPrice,
+    this.fromMonthly = false,
   });
 
   final String storeId;
@@ -162,6 +163,9 @@ class StayListing {
   /// Lowest active room price per night, or null when no room is listed.
   final int? fromPrice;
 
+  /// True when the centre only has monthly rooms.
+  final bool fromMonthly;
+
   /// The photo a card shows: the profile photo, or the cover for centres
   /// that have not set one.
   String? get photoUrl {
@@ -175,12 +179,20 @@ class StayListing {
   /// nested (see StayService.fetchListings).
   factory StayListing.fromMap(Map<String, dynamic> m) {
     int? lowest;
+    int? lowestMonthly;
     final rooms = m['stay_room_types'];
     if (rooms is List) {
       for (final r in rooms) {
         if (r is! Map || r['is_active'] != true) continue;
         final price = _asInt(r['price_per_night']);
-        if (price > 0 && (lowest == null || price < lowest)) lowest = price;
+        if (price <= 0) continue;
+        if (r['price_period'] == 'month') {
+          if (lowestMonthly == null || price < lowestMonthly) {
+            lowestMonthly = price;
+          }
+        } else if (lowest == null || price < lowest) {
+          lowest = price;
+        }
       }
     }
     final loc = m['location'];
@@ -197,7 +209,8 @@ class StayListing {
       cityCode: city is String ? city : '',
       coverUrl: m['cover_url'] as String?,
       logoUrl: m['logo_url'] as String?,
-      fromPrice: lowest,
+      fromPrice: lowest ?? lowestMonthly,
+      fromMonthly: lowest == null && lowestMonthly != null,
     );
   }
 }
@@ -241,6 +254,8 @@ class StayRoomType {
     required this.maxGuests,
     required this.imageUrls,
     required this.isActive,
+    this.isMonthly = false,
+    this.deposit,
   });
 
   final String id;
@@ -252,6 +267,12 @@ class StayRoomType {
   final int maxGuests;
   final List<String> imageUrls;
   final bool isActive;
+
+  /// Monthly rentals keep their rent in [pricePerNight].
+  final bool isMonthly;
+  final int? deposit;
+
+  String get unit => isMonthly ? '/ month' : '/ night';
 
   String? get coverUrl => imageUrls.isEmpty ? null : imageUrls.first;
 
@@ -265,6 +286,8 @@ class StayRoomType {
         maxGuests: _asInt(m['max_guests']),
         imageUrls: _asStrings(m['image_urls']),
         isActive: m['is_active'] == true,
+        isMonthly: m['price_period'] == 'month',
+        deposit: m['deposit'] == null ? null : _asInt(m['deposit']),
       );
 }
 
