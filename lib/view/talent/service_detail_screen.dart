@@ -217,7 +217,8 @@ class _GalleryState extends State<_Gallery> {
                 imageUrl: widget.images[i],
                 fit: BoxFit.cover,
                 width: double.infinity,
-                placeholder: (_, __) => ColoredBox(color: widget.palette.border),
+                placeholder: (_, __) =>
+                    ColoredBox(color: widget.palette.border),
                 errorWidget: (_, __, ___) => ColoredBox(
                   color: widget.palette.border,
                   child: Icon(

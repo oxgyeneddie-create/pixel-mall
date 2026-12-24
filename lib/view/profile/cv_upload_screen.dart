@@ -92,7 +92,8 @@ class _CvUploadScreenState extends State<CvUploadScreen> {
                   Expanded(
                     child: Text(
                       'Your CV auto-attaches when you tap Apply on any job. You only need to upload it once.',
-                      style: TextStyle(fontSize: 13, color: PMColors.orange, height: 1.4),
+                      style: TextStyle(
+                          fontSize: 13, color: PMColors.orange, height: 1.4),
                     ),
                   ),
                 ],
@@ -117,25 +118,42 @@ class _CvUploadScreenState extends State<CvUploadScreen> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     if (_uploading)
-                      const CircularProgressIndicator(color: PMColors.orange, strokeWidth: 2.5)
+                      const CircularProgressIndicator(
+                          color: PMColors.orange, strokeWidth: 2.5)
                     else if (_uploaded)
-                      const Icon(Icons.check_circle_outline, size: 48, color: PMColors.success)
+                      const Icon(Icons.check_circle_outline,
+                          size: 48, color: PMColors.success)
                     else
-                      const Icon(Icons.upload_file_outlined, size: 48, color: PMColors.textTertiary),
+                      const Icon(Icons.upload_file_outlined,
+                          size: 48, color: PMColors.textTertiary),
                     const SizedBox(height: 14),
                     if (_uploading)
-                      const Text('Uploading...', style: TextStyle(fontSize: 15, color: PMColors.textSecondary))
+                      const Text('Uploading...',
+                          style: TextStyle(
+                              fontSize: 15, color: PMColors.textSecondary))
                     else if (_uploaded)
                       Column(children: [
-                        const Text('CV Uploaded', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: PMColors.success)),
+                        const Text('CV Uploaded',
+                            style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w600,
+                                color: PMColors.success)),
                         const SizedBox(height: 4),
-                        Text(_fileName ?? '', style: const TextStyle(fontSize: 12, color: PMColors.textTertiary)),
+                        Text(_fileName ?? '',
+                            style: const TextStyle(
+                                fontSize: 12, color: PMColors.textTertiary)),
                       ])
                     else
                       const Column(children: [
-                        Text('Tap to upload your CV', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: PMColors.textPrimary)),
+                        Text('Tap to upload your CV',
+                            style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w500,
+                                color: PMColors.textPrimary)),
                         SizedBox(height: 4),
-                        Text('PDF only · Max 5MB', style: TextStyle(fontSize: 12, color: PMColors.textTertiary)),
+                        Text('PDF only · Max 5MB',
+                            style: TextStyle(
+                                fontSize: 12, color: PMColors.textTertiary)),
                       ]),
                   ],
                 ),
@@ -152,22 +170,36 @@ class _CvUploadScreenState extends State<CvUploadScreen> {
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.description_outlined, size: 20, color: PMColors.success),
+                    const Icon(Icons.description_outlined,
+                        size: 20, color: PMColors.success),
                     const SizedBox(width: 10),
                     const Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('Current CV', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: PMColors.textPrimary)),
+                          Text('Current CV',
+                              style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                  color: PMColors.textPrimary)),
                           SizedBox(height: 2),
-                          Text('Tap the box above to replace it', style: TextStyle(fontSize: 12, color: PMColors.textTertiary)),
+                          Text('Tap the box above to replace it',
+                              style: TextStyle(
+                                  fontSize: 12, color: PMColors.textTertiary)),
                         ],
                       ),
                     ),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                      decoration: BoxDecoration(color: PMColors.success.withOpacity(0.1), borderRadius: BorderRadius.circular(6)),
-                      child: const Text('Active', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: PMColors.success)),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(
+                          color: PMColors.success.withOpacity(0.1),
+                          borderRadius: BorderRadius.circular(6)),
+                      child: const Text('Active',
+                          style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: PMColors.success)),
                     ),
                   ],
                 ),

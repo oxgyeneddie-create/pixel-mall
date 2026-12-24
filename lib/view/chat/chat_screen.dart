@@ -83,7 +83,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     });
     try {
       final me = await ChatService.instance.currentUserId();
-      final page = await ChatService.instance.fetchMessages(widget.conversationId);
+      final page =
+          await ChatService.instance.fetchMessages(widget.conversationId);
       if (!mounted) return;
       setState(() {
         _me = me;
@@ -133,7 +134,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   /// Pulls anything missed while the app was in the background.
   Future<void> _syncLatest() async {
     try {
-      final page = await ChatService.instance.fetchMessages(widget.conversationId);
+      final page =
+          await ChatService.instance.fetchMessages(widget.conversationId);
       if (!mounted) return;
       final known = _messages.map((m) => m.id).toSet();
       final fresh = page.where((m) => !known.contains(m.id)).toList();
@@ -319,11 +321,12 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         final index = count - 1 - i; // reversed list
         final message = _messages[index];
         final previous = index > 0 ? _messages[index - 1] : null;
-        final showDay =
-            previous == null || !_sameDay(previous.createdAt, message.createdAt);
+        final showDay = previous == null ||
+            !_sameDay(previous.createdAt, message.createdAt);
         final mine = message.senderId == _me;
-        final sameSenderAsPrevious =
-            previous != null && previous.senderId == message.senderId && !showDay;
+        final sameSenderAsPrevious = previous != null &&
+            previous.senderId == message.senderId &&
+            !showDay;
 
         return Column(
           children: [
@@ -369,8 +372,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                 maxLines: 5,
                 maxLength: ChatService.maxBodyLength,
                 textCapitalization: TextCapitalization.sentences,
-                style: const TextStyle(
-                    fontSize: 15, color: PMColors.textPrimary),
+                style:
+                    const TextStyle(fontSize: 15, color: PMColors.textPrimary),
                 decoration: const InputDecoration(
                   hintText: 'Message',
                   hintStyle: TextStyle(color: PMColors.textTertiary),
@@ -530,8 +533,9 @@ class _Avatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final initial =
-        name.isEmpty ? '?' : String.fromCharCode(name.runes.first).toUpperCase();
+    final initial = name.isEmpty
+        ? '?'
+        : String.fromCharCode(name.runes.first).toUpperCase();
     return Container(
       width: size,
       height: size,
@@ -626,8 +630,18 @@ String _clock(DateTime t) {
 }
 
 const _months = [
-  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
 ];
 
 String _dayText(DateTime d) {

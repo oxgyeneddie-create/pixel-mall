@@ -67,9 +67,8 @@ class _StayDetailScreenState extends ConsumerState<StayDetailScreen> {
     final p = StayPalette.of(context);
     final store = widget.store;
     final roomsAsync = ref.watch(stayRoomTypesProvider(store.id));
-    final details =
-        ref.watch(stayDetailsProvider(store.id)).valueOrNull ??
-            StayDetails.empty;
+    final details = ref.watch(stayDetailsProvider(store.id)).valueOrNull ??
+        StayDetails.empty;
     final rooms = roomsAsync.valueOrNull ?? const <StayRoomType>[];
     final nightly = rooms.where((r) => !r.isMonthly).toList();
     final priced = nightly.isEmpty ? rooms : nightly;
@@ -274,7 +273,8 @@ class _StayDetailScreenState extends ConsumerState<StayDetailScreen> {
                   fromPrice == null ? 'No rooms yet' : formatUgx(fromPrice),
                   style: p.h2.copyWith(fontSize: 19),
                 ),
-                if (fromPrice != null) Text(
+                if (fromPrice != null)
+                  Text(
                     rooms.every((r) => r.isMonthly) ? 'per month' : 'per night',
                     style: p.meta,
                   ),

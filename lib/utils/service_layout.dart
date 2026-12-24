@@ -189,8 +189,7 @@ class ServiceLayoutSpec {
     bool has(List<String> words) => words.any(n.contains);
 
     if (has(['food', 'beverage', 'restaurant'])) return _fnb;
-    if (has(['real estate', 'accommodation',
-        'hotel'])) {
+    if (has(['real estate', 'accommodation', 'hotel'])) {
       return _hospitality;
     }
     if (has(['educat', 'school'])) return _education;

@@ -270,8 +270,18 @@ class _ReviewTile extends StatelessWidget {
   final bool isDark;
 
   static const _months = [
-    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
   ];
 
   String? get _date {
@@ -300,10 +310,9 @@ class _ReviewTile extends StatelessWidget {
           CircleAvatar(
             radius: 18,
             backgroundColor: border,
-            backgroundImage:
-                (avatar == null || avatar.isEmpty)
-                    ? null
-                    : CachedNetworkImageProvider(avatar),
+            backgroundImage: (avatar == null || avatar.isEmpty)
+                ? null
+                : CachedNetworkImageProvider(avatar),
             child: (avatar == null || avatar.isEmpty)
                 ? Text(
                     name.isEmpty ? '?' : name[0].toUpperCase(),
@@ -497,7 +506,8 @@ class _ReviewSheetState extends State<_ReviewSheet> {
     final border = isDark ? PixelColors.darkBorder : PixelColors.lightBorder;
 
     return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+      padding:
+          EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
         child: Column(

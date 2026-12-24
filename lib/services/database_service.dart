@@ -31,7 +31,8 @@ class DatabaseService {
     if (authId == null) return null;
     final response = await _db
         .from('users')
-        .select('id, username, display_name, avatar_url, bio, location, phone, is_verified, created_at, gender, cv_url')
+        .select(
+            'id, username, display_name, avatar_url, bio, location, phone, is_verified, created_at, gender, cv_url')
         .eq('auth_id', authId)
         .maybeSingle();
     if (response == null) return null;
@@ -41,7 +42,8 @@ class DatabaseService {
   Future<UserModel?> fetchUserById(String userId) async {
     final response = await _db
         .from('users')
-        .select('id, username, display_name, avatar_url, bio, location, phone, is_verified, created_at, gender, cv_url')
+        .select(
+            'id, username, display_name, avatar_url, bio, location, phone, is_verified, created_at, gender, cv_url')
         .eq('id', userId)
         .maybeSingle();
     if (response == null) return null;
@@ -144,14 +146,16 @@ class DatabaseService {
     if (activeOnly) {
       return await _db
           .from('products')
-          .select('id, title, description, price, compare_price, images, stock, is_active, is_featured, view_count, order_count, rating, review_count, created_at')
+          .select(
+              'id, title, description, price, compare_price, images, stock, is_active, is_featured, view_count, order_count, rating, review_count, created_at')
           .eq('store_id', storeId)
           .eq('is_active', true)
           .order('created_at', ascending: false);
     }
     return await _db
         .from('products')
-        .select('id, title, description, price, compare_price, images, stock, is_active, is_featured, view_count, order_count, rating, review_count, created_at')
+        .select(
+            'id, title, description, price, compare_price, images, stock, is_active, is_featured, view_count, order_count, rating, review_count, created_at')
         .eq('store_id', storeId)
         .order('created_at', ascending: false);
   }
@@ -171,7 +175,8 @@ class DatabaseService {
   Future<List<Map<String, dynamic>>> fetchMyOrders(String userId) async {
     return await _db
         .from('orders')
-        .select('id, quantity, unit_price, total_price, status, payment_status, payment_method, created_at, products(title, images), stores(name, logo_url)')
+        .select(
+            'id, quantity, unit_price, total_price, status, payment_status, payment_method, created_at, products(title, images), stores(name, logo_url)')
         .eq('buyer_id', userId)
         .order('created_at', ascending: false);
   }
@@ -179,7 +184,8 @@ class DatabaseService {
   Future<List<Map<String, dynamic>>> fetchSellerOrders(String userId) async {
     return await _db
         .from('orders')
-        .select('id, quantity, unit_price, total_price, status, payment_status, delivery_address, created_at, products(title, images)')
+        .select(
+            'id, quantity, unit_price, total_price, status, payment_status, delivery_address, created_at, products(title, images)')
         .eq('seller_id', userId)
         .order('created_at', ascending: false);
   }
@@ -205,7 +211,8 @@ class DatabaseService {
   Future<List<ApplicationModel>> fetchMyApplications(String userId) async {
     final response = await _db
         .from('applications')
-        .select('id, status, cv_url, cover_letter, created_at, viewed_at, jobs(id, title, budget_min, budget_max, currency, location, users!poster_id(display_name, avatar_url))')
+        .select(
+            'id, status, cv_url, cover_letter, created_at, viewed_at, jobs(id, title, budget_min, budget_max, currency, location, users!poster_id(display_name, avatar_url))')
         .eq('applicant_id', userId)
         .order('created_at', ascending: false);
     return (response as List)
@@ -235,7 +242,8 @@ class DatabaseService {
   Future<List<Map<String, dynamic>>> fetchConversations(String userId) async {
     return await _db
         .from('conversations')
-        .select('id, last_message, last_message_at, participant_a, participant_b')
+        .select(
+            'id, last_message, last_message_at, participant_a, participant_b')
         .or('participant_a.eq.$userId,participant_b.eq.$userId')
         .order('last_message_at', ascending: false);
   }
@@ -297,8 +305,7 @@ class DatabaseService {
   // ─────────────────────────────────────────────
   // NOTIFICATIONS
   // ─────────────────────────────────────────────
-  Future<List<Map<String, dynamic>>> fetchNotifications(
-      String userId) async {
+  Future<List<Map<String, dynamic>>> fetchNotifications(String userId) async {
     return await _db
         .from('notifications')
         .select('id, type, title, body, data, is_read, created_at')
@@ -319,18 +326,17 @@ class DatabaseService {
   Future<void> markNotificationRead(String notificationId) async {
     await _db
         .from('notifications')
-        .update({'is_read': true})
-        .eq('id', notificationId);
+        .update({'is_read': true}).eq('id', notificationId);
   }
 
   // ─────────────────────────────────────────────
   // JOBS
   // ─────────────────────────────────────────────
-  Future<List<Map<String, dynamic>>> fetchMyPostedJobs(
-      String userId) async {
+  Future<List<Map<String, dynamic>>> fetchMyPostedJobs(String userId) async {
     return await _db
         .from('jobs')
-        .select('id, title, description, location, job_type, budget_min, budget_max, currency, status, application_count, view_count, deadline, created_at')
+        .select(
+            'id, title, description, location, job_type, budget_min, budget_max, currency, status, application_count, view_count, deadline, created_at')
         .eq('poster_id', userId)
         .order('created_at', ascending: false);
   }
@@ -344,7 +350,8 @@ class DatabaseService {
     if (categoryId != null && location != null) {
       return await _db
           .from('jobs')
-          .select('id, title, description, location, job_type, budget_min, budget_max, currency, application_count, deadline, created_at')
+          .select(
+              'id, title, description, location, job_type, budget_min, budget_max, currency, application_count, deadline, created_at')
           .eq('status', 'open')
           .eq('category_id', categoryId)
           .eq('location', location)
@@ -353,7 +360,8 @@ class DatabaseService {
     } else if (categoryId != null) {
       return await _db
           .from('jobs')
-          .select('id, title, description, location, job_type, budget_min, budget_max, currency, application_count, deadline, created_at')
+          .select(
+              'id, title, description, location, job_type, budget_min, budget_max, currency, application_count, deadline, created_at')
           .eq('status', 'open')
           .eq('category_id', categoryId)
           .order('created_at', ascending: false)
@@ -361,7 +369,8 @@ class DatabaseService {
     } else if (location != null) {
       return await _db
           .from('jobs')
-          .select('id, title, description, location, job_type, budget_min, budget_max, currency, application_count, deadline, created_at')
+          .select(
+              'id, title, description, location, job_type, budget_min, budget_max, currency, application_count, deadline, created_at')
           .eq('status', 'open')
           .eq('location', location)
           .order('created_at', ascending: false)
@@ -369,7 +378,8 @@ class DatabaseService {
     }
     return await _db
         .from('jobs')
-        .select('id, title, description, location, job_type, budget_min, budget_max, currency, application_count, deadline, created_at')
+        .select(
+            'id, title, description, location, job_type, budget_min, budget_max, currency, application_count, deadline, created_at')
         .eq('status', 'open')
         .order('created_at', ascending: false)
         .range(offset, offset + limit - 1);
@@ -378,11 +388,11 @@ class DatabaseService {
   // ─────────────────────────────────────────────
   // SERVICES
   // ─────────────────────────────────────────────
-  Future<List<Map<String, dynamic>>> fetchMyServices(
-      String userId) async {
+  Future<List<Map<String, dynamic>>> fetchMyServices(String userId) async {
     return await _db
         .from('services')
-        .select('id, title, description, price, price_type, currency, location, is_remote, images, tags, is_active, view_count, inquiry_count, rating, review_count, created_at')
+        .select(
+            'id, title, description, price, price_type, currency, location, is_remote, images, tags, is_active, view_count, inquiry_count, rating, review_count, created_at')
         .eq('provider_id', userId)
         .order('created_at', ascending: false);
   }
@@ -390,11 +400,11 @@ class DatabaseService {
   // ─────────────────────────────────────────────
   // REVIEWS
   // ─────────────────────────────────────────────
-  Future<List<Map<String, dynamic>>> fetchStoreReviews(
-      String storeId) async {
+  Future<List<Map<String, dynamic>>> fetchStoreReviews(String storeId) async {
     return await _db
         .from('reviews')
-        .select('id, rating, body, images, is_verified, created_at, reviewer_id')
+        .select(
+            'id, rating, body, images, is_verified, created_at, reviewer_id')
         .eq('store_id', storeId)
         .order('created_at', ascending: false);
   }

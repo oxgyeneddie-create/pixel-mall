@@ -215,10 +215,8 @@ class _StayDatesScreenState extends State<StayDatesScreen> {
     final full = _isFull(d);
     final isIn = _in == d;
     final isOut = _out == d;
-    final between = _in != null &&
-        _out != null &&
-        d.isAfter(_in!) &&
-        d.isBefore(_out!);
+    final between =
+        _in != null && _out != null && d.isAfter(_in!) && d.isBefore(_out!);
 
     Color? fill;
     Color fg = p.text;

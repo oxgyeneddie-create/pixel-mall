@@ -261,8 +261,9 @@ class _FnbOwnerPanelState extends ConsumerState<FnbOwnerPanel> {
     final store = widget.store;
     final open = _openOrders.length;
     final hours = ref.watch(storeHoursProvider(_storeId)).valueOrNull;
-    final hoursText =
-        hours == null ? 'Opening hours not set' : hours.statusLabel(DateTime.now());
+    final hoursText = hours == null
+        ? 'Opening hours not set'
+        : hours.statusLabel(DateTime.now());
     final about = store.description.trim();
     final location = [
       if (widget.cityName.isNotEmpty) widget.cityName,
@@ -312,9 +313,8 @@ class _FnbOwnerPanelState extends ConsumerState<FnbOwnerPanel> {
                 child: _Tile(
                   label: 'Open orders',
                   value: _ordersLoading ? '—' : '$open',
-                  valueColor: open >= 10
-                      ? PixelColors.error
-                      : PixelColors.success,
+                  valueColor:
+                      open >= 10 ? PixelColors.error : PixelColors.success,
                   color: _tile,
                 ),
               ),
@@ -461,7 +461,9 @@ class _FnbOwnerPanelState extends ConsumerState<FnbOwnerPanel> {
       children: [
         _sectionHeader(
           'Menu',
-          trailing: _items.isEmpty ? null : '$available of ${_items.length} available',
+          trailing: _items.isEmpty
+              ? null
+              : '$available of ${_items.length} available',
         ),
         body,
       ],
@@ -487,7 +489,8 @@ class _FnbOwnerPanelState extends ConsumerState<FnbOwnerPanel> {
           isDark: isDark,
           onTap: _openDeals,
         ),
-        Divider(height: 1, thickness: 1, indent: 16, endIndent: 16, color: border),
+        Divider(
+            height: 1, thickness: 1, indent: 16, endIndent: 16, color: border),
         _OfferRow(
           icon: Icons.campaign_outlined,
           title: 'Announcement',
@@ -505,8 +508,8 @@ class _FnbOwnerPanelState extends ConsumerState<FnbOwnerPanel> {
     final textSecond =
         isDark ? PixelColors.darkTextSecond : PixelColors.lightTextSecond;
     final border = isDark ? PixelColors.darkBorder : PixelColors.lightBorder;
-    final options =
-        ref.watch(fnbOptionsProvider(_storeId)).valueOrNull ?? FnbOptions.defaults;
+    final options = ref.watch(fnbOptionsProvider(_storeId)).valueOrNull ??
+        FnbOptions.defaults;
 
     final open = _openOrders;
     bool offered(MenuOrderType t) {
@@ -559,12 +562,14 @@ class _FnbOwnerPanelState extends ConsumerState<FnbOwnerPanel> {
         ),
       );
     } else {
-      final selected = (_openType != null && types.contains(_openType))
-          ? _openType
-          : null;
+      final selected =
+          (_openType != null && types.contains(_openType)) ? _openType : null;
       final shown = selected == null
           ? const <MenuOrder>[]
-          : [for (final o in open) if (o.orderType == selected) o];
+          : [
+              for (final o in open)
+                if (o.orderType == selected) o
+            ];
 
       body = Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -656,7 +661,8 @@ class _Tile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: 14, vertical: compact ? 10 : 14),
+      padding:
+          EdgeInsets.symmetric(horizontal: 14, vertical: compact ? 10 : 14),
       decoration: BoxDecoration(
         color: color,
         borderRadius: BorderRadius.circular(18),

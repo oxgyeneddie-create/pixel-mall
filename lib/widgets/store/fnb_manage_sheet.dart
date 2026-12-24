@@ -97,8 +97,8 @@ class _ManageSheetState extends ConsumerState<_ManageSheet> {
         isDark ? PixelColors.darkTextPrimary : PixelColors.lightTextPrimary;
     final textSecond =
         isDark ? PixelColors.darkTextSecond : PixelColors.lightTextSecond;
-    final options =
-        ref.watch(fnbOptionsProvider(_storeId)).valueOrNull ?? FnbOptions.defaults;
+    final options = ref.watch(fnbOptionsProvider(_storeId)).valueOrNull ??
+        FnbOptions.defaults;
     final bottomInset = MediaQuery.of(context).padding.bottom;
 
     Widget row({

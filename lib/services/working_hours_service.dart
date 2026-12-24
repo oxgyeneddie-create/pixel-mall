@@ -34,7 +34,8 @@ class WorkingHoursService {
         .eq('id', storeId)
         .select('id');
     if ((rows as List).isEmpty) {
-      throw Exception('Working hours were not saved (no permission or store not found).');
+      throw Exception(
+          'Working hours were not saved (no permission or store not found).');
     }
   }
 }

@@ -71,8 +71,8 @@ class _SchoolProfileEditorScreenState
     if (picked == null) return;
     setState(() => _uploading = true);
     try {
-      final url =
-          await SchoolService.instance.uploadGalleryPhoto(widget.storeId, picked);
+      final url = await SchoolService.instance
+          .uploadGalleryPhoto(widget.storeId, picked);
       if (!mounted) {
         SchoolService.instance.removeGalleryPhoto(url);
         return;
@@ -91,7 +91,8 @@ class _SchoolProfileEditorScreenState
       isScrollControlled: true,
       showDragHandle: true,
       backgroundColor: TalentPalette.of(context).background,
-      builder: (_) => _AgendaSheet(initial: index == null ? null : _agenda[index]),
+      builder: (_) =>
+          _AgendaSheet(initial: index == null ? null : _agenda[index]),
     );
     if (item == null) return;
     setState(() {
@@ -164,7 +165,8 @@ class _SchoolProfileEditorScreenState
               enabled: !_saving,
               maxLength: 120,
               textCapitalization: TextCapitalization.sentences,
-              decoration: schoolInput(context, 'Motto', hint: 'e.g. Knowledge is light'),
+              decoration: schoolInput(context, 'Motto',
+                  hint: 'e.g. Knowledge is light'),
             ),
             header('About the school'),
             TextField(
@@ -177,7 +179,8 @@ class _SchoolProfileEditorScreenState
               decoration: schoolInput(
                 context,
                 'About',
-                hint: 'History, curriculum, boarding or day, fees range, what makes you different',
+                hint:
+                    'History, curriculum, boarding or day, fees range, what makes you different',
               ),
             ),
             header('Photos'),
@@ -200,7 +203,8 @@ class _SchoolProfileEditorScreenState
                   icon: Icon(Icons.add, color: p.accent),
                   label: Text(
                     'Add agenda item',
-                    style: TextStyle(fontWeight: FontWeight.w600, color: p.accent),
+                    style:
+                        TextStyle(fontWeight: FontWeight.w600, color: p.accent),
                   ),
                 ),
               ),
@@ -237,7 +241,8 @@ class _SchoolProfileEditorScreenState
                   placeholder: (_, __) => Container(color: p.border),
                   errorWidget: (_, __, ___) => Container(
                     color: p.border,
-                    child: Icon(Icons.broken_image_outlined, color: p.textSecond),
+                    child:
+                        Icon(Icons.broken_image_outlined, color: p.textSecond),
                   ),
                 ),
               ),
@@ -245,14 +250,17 @@ class _SchoolProfileEditorScreenState
                 top: 4,
                 right: 4,
                 child: GestureDetector(
-                  onTap: _saving ? null : () => setState(() => _gallery.removeAt(i)),
+                  onTap: _saving
+                      ? null
+                      : () => setState(() => _gallery.removeAt(i)),
                   child: Container(
                     padding: const EdgeInsets.all(4),
                     decoration: const BoxDecoration(
                       color: Colors.black54,
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(Icons.close, size: 16, color: Colors.white),
+                    child:
+                        const Icon(Icons.close, size: 16, color: Colors.white),
                   ),
                 ),
               ),
@@ -340,7 +348,8 @@ class _SchoolProfileEditorScreenState
             IconButton(
               tooltip: 'Remove',
               icon: Icon(Icons.delete_outline, color: p.textSecond),
-              onPressed: _saving ? null : () => setState(() => _agenda.removeAt(i)),
+              onPressed:
+                  _saving ? null : () => setState(() => _agenda.removeAt(i)),
             ),
           ],
         ),
@@ -412,7 +421,8 @@ class _AgendaSheetState extends State<_AgendaSheet> {
                 controller: _title,
                 maxLength: 80,
                 textCapitalization: TextCapitalization.sentences,
-                decoration: schoolInput(context, 'What', hint: 'e.g. Term 1 opens'),
+                decoration:
+                    schoolInput(context, 'What', hint: 'e.g. Term 1 opens'),
                 validator: (v) =>
                     (v == null || v.trim().isEmpty) ? 'Enter a title.' : null,
               ),
@@ -420,7 +430,8 @@ class _AgendaSheetState extends State<_AgendaSheet> {
               TextFormField(
                 controller: _date,
                 maxLength: 40,
-                decoration: schoolInput(context, 'When', hint: 'e.g. Mon 12 Jan'),
+                decoration:
+                    schoolInput(context, 'When', hint: 'e.g. Mon 12 Jan'),
               ),
               const SizedBox(height: 4),
               TextFormField(

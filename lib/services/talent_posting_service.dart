@@ -222,7 +222,8 @@ class TalentPostingService {
       );
     }
 
-    final path = '$providerId/${DateTime.now().millisecondsSinceEpoch}_$index.jpg';
+    final path =
+        '$providerId/${DateTime.now().millisecondsSinceEpoch}_$index.jpg';
     await _db.storage.from(_serviceBucket).uploadBinary(
           path,
           bytes,

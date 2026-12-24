@@ -201,10 +201,12 @@ class StoreNearbyCard extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   _Name(name: name, isDark: isDark, fontSize: 13),
-                  _Rating(label: StoreCardText.ratingLabel(shop), isDark: isDark),
+                  _Rating(
+                      label: StoreCardText.ratingLabel(shop), isDark: isDark),
                   _Place(
                     city: cityName,
-                    distance: km == null ? null : StoreCardText.distanceLabel(km),
+                    distance:
+                        km == null ? null : StoreCardText.distanceLabel(km),
                     isDark: isDark,
                   ),
                 ],

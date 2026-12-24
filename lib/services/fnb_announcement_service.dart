@@ -58,7 +58,8 @@ class FnbAnnouncementService {
 
   Future<void> clear(String storeId) async {
     try {
-      await _db.rpc('clear_store_announcement', params: {'p_store_id': storeId});
+      await _db
+          .rpc('clear_store_announcement', params: {'p_store_id': storeId});
     } on PostgrestException catch (e, st) {
       debugPrint('FnbAnnouncementService.clear failed: $e\n$st');
       throw AnnouncementException(_translate(e));
@@ -77,7 +78,7 @@ class FnbAnnouncementService {
 
 /// A centre's live announcement. Auto-disposed so a closed page does not
 /// hold it; invalidate after the owner posts or removes one.
-final fnbAnnouncementProvider = FutureProvider.autoDispose
-    .family<FnbAnnouncement?, String>((ref, storeId) {
+final fnbAnnouncementProvider =
+    FutureProvider.autoDispose.family<FnbAnnouncement?, String>((ref, storeId) {
   return FnbAnnouncementService.instance.fetch(storeId);
 });

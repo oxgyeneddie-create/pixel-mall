@@ -49,8 +49,7 @@ abstract final class MarketCardColors {
   /// reads as a card without needing a visible border.
   static const Color oat = Color(0xFFEDE6D6);
 
-  static Color fill(bool isDark) =>
-      isDark ? PixelColors.darkSurface : oat;
+  static Color fill(bool isDark) => isDark ? PixelColors.darkSurface : oat;
 
   /// The faint outline and the photo/details divider.
   static Color line(bool isDark) =>
@@ -364,8 +363,7 @@ abstract final class _Facade {
   static const double windowInset = 16;
 
   static const double bayWidth = pilasterWidth + StoreCard.width;
-  static const double brickAreaHeight =
-      windowInset * 2 + StoreCard.height;
+  static const double brickAreaHeight = windowInset * 2 + StoreCard.height;
   static const double buildingHeight =
       roofHeight + brickAreaHeight + pavementHeight;
 }

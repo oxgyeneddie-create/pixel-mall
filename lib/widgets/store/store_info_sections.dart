@@ -53,7 +53,8 @@ class StoreExpandableTextState extends State<StoreExpandableText> {
               widget.text,
               style: style,
               maxLines: _expanded ? null : 3,
-              overflow: _expanded ? TextOverflow.visible : TextOverflow.ellipsis,
+              overflow:
+                  _expanded ? TextOverflow.visible : TextOverflow.ellipsis,
             ),
             if (overflows)
               GestureDetector(
@@ -245,20 +246,17 @@ class StoreLocationSection extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: isDark
-                    ? PixelColors.darkSurface
-                    : PixelColors.lightSurface,
+                color:
+                    isDark ? PixelColors.darkSurface : PixelColors.lightSurface,
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(
-                  color: isDark
-                      ? PixelColors.darkBorder
-                      : PixelColors.lightBorder,
+                  color:
+                      isDark ? PixelColors.darkBorder : PixelColors.lightBorder,
                 ),
               ),
               child: Row(
                 children: [
-                  Icon(Icons.location_on_outlined,
-                      size: 18, color: textSecond),
+                  Icon(Icons.location_on_outlined, size: 18, color: textSecond),
                   const SizedBox(width: 8),
                   Text(
                     cityName,

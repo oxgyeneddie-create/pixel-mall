@@ -69,7 +69,8 @@ class _RideRequestPanelState extends ConsumerState<RideRequestPanel> {
     if (widget.isOwn) {
       _channel = service.subscribeStore(
         widget.store.id,
-        onChange: () => ref.invalidate(newRideRequestCountProvider(widget.store.id)),
+        onChange: () =>
+            ref.invalidate(newRideRequestCountProvider(widget.store.id)),
       );
     } else {
       _channel = service.subscribeMine(
@@ -191,8 +192,7 @@ class _RideRequestPanelState extends ConsumerState<RideRequestPanel> {
             if (count > 0)
               Container(
                 margin: const EdgeInsets.only(right: 8),
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
                   color: const Color(0xFFFF3B30),
                   borderRadius: BorderRadius.circular(12),

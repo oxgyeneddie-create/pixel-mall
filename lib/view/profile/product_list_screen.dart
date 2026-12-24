@@ -73,8 +73,8 @@ class _ProductListScreenState extends State<ProductListScreen> {
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text(
               'Delete',
-              style: TextStyle(
-                  color: PMColors.error, fontWeight: FontWeight.w600),
+              style:
+                  TextStyle(color: PMColors.error, fontWeight: FontWeight.w600),
             ),
           ),
         ],

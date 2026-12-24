@@ -63,20 +63,29 @@ class ApplicationModel {
     await Future.delayed(const Duration(milliseconds: 500));
     return [
       ApplicationModel(
-        id: 'app_001', userId: userId, jobId: 'job_101',
-        jobTitle: 'Graphic Designer', companyName: 'Kampala Creative Co.',
+        id: 'app_001',
+        userId: userId,
+        jobId: 'job_101',
+        jobTitle: 'Graphic Designer',
+        companyName: 'Kampala Creative Co.',
         status: ApplicationStatus.viewed,
         appliedAt: DateTime.now().subtract(const Duration(days: 2)),
       ),
       ApplicationModel(
-        id: 'app_002', userId: userId, jobId: 'job_102',
-        jobTitle: 'Social Media Manager', companyName: 'Pixel Agency UG',
+        id: 'app_002',
+        userId: userId,
+        jobId: 'job_102',
+        jobTitle: 'Social Media Manager',
+        companyName: 'Pixel Agency UG',
         status: ApplicationStatus.pending,
         appliedAt: DateTime.now().subtract(const Duration(days: 5)),
       ),
       ApplicationModel(
-        id: 'app_003', userId: userId, jobId: 'job_103',
-        jobTitle: 'Product Photographer', companyName: 'Studio Nairobi',
+        id: 'app_003',
+        userId: userId,
+        jobId: 'job_103',
+        jobTitle: 'Product Photographer',
+        companyName: 'Studio Nairobi',
         status: ApplicationStatus.accepted,
         appliedAt: DateTime.now().subtract(const Duration(days: 10)),
         respondedAt: DateTime.now().subtract(const Duration(days: 7)),
@@ -86,10 +95,14 @@ class ApplicationModel {
 
   String get statusLabel {
     switch (status) {
-      case ApplicationStatus.pending: return 'Pending';
-      case ApplicationStatus.viewed:  return 'Viewed';
-      case ApplicationStatus.accepted: return 'Accepted';
-      case ApplicationStatus.rejected: return 'Rejected';
+      case ApplicationStatus.pending:
+        return 'Pending';
+      case ApplicationStatus.viewed:
+        return 'Viewed';
+      case ApplicationStatus.accepted:
+        return 'Accepted';
+      case ApplicationStatus.rejected:
+        return 'Rejected';
     }
   }
 }

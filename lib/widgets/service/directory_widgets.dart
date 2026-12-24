@@ -314,8 +314,7 @@ class DirectoryCard extends StatelessWidget {
                         spacing: 6,
                         runSpacing: 6,
                         children: [
-                          for (final t in tags.take(_tagsShown))
-                            _Tag(label: t),
+                          for (final t in tags.take(_tagsShown)) _Tag(label: t),
                           if (extra > 0) _Tag(label: '+$extra'),
                         ],
                       ),

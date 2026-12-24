@@ -144,10 +144,10 @@ class _TalentListScreenState extends ConsumerState<TalentListScreen> {
                     itemCount: items.length,
                     // Jobs are flat rows with a divider between them;
                     // services stay as tiles with a gap.
-                    separatorBuilder: (_, i) => items[i].isJob &&
-                            items[i + 1].isJob
-                        ? Divider(height: 1, thickness: 1, color: p.border)
-                        : const SizedBox(height: 12),
+                    separatorBuilder: (_, i) =>
+                        items[i].isJob && items[i + 1].isJob
+                            ? Divider(height: 1, thickness: 1, color: p.border)
+                            : const SizedBox(height: 12),
                     itemBuilder: (context, i) {
                       final item = items[i];
                       return item.isJob

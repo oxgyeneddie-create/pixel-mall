@@ -53,7 +53,10 @@ class FnbBasket extends StateNotifier<List<BasketLine>> {
     final line = BasketLine(item: item, spice: spice, quantity: quantity);
     final index = state.indexWhere((l) => l.key == line.key);
     if (index == -1) {
-      state = [...state, line.withQuantity(quantity.clamp(1, kMaxPerLine).toInt())];
+      state = [
+        ...state,
+        line.withQuantity(quantity.clamp(1, kMaxPerLine).toInt())
+      ];
       return;
     }
     final merged =

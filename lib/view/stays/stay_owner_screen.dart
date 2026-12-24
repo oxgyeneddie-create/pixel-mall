@@ -71,7 +71,8 @@ class _StayOwnerScreenState extends ConsumerState<StayOwnerScreen> {
     try {
       await StayService.instance.respond(b.id, confirm: confirm);
       if (!mounted) return;
-      showStaySnack(context, confirm ? 'Booking confirmed.' : 'Request declined.');
+      showStaySnack(
+          context, confirm ? 'Booking confirmed.' : 'Request declined.');
     } on StayException catch (e) {
       if (!mounted) return;
       showStaySnack(context, e.message);
@@ -187,7 +188,10 @@ class _StayOwnerScreenState extends ConsumerState<StayOwnerScreen> {
         widget.store.id,
         StayDetails(
           type: type,
-          amenities: [for (final a in kStayAmenities) if (amenities.contains(a)) a],
+          amenities: [
+            for (final a in kStayAmenities)
+              if (amenities.contains(a)) a
+          ],
         ),
       );
       ref.invalidate(stayDetailsProvider(widget.store.id));
@@ -203,7 +207,9 @@ class _StayOwnerScreenState extends ConsumerState<StayOwnerScreen> {
   int _freeRooms(StayBooking b, StayRoomType? room, List<StayBooking> all) {
     if (room == null) return 0;
     var peak = 0;
-    for (var d = b.checkIn; d.isBefore(b.checkOut); d = DateTime(d.year, d.month, d.day + 1)) {
+    for (var d = b.checkIn;
+        d.isBefore(b.checkOut);
+        d = DateTime(d.year, d.month, d.day + 1)) {
       var booked = 0;
       for (final o in all) {
         if (o.id != b.id &&
@@ -225,9 +231,8 @@ class _StayOwnerScreenState extends ConsumerState<StayOwnerScreen> {
     final store = widget.store;
     final bookingsAsync = ref.watch(stayStoreBookingsProvider(store.id));
     final roomsAsync = ref.watch(stayOwnerRoomTypesProvider(store.id));
-    final details =
-        ref.watch(stayDetailsProvider(store.id)).valueOrNull ??
-            StayDetails.empty;
+    final details = ref.watch(stayDetailsProvider(store.id)).valueOrNull ??
+        StayDetails.empty;
     final rooms = roomsAsync.valueOrNull ?? const <StayRoomType>[];
     final all = bookingsAsync.valueOrNull ?? const <StayBooking>[];
 
@@ -305,7 +310,8 @@ class _StayOwnerScreenState extends ConsumerState<StayOwnerScreen> {
             if (bookingsAsync.isLoading && all.isEmpty)
               Padding(
                 padding: const EdgeInsets.all(24),
-                child: Center(child: CircularProgressIndicator(color: p.accent)),
+                child:
+                    Center(child: CircularProgressIndicator(color: p.accent)),
               )
             else if (bookingsAsync.hasError && all.isEmpty)
               Text(
@@ -351,7 +357,8 @@ class _StayOwnerScreenState extends ConsumerState<StayOwnerScreen> {
                 onTap: () => _openEditor(r),
                 child: Row(
                   children: [
-                    StayPhoto(url: r.coverUrl, width: 56, height: 56, radius: 12),
+                    StayPhoto(
+                        url: r.coverUrl, width: 56, height: 56, radius: 12),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(
@@ -401,7 +408,8 @@ class _StayOwnerScreenState extends ConsumerState<StayOwnerScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(details.type?.label ?? 'Choose a type', style: p.bodyBold),
+                        Text(details.type?.label ?? 'Choose a type',
+                            style: p.bodyBold),
                         Text(
                           details.amenities.isEmpty
                               ? 'No amenities yet'
@@ -449,8 +457,7 @@ class _RequestCard extends StatelessWidget {
     final waiting = b.status == StayBookingStatus.pending;
     final fits = free != null && free! >= b.rooms;
     final phone = b.guestPhone?.trim() ?? '';
-    final okColor =
-        p.statusColors(StayBookingStatus.confirmed, isDark).$2;
+    final okColor = p.statusColors(StayBookingStatus.confirmed, isDark).$2;
     const badColor = Color(0xFFC0392B);
 
     return StayCard(
@@ -461,7 +468,8 @@ class _RequestCard extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: Text(b.guestName, style: p.bodyBold.copyWith(fontSize: 16)),
+                child:
+                    Text(b.guestName, style: p.bodyBold.copyWith(fontSize: 16)),
               ),
               if (!waiting) StayStatusPill(b.status),
             ],
@@ -483,7 +491,8 @@ class _RequestCard extends StatelessWidget {
               children: [
                 TextSpan(text: formatUgx(b.total), style: p.bodyBold),
                 TextSpan(
-                  text: b.isPayAtHotel ? '  ·  pay at the hotel' : '  ·  online',
+                  text:
+                      b.isPayAtHotel ? '  ·  pay at the hotel' : '  ·  online',
                   style: p.meta,
                 ),
               ],

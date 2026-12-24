@@ -60,7 +60,11 @@ class _RoomTypeEditorScreenState extends State<RoomTypeEditorScreen> {
   late bool _monthly = widget.room?.isMonthly ?? false;
 
   static const _quickNames = [
-    'Studio', '1 Bedroom', '2 Bedroom', 'Single Room', 'Double Room',
+    'Studio',
+    '1 Bedroom',
+    '2 Bedroom',
+    'Single Room',
+    'Double Room',
   ];
 
   late int _maxGuests = widget.room?.maxGuests ?? 2;
@@ -128,7 +132,9 @@ class _RoomTypeEditorScreenState extends State<RoomTypeEditorScreen> {
     final price = int.tryParse(_price.text.trim()) ?? 0;
     final rooms = int.tryParse(_rooms.text.trim()) ?? 0;
     if (name.isEmpty) return showStaySnack(context, 'Give the room a name.');
-    if (price <= 0) return showStaySnack(context, _monthly ? 'Enter the monthly rent.' : 'Enter the price per night.');
+    if (price <= 0)
+      return showStaySnack(context,
+          _monthly ? 'Enter the monthly rent.' : 'Enter the price per night.');
     if (rooms < 1 || rooms > 500) {
       return showStaySnack(context, 'Rooms must be between 1 and 500.');
     }
@@ -205,7 +211,8 @@ class _RoomTypeEditorScreenState extends State<RoomTypeEditorScreen> {
     }
   }
 
-  InputDecoration _field(StayPalette p, String label, {String? hint, String? suffix}) =>
+  InputDecoration _field(StayPalette p, String label,
+          {String? hint, String? suffix}) =>
       InputDecoration(
         labelText: label,
         hintText: hint,
@@ -297,7 +304,8 @@ class _RoomTypeEditorScreenState extends State<RoomTypeEditorScreen> {
                         children: [
                           Icon(Icons.add_a_photo_outlined, color: p.muted),
                           const SizedBox(height: 4),
-                          Text(_photoCount == 0 ? 'Add photos' : 'Add more', style: p.meta),
+                          Text(_photoCount == 0 ? 'Add photos' : 'Add more',
+                              style: p.meta),
                         ],
                       ),
                     ),

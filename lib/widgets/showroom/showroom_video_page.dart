@@ -550,9 +550,7 @@ class _RailButton extends StatelessWidget {
                 height: 46,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: filled
-                      ? PixelColors.orange
-                      : const Color(0x59000000),
+                  color: filled ? PixelColors.orange : const Color(0x59000000),
                 ),
                 child: Icon(icon, size: 24, color: iconColor),
               ),

@@ -34,7 +34,7 @@ class ProductModel {
   final List<String> images;
   final String? videoUrl;
   final int? stock; // DB column is nullable with NO default — app layer
-                     // always writes 0 on create so this stays meaningful.
+  // always writes 0 on create so this stays meaningful.
   final bool isActive;
   final bool isFeatured;
   final int viewCount;

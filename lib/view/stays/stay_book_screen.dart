@@ -240,7 +240,8 @@ class _StayBookScreenState extends State<StayBookScreen> {
                 ),
                 _Row(
                   label: 'Check-in',
-                  value: dates == null ? 'Select date' : stayDayYear(dates.start),
+                  value:
+                      dates == null ? 'Select date' : stayDayYear(dates.start),
                   muted: dates == null,
                   onTap: _pickDates,
                 ),
@@ -252,8 +253,7 @@ class _StayBookScreenState extends State<StayBookScreen> {
                 ),
                 _Row(
                   label: 'Guests',
-                  value:
-                      '$_roomCount ${_roomCount == 1 ? 'room' : 'rooms'} · '
+                  value: '$_roomCount ${_roomCount == 1 ? 'room' : 'rooms'} · '
                       '$_adults ${_adults == 1 ? 'adult' : 'adults'}',
                   onTap: _pickGuests,
                 ),
@@ -287,7 +287,9 @@ class _StayBookScreenState extends State<StayBookScreen> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  dates == null ? 'Total' : 'Total · ${stayNightsLabel(_nights)}',
+                  dates == null
+                      ? 'Total'
+                      : 'Total · ${stayNightsLabel(_nights)}',
                   style: p.bodyBold,
                 ),
                 Text(
@@ -390,7 +392,8 @@ class _Stepper extends StatelessWidget {
           ),
           SizedBox(
             width: 32,
-            child: Text('$value', style: p.bodyBold, textAlign: TextAlign.center),
+            child:
+                Text('$value', style: p.bodyBold, textAlign: TextAlign.center),
           ),
           IconButton(
             tooltip: 'More $label',

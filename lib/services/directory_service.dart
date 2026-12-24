@@ -128,13 +128,11 @@ class DirectoryService {
 
 // ── Providers ───────────────────────────────────────────────────
 
-final ridesProvider =
-    FutureProvider.autoDispose<List<DirectoryListing>>(
+final ridesProvider = FutureProvider.autoDispose<List<DirectoryListing>>(
   (ref) => DirectoryService.instance.fetchRides(),
 );
 
-final schoolsProvider =
-    FutureProvider.autoDispose<List<DirectoryListing>>(
+final schoolsProvider = FutureProvider.autoDispose<List<DirectoryListing>>(
   (ref) => DirectoryService.instance.fetchSchools(),
 );
 

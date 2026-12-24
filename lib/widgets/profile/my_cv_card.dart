@@ -19,8 +19,18 @@ class MyCvCard extends StatelessWidget {
     if (user.cvUpdatedAt == null) return '';
     final d = user.cvUpdatedAt!;
     final months = [
-      'Jan','Feb','Mar','Apr','May','Jun',
-      'Jul','Aug','Sep','Oct','Nov','Dec',
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
     ];
     return 'Updated ${months[d.month - 1]} ${d.day}, ${d.year}';
   }
@@ -29,7 +39,10 @@ class MyCvCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       margin: const EdgeInsets.fromLTRB(
-        PMSpacing.md, PMSpacing.md, PMSpacing.md, 0,
+        PMSpacing.md,
+        PMSpacing.md,
+        PMSpacing.md,
+        0,
       ),
       padding: const EdgeInsets.all(PMSpacing.md),
       decoration: BoxDecoration(
@@ -72,7 +85,8 @@ class MyCvCard extends StatelessWidget {
                     children: [
                       Container(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 7, vertical: 2,
+                          horizontal: 7,
+                          vertical: 2,
                         ),
                         decoration: BoxDecoration(
                           color: PMColors.success.withOpacity(0.1),
@@ -94,7 +108,8 @@ class MyCvCard extends StatelessWidget {
                 else
                   Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 7, vertical: 2,
+                      horizontal: 7,
+                      vertical: 2,
                     ),
                     decoration: BoxDecoration(
                       color: PMColors.error.withOpacity(0.1),

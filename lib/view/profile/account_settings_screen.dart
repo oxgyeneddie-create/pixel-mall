@@ -25,10 +25,15 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
         backgroundColor: PMColors.background,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios, size: 18, color: PMColors.textPrimary),
+          icon: const Icon(Icons.arrow_back_ios,
+              size: 18, color: PMColors.textPrimary),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Text('Account Settings', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: PMColors.textPrimary)),
+        title: const Text('Account Settings',
+            style: TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.w600,
+                color: PMColors.textPrimary)),
         centerTitle: false,
       ),
       body: SingleChildScrollView(
@@ -36,11 +41,15 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-
             // Account section
             const Padding(
               padding: EdgeInsets.only(left: 4, bottom: 8),
-              child: Text('ACCOUNT', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: PMColors.textSecondary, letterSpacing: 0.8)),
+              child: Text('ACCOUNT',
+                  style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: PMColors.textSecondary,
+                      letterSpacing: 0.8)),
             ),
             ClipRRect(
               borderRadius: BorderRadius.circular(PMRadius.card),
@@ -74,7 +83,12 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
             // Preferences section
             const Padding(
               padding: EdgeInsets.only(left: 4, bottom: 8),
-              child: Text('PREFERENCES', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: PMColors.textSecondary, letterSpacing: 0.8)),
+              child: Text('PREFERENCES',
+                  style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: PMColors.textSecondary,
+                      letterSpacing: 0.8)),
             ),
             ClipRRect(
               borderRadius: BorderRadius.circular(PMRadius.card),
@@ -96,7 +110,12 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
             // Privacy section
             const Padding(
               padding: EdgeInsets.only(left: 4, bottom: 8),
-              child: Text('PRIVACY', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: PMColors.textSecondary, letterSpacing: 0.8)),
+              child: Text('PRIVACY',
+                  style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: PMColors.textSecondary,
+                      letterSpacing: 0.8)),
             ),
             ClipRRect(
               borderRadius: BorderRadius.circular(PMRadius.card),
@@ -125,7 +144,12 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
             // Business section
             const Padding(
               padding: EdgeInsets.only(left: 4, bottom: 8),
-              child: Text('BUSINESS', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: PMColors.textSecondary, letterSpacing: 0.8)),
+              child: Text('BUSINESS',
+                  style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: PMColors.textSecondary,
+                      letterSpacing: 0.8)),
             ),
             ClipRRect(
               borderRadius: BorderRadius.circular(PMRadius.card),
@@ -153,7 +177,12 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
             // Danger zone
             const Padding(
               padding: EdgeInsets.only(left: 4, bottom: 8),
-              child: Text('DANGER ZONE', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: PMColors.error, letterSpacing: 0.8)),
+              child: Text('DANGER ZONE',
+                  style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: PMColors.error,
+                      letterSpacing: 0.8)),
             ),
             ClipRRect(
               borderRadius: BorderRadius.circular(PMRadius.card),
@@ -178,12 +207,23 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(PMRadius.card)),
-        title: const Text('Delete Account', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
-        content: const Text('This will permanently delete your account, store, and all data. This cannot be undone.', style: TextStyle(fontSize: 15, height: 1.5)),
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(PMRadius.card)),
+        title: const Text('Delete Account',
+            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
+        content: const Text(
+            'This will permanently delete your account, store, and all data. This cannot be undone.',
+            style: TextStyle(fontSize: 15, height: 1.5)),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel', style: TextStyle(color: PMColors.textSecondary))),
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Delete', style: TextStyle(color: PMColors.error, fontWeight: FontWeight.w600))),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancel',
+                  style: TextStyle(color: PMColors.textSecondary))),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Delete',
+                  style: TextStyle(
+                      color: PMColors.error, fontWeight: FontWeight.w600))),
         ],
       ),
     );
@@ -218,21 +258,41 @@ class _SettingsTile extends StatelessWidget {
           InkWell(
             onTap: onTap,
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: PMSpacing.md, vertical: 14),
+              padding: const EdgeInsets.symmetric(
+                  horizontal: PMSpacing.md, vertical: 14),
               child: Row(
                 children: [
-                  Icon(icon, size: 20, color: isDestructive ? PMColors.error : PMColors.textSecondary),
+                  Icon(icon,
+                      size: 20,
+                      color: isDestructive
+                          ? PMColors.error
+                          : PMColors.textSecondary),
                   const SizedBox(width: 12),
-                  Expanded(child: Text(label, style: TextStyle(fontSize: 15, color: isDestructive ? PMColors.error : PMColors.textPrimary))),
-                  if (value != null) Text(value!, style: const TextStyle(fontSize: 14, color: PMColors.textTertiary)),
+                  Expanded(
+                      child: Text(label,
+                          style: TextStyle(
+                              fontSize: 15,
+                              color: isDestructive
+                                  ? PMColors.error
+                                  : PMColors.textPrimary))),
+                  if (value != null)
+                    Text(value!,
+                        style: const TextStyle(
+                            fontSize: 14, color: PMColors.textTertiary)),
                   const SizedBox(width: 6),
-                  Icon(Icons.chevron_right, size: 18, color: isDestructive ? PMColors.error.withOpacity(0.5) : PMColors.textTertiary),
+                  Icon(Icons.chevron_right,
+                      size: 18,
+                      color: isDestructive
+                          ? PMColors.error.withOpacity(0.5)
+                          : PMColors.textTertiary),
                 ],
               ),
             ),
           ),
           if (!isLast)
-            const Padding(padding: EdgeInsets.only(left: 48), child: Divider(height: 1, color: PMColors.divider)),
+            const Padding(
+                padding: EdgeInsets.only(left: 48),
+                child: Divider(height: 1, color: PMColors.divider)),
         ],
       ),
     );
@@ -263,18 +323,27 @@ class _SettingsToggle extends StatelessWidget {
       child: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: PMSpacing.md, vertical: 10),
+            padding: const EdgeInsets.symmetric(
+                horizontal: PMSpacing.md, vertical: 10),
             child: Row(
               children: [
                 Icon(icon, size: 20, color: PMColors.textSecondary),
                 const SizedBox(width: 12),
-                Expanded(child: Text(label, style: const TextStyle(fontSize: 15, color: PMColors.textPrimary))),
-                Switch.adaptive(value: value, activeColor: PMColors.orange, onChanged: onChanged),
+                Expanded(
+                    child: Text(label,
+                        style: const TextStyle(
+                            fontSize: 15, color: PMColors.textPrimary))),
+                Switch.adaptive(
+                    value: value,
+                    activeColor: PMColors.orange,
+                    onChanged: onChanged),
               ],
             ),
           ),
           if (!isLast)
-            const Padding(padding: EdgeInsets.only(left: 48), child: Divider(height: 1, color: PMColors.divider)),
+            const Padding(
+                padding: EdgeInsets.only(left: 48),
+                child: Divider(height: 1, color: PMColors.divider)),
         ],
       ),
     );

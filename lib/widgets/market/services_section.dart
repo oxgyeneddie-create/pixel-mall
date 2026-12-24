@@ -29,8 +29,7 @@ import '../talent/talent_cards.dart'
 final serviceCategoryCountsProvider =
     FutureProvider<Map<String, int>>((ref) async {
   try {
-    final rows =
-        await Supabase.instance.client.rpc('service_category_counts');
+    final rows = await Supabase.instance.client.rpc('service_category_counts');
     return {
       for (final r in List<Map<String, dynamic>>.from(rows as List))
         r['category_id'] as String: (r['centres'] as num).toInt(),
@@ -68,8 +67,8 @@ class ServicesSection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final categories = ref.watch(talentCategoriesProvider);
-    final counts = ref.watch(serviceCategoryCountsProvider).value ??
-        const <String, int>{};
+    final counts =
+        ref.watch(serviceCategoryCountsProvider).value ?? const <String, int>{};
 
     return categories.when(
       loading: () => const SliverToBoxAdapter(child: SizedBox.shrink()),

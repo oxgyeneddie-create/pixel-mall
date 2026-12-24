@@ -97,16 +97,14 @@ class StoreGoToSection extends StatelessWidget {
                             style: TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.w600,
-                              color: tappable
-                                  ? PixelColors.primary
-                                  : textSecond,
+                              color:
+                                  tappable ? PixelColors.primary : textSecond,
                             ),
                           ),
                           if (tappable && cityName.isNotEmpty)
                             Text(
                               cityName,
-                              style:
-                                  TextStyle(fontSize: 13, color: textSecond),
+                              style: TextStyle(fontSize: 13, color: textSecond),
                             ),
                         ],
                       ),

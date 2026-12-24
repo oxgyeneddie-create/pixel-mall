@@ -246,7 +246,8 @@ class StayFrostedPhoto extends StatelessWidget {
             const ColoredBox(
               color: _fallback,
               child: Center(
-                child: Icon(Icons.hotel_outlined, color: Colors.white30, size: 36),
+                child:
+                    Icon(Icons.hotel_outlined, color: Colors.white30, size: 36),
               ),
             ),
           Align(alignment: Alignment.bottomLeft, child: child),

@@ -23,7 +23,8 @@ class FnbAnnouncementBanner extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final announcement = ref.watch(fnbAnnouncementProvider(storeId)).valueOrNull;
+    final announcement =
+        ref.watch(fnbAnnouncementProvider(storeId)).valueOrNull;
     if (announcement == null) return const SizedBox.shrink();
 
     final textPrimary =

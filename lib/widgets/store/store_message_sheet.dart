@@ -132,9 +132,8 @@ class _MessageSheet extends StatelessWidget {
                 width: 36,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: isDark
-                      ? PixelColors.darkBorder
-                      : PixelColors.lightBorder,
+                  color:
+                      isDark ? PixelColors.darkBorder : PixelColors.lightBorder,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),

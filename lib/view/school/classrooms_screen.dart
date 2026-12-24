@@ -37,7 +37,8 @@ class _ClassroomsScreenState extends State<ClassroomsScreen> {
 
   Future<void> _load() async {
     try {
-      final rooms = await SchoolService.instance.fetchClassrooms(widget.storeId);
+      final rooms =
+          await SchoolService.instance.fetchClassrooms(widget.storeId);
       if (!mounted) return;
       setState(() {
         _rooms = rooms;
@@ -77,7 +78,8 @@ class _ClassroomsScreenState extends State<ClassroomsScreen> {
 
     Widget body;
     if (_error != null && rooms == null) {
-      body = SchoolMessage(text: _error!, actionLabel: 'Retry', onAction: _load);
+      body =
+          SchoolMessage(text: _error!, actionLabel: 'Retry', onAction: _load);
     } else if (rooms == null) {
       body = Center(child: CircularProgressIndicator(color: p.accent));
     } else if (rooms.isEmpty) {
@@ -196,9 +198,11 @@ class _CreateSheetState extends State<_CreateSheet> {
                 enabled: !_saving,
                 maxLength: 40,
                 textCapitalization: TextCapitalization.characters,
-                decoration: schoolInput(context, 'Name', hint: 'e.g. S3 or P.5 Blue'),
-                validator: (v) =>
-                    (v == null || v.trim().isEmpty) ? 'Give the classroom a name.' : null,
+                decoration:
+                    schoolInput(context, 'Name', hint: 'e.g. S3 or P.5 Blue'),
+                validator: (v) => (v == null || v.trim().isEmpty)
+                    ? 'Give the classroom a name.'
+                    : null,
               ),
               TextFormField(
                 controller: _level,
@@ -236,10 +240,12 @@ class _CreateSheetState extends State<_CreateSheet> {
               Text(
                 'Write the password down before you save: it cannot be shown '
                 'again. You can set a new one any time.',
-                style: TextStyle(fontSize: 13, height: 1.4, color: p.textSecond),
+                style:
+                    TextStyle(fontSize: 13, height: 1.4, color: p.textSecond),
               ),
               const SizedBox(height: 16),
-              SchoolButton(label: 'Create classroom', busy: _saving, onPressed: _save),
+              SchoolButton(
+                  label: 'Create classroom', busy: _saving, onPressed: _save),
             ],
           ),
         ),

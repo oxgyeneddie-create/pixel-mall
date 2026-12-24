@@ -32,7 +32,10 @@ List<SpiceLevel> parseSpiceLevels(dynamic raw) {
       if (SpiceLevel.fromKey(key is String ? key : null) case final level?)
         level,
   };
-  return [for (final level in SpiceLevel.values) if (found.contains(level)) level];
+  return [
+    for (final level in SpiceLevel.values)
+      if (found.contains(level)) level
+  ];
 }
 
 class MenuItem {
@@ -91,15 +94,13 @@ class MenuItem {
 
   /// What the customer pays. Same rounding as menu_item_effective_price() in
   /// the database (whole shillings); the database is the one that charges.
-  num get effectivePrice => hasDeal
-      ? (price * (100 - discountPercent!) / 100).round()
-      : price;
+  num get effectivePrice =>
+      hasDeal ? (price * (100 - discountPercent!) / 100).round() : price;
 
   /// Time left on a deal that has an end, or null.
-  Duration? get dealTimeLeft =>
-      hasDeal && discountEndsAt != null
-          ? discountEndsAt!.difference(DateTime.now())
-          : null;
+  Duration? get dealTimeLeft => hasDeal && discountEndsAt != null
+      ? discountEndsAt!.difference(DateTime.now())
+      : null;
 
   bool get hasReviews => reviewCount > 0;
 
@@ -221,9 +222,7 @@ List<MenuSection> groupBySection(List<MenuItem> items) {
   final titles = byTitle.keys.toList()
     ..sort((a, b) {
       final byRank = rank(a).compareTo(rank(b));
-      return byRank != 0
-          ? byRank
-          : a.toLowerCase().compareTo(b.toLowerCase());
+      return byRank != 0 ? byRank : a.toLowerCase().compareTo(b.toLowerCase());
     });
 
   return [for (final t in titles) MenuSection(t, byTitle[t]!)];

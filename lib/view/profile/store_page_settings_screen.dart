@@ -114,7 +114,8 @@ class _StorePageSettingsScreenState extends State<StorePageSettingsScreen> {
       _loadError = null;
     });
     try {
-      final extras = await StorePageService.instance.fetchExtras(widget.storeId);
+      final extras =
+          await StorePageService.instance.fetchExtras(widget.storeId);
       if (!mounted) return;
       setState(() {
         _whatsappEnabled = extras.whatsappEnabled && _hasNumber;

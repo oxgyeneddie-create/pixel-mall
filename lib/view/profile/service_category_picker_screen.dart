@@ -113,7 +113,8 @@ class _ServiceCategoryPickerScreenState
     String? ownedId;
     try {
       final user = await DatabaseService.instance.fetchCurrentUser();
-      if (user == null) throw const StoreException('Please sign in to continue.');
+      if (user == null)
+        throw const StoreException('Please sign in to continue.');
       final centres =
           await StoreService.instance.fetchMyServiceCentres(ownerId: user.id);
       for (final c in centres) {
@@ -228,7 +229,10 @@ class _ServiceCategoryPickerScreenState
         const SliverToBoxAdapter(
           child: Padding(
             padding: EdgeInsets.fromLTRB(
-              PMSpacing.md, PMSpacing.sm, PMSpacing.md, PMSpacing.md,
+              PMSpacing.md,
+              PMSpacing.sm,
+              PMSpacing.md,
+              PMSpacing.md,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -249,7 +253,10 @@ class _ServiceCategoryPickerScreenState
         ),
         SliverPadding(
           padding: const EdgeInsets.fromLTRB(
-            PMSpacing.md, 0, PMSpacing.md, PMSpacing.xl,
+            PMSpacing.md,
+            0,
+            PMSpacing.md,
+            PMSpacing.xl,
           ),
           sliver: SliverGrid(
             gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(

@@ -328,8 +328,7 @@ final regionJobsProvider = FutureProvider<RegionJobs>((ref) async {
     final rows = await _db
         .from('jobs')
         .select(_jobColumns)
-        .inFilter('id', [for (final n in nearby) n.id])
-        .eq('status', 'open');
+        .inFilter('id', [for (final n in nearby) n.id]).eq('status', 'open');
     final byId = {
       for (final r in rows) (r['id'] as String): Json.from(r as Map),
     };

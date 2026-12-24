@@ -37,10 +37,8 @@ class StoreService {
   /// Returns all categories: [{id, name}, ...]
   Future<List<Map<String, dynamic>>> fetchCategories() async {
     try {
-      final rows = await _db
-          .from('categories')
-          .select('id, name')
-          .order('name');
+      final rows =
+          await _db.from('categories').select('id, name').order('name');
       return List<Map<String, dynamic>>.from(rows);
     } on PostgrestException catch (e) {
       throw StoreException(_translatePostgrestError(e));
@@ -80,14 +78,14 @@ class StoreService {
     required String description,
     required String categoryId,
     required String cityCode,
-    required String whatsappNumber,   // param name matches screen
-    File?           coverImageFile,   // param name matches screen
-    File?           logoFile,         // param name matches screen
-    String?         location,
-    double?         lat,
-    double?         lng,
-    String          storeType = 'product', // 'product' | 'service'
-    String          providerType = 'organization', // service centres only
+    required String whatsappNumber, // param name matches screen
+    File? coverImageFile, // param name matches screen
+    File? logoFile, // param name matches screen
+    String? location,
+    double? lat,
+    double? lng,
+    String storeType = 'product', // 'product' | 'service'
+    String providerType = 'organization', // service centres only
   }) async {
     final user = _db.auth.currentUser;
     if (user == null) throw const StoreException('Not authenticated.');
@@ -99,15 +97,15 @@ class StoreService {
             ? 'create_service_centre_with_id'
             : 'create_store_with_id',
         params: {
-          'p_owner_id':    user.id,
-          'p_name':        name.trim(),
+          'p_owner_id': user.id,
+          'p_name': name.trim(),
           'p_description': description.trim(),
           'p_category_id': categoryId,
-          'p_city_code':   cityCode.toUpperCase(),
-          'p_whatsapp':    whatsappNumber.trim(),
-          'p_location':    location,
-          'p_lat':         lat,
-          'p_lng':         lng,
+          'p_city_code': cityCode.toUpperCase(),
+          'p_whatsapp': whatsappNumber.trim(),
+          'p_location': location,
+          'p_lat': lat,
+          'p_lng': lng,
           if (storeType == 'service') 'p_provider_type': providerType,
         },
       ) as Map<String, dynamic>;
@@ -122,8 +120,8 @@ class StoreService {
         try {
           coverUrl = await uploadImage(
             storeId: storeId,
-            bucket:  'store-covers',
-            file:    coverImageFile,
+            bucket: 'store-covers',
+            file: coverImageFile,
           );
         } catch (_) {
           // Image upload failed — store is still created successfully
@@ -134,8 +132,8 @@ class StoreService {
         try {
           logoUrl = await uploadImage(
             storeId: storeId,
-            bucket:  'store-logos',
-            file:    logoFile,
+            bucket: 'store-logos',
+            file: logoFile,
           );
         } catch (_) {
           // Image upload failed — store is still created successfully
@@ -145,9 +143,9 @@ class StoreService {
       // Step 3 — Patch image URLs onto the store row if we got any
       if (coverUrl != null || logoUrl != null) {
         await _patchImages(
-          storeId:  storeId,
+          storeId: storeId,
           coverUrl: coverUrl,
-          logoUrl:  logoUrl,
+          logoUrl: logoUrl,
         );
       }
 
@@ -169,7 +167,7 @@ class StoreService {
   }) async {
     final patch = <String, dynamic>{};
     if (coverUrl != null) patch['cover_url'] = coverUrl;
-    if (logoUrl  != null) patch['logo_url']  = logoUrl;
+    if (logoUrl != null) patch['logo_url'] = logoUrl;
     if (patch.isEmpty) return;
     await _db.from('stores').update(patch).eq('id', storeId);
   }
@@ -194,7 +192,7 @@ class StoreService {
             'categories!category_id(name)',
           )
           .eq('owner_id', user.id)
-            .eq('store_type', 'product')
+          .eq('store_type', 'product')
           .eq('is_active', true)
           .maybeSingle();
 
@@ -272,14 +270,14 @@ class StoreService {
     double? lng,
     String? coverUrl,
     String? logoUrl,
-    bool?   isActive,
+    bool? isActive,
   }) async {
     final patch = <String, dynamic>{};
-    if (name        != null) patch['name']        = name.trim();
+    if (name != null) patch['name'] = name.trim();
     if (description != null) patch['description'] = description.trim();
-    if (whatsapp    != null) patch['whatsapp']    = whatsapp.trim();
+    if (whatsapp != null) patch['whatsapp'] = whatsapp.trim();
     // An empty address clears the column.
-    if (location    != null) {
+    if (location != null) {
       patch['location'] = location.trim().isEmpty ? null : location.trim();
     }
     // The pin only moves as a pair.
@@ -287,9 +285,9 @@ class StoreService {
       patch['lat'] = lat;
       patch['lng'] = lng;
     }
-    if (coverUrl    != null) patch['cover_url']   = coverUrl;
-    if (logoUrl     != null) patch['logo_url']    = logoUrl;
-    if (isActive    != null) patch['is_active']   = isActive;
+    if (coverUrl != null) patch['cover_url'] = coverUrl;
+    if (logoUrl != null) patch['logo_url'] = logoUrl;
+    if (isActive != null) patch['is_active'] = isActive;
 
     if (patch.isEmpty) return fetchStoreById(storeId);
 
@@ -310,20 +308,20 @@ class StoreService {
   Future<String> uploadImage({
     required String storeId,
     required String bucket,
-    required File   file,
+    required File file,
   }) async {
-    final ext  = file.path.split('.').last.toLowerCase();
+    final ext = file.path.split('.').last.toLowerCase();
     final path = '$storeId/${DateTime.now().millisecondsSinceEpoch}.$ext';
 
     try {
       await _db.storage.from(bucket).upload(
-        path,
-        file,
-        fileOptions: FileOptions(
-          upsert: true,
-          contentType: mimeTypeForPath(file.path),
-        ),
-      );
+            path,
+            file,
+            fileOptions: FileOptions(
+              upsert: true,
+              contentType: mimeTypeForPath(file.path),
+            ),
+          );
       return _db.storage.from(bucket).getPublicUrl(path);
     } on StorageException catch (e) {
       throw StoreException('Image upload failed: ${e.message}');

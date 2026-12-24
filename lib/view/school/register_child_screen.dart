@@ -79,9 +79,10 @@ class _RegisterChildScreenState extends ConsumerState<RegisterChildScreen> {
           .eq('auth_id', uid)
           .maybeSingle();
       if (row == null || !mounted) return;
-      final name = ((row['display_name'] as String?)?.trim().isNotEmpty ?? false)
-          ? (row['display_name'] as String).trim()
-          : ((row['username'] as String?) ?? '').trim();
+      final name =
+          ((row['display_name'] as String?)?.trim().isNotEmpty ?? false)
+              ? (row['display_name'] as String).trim()
+              : ((row['username'] as String?) ?? '').trim();
       final phone = ((row['phone'] as String?) ?? '').trim();
       if (_guardian.text.isEmpty && name.isNotEmpty) _guardian.text = name;
       if (_phone.text.isEmpty && phone.isNotEmpty) _phone.text = phone;
@@ -140,7 +141,8 @@ class _RegisterChildScreenState extends ConsumerState<RegisterChildScreen> {
               Text(
                 'Register at ${widget.store.name}. The school will review it '
                 "and, if it accepts, give your $word an ID.",
-                style: TextStyle(fontSize: 14, height: 1.4, color: p.textSecond),
+                style:
+                    TextStyle(fontSize: 14, height: 1.4, color: p.textSecond),
               ),
               gap(20),
               Text(
@@ -160,10 +162,12 @@ class _RegisterChildScreenState extends ConsumerState<RegisterChildScreen> {
                     ChoiceChip(
                       label: Text(l.label),
                       selected: _level == l,
-                      onSelected: _saving ? null : (_) => setState(() => _level = l),
+                      onSelected:
+                          _saving ? null : (_) => setState(() => _level = l),
                       selectedColor: p.accent,
                       backgroundColor: p.surface,
-                      side: BorderSide(color: _level == l ? p.accent : p.border),
+                      side:
+                          BorderSide(color: _level == l ? p.accent : p.border),
                       labelStyle: TextStyle(
                         fontWeight: FontWeight.w600,
                         color: _level == l ? p.onAccent : p.textPrimary,

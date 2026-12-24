@@ -41,7 +41,6 @@ import 'stays/stays_home_screen.dart';
 import 'talent/people_list_screen.dart';
 import 'talent/talent_list_screen.dart';
 import 'talent/talent_navigation.dart';
-import '../utils/photo_shape.dart';
 
 // ─────────────────────────────────────────
 //  WER HAND-OFF
@@ -221,7 +220,8 @@ class TalentView extends ConsumerWidget {
     }
     switch (result.status) {
       case LocationStatus.serviceDisabled:
-        _notify(context, 'Turn on location on your phone to see jobs near you.');
+        _notify(
+            context, 'Turn on location on your phone to see jobs near you.');
       case LocationStatus.permissionDeniedForever:
         _notify(
           context,
@@ -402,8 +402,7 @@ class TalentView extends ConsumerWidget {
                           InkWell(
                             onTap: () => _push(context, _careersList),
                             child: Padding(
-                              padding:
-                                  const EdgeInsets.symmetric(vertical: 14),
+                              padding: const EdgeInsets.symmetric(vertical: 14),
                               child: Center(
                                 child: Text(
                                   'See more jobs',
@@ -466,7 +465,8 @@ class TalentView extends ConsumerWidget {
                       height: _regionCardHeight,
                       child: ListView.separated(
                         scrollDirection: Axis.horizontal,
-                        padding: const EdgeInsets.symmetric(horizontal: sidePad),
+                        padding:
+                            const EdgeInsets.symmetric(horizontal: sidePad),
                         itemCount: result.jobs.length,
                         separatorBuilder: (_, __) => const SizedBox(width: 12),
                         itemBuilder: (context, i) {
@@ -696,8 +696,7 @@ class _SectionHeader extends StatelessWidget {
             TextButton(
               onPressed: onSeeMore,
               style: TextButton.styleFrom(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 minimumSize: Size.zero,
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 foregroundColor: palette.link,
@@ -751,7 +750,7 @@ class _ServiceBanner extends StatelessWidget {
             width: _bannerWidth,
             height: _bannerHeight,
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(kPhotoRadius),
+              borderRadius: BorderRadius.circular(18),
               child: Stack(
                 fit: StackFit.expand,
                 children: [

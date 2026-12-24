@@ -127,9 +127,8 @@ class _ShowroomPlayerScreenState extends State<ShowroomPlayerScreen>
   }
 
   void _trimControllers() {
-    final stale = _controllers.keys
-        .where((k) => k != _index && k != _index + 1)
-        .toList();
+    final stale =
+        _controllers.keys.where((k) => k != _index && k != _index + 1).toList();
     for (final k in stale) {
       final c = _controllers.remove(k);
       if (c != null) unawaited(c.dispose());
@@ -203,7 +202,8 @@ class _ShowroomPlayerScreenState extends State<ShowroomPlayerScreen>
     final storeId = _videos[i].storeId;
     if (storeId == null || _following.containsKey(storeId)) return;
     try {
-      final following = await ShowroomService.instance.isFollowingStore(storeId);
+      final following =
+          await ShowroomService.instance.isFollowingStore(storeId);
       if (!mounted || following == null) return;
       setState(() => _following[storeId] = following);
     } on ShowroomException catch (e) {
@@ -339,7 +339,8 @@ class _ShowroomPlayerScreenState extends State<ShowroomPlayerScreen>
                   controller: _controllers[i],
                   hasFailed: _failed.contains(i),
                   isPaused: i == _index && _userPaused,
-                  isFollowing: storeId != null && (_following[storeId] ?? false),
+                  isFollowing:
+                      storeId != null && (_following[storeId] ?? false),
                   onTogglePlay: _togglePlay,
                   onLike: () => _toggleLike(i),
                   onFollow: () => _toggleFollow(i),

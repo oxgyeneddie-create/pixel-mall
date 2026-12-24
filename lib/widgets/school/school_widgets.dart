@@ -109,7 +109,10 @@ class SchoolButton extends StatelessWidget {
         : Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (icon != null) ...[Icon(icon, size: 18), const SizedBox(width: 8)],
+              if (icon != null) ...[
+                Icon(icon, size: 18),
+                const SizedBox(width: 8)
+              ],
               Text(label),
             ],
           );
@@ -255,7 +258,8 @@ class SchoolMessage extends StatelessWidget {
                 onPressed: onAction,
                 child: Text(
                   actionLabel!,
-                  style: TextStyle(fontWeight: FontWeight.w600, color: p.accent),
+                  style:
+                      TextStyle(fontWeight: FontWeight.w600, color: p.accent),
                 ),
               ),
             ],
@@ -357,8 +361,18 @@ class SchoolDateField extends StatelessWidget {
   final VoidCallback? onClear;
 
   static const _months = [
-    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
   ];
 
   @override

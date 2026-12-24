@@ -37,11 +37,8 @@ class ProductService {
   }
 
   Future<ProductModel> fetchProductById(String productId) async {
-    final row = await _client
-        .from('products')
-        .select()
-        .eq('id', productId)
-        .single();
+    final row =
+        await _client.from('products').select().eq('id', productId).single();
     return ProductModel.fromMap(row);
   }
 
@@ -73,10 +70,9 @@ class ProductService {
         .insert({
           'store_id': storeId,
           'title': title.trim(),
-          'description':
-              (description == null || description.trim().isEmpty)
-                  ? null
-                  : description.trim(),
+          'description': (description == null || description.trim().isEmpty)
+              ? null
+              : description.trim(),
           'price': price,
           'compare_price': comparePrice,
           'category_id': categoryId,
@@ -122,8 +118,7 @@ class ProductService {
   Future<void> setActive(String productId, bool isActive) async {
     await _client
         .from('products')
-        .update({'is_active': isActive})
-        .eq('id', productId);
+        .update({'is_active': isActive}).eq('id', productId);
   }
 
   /// Uploads one product image and returns its public URL. Scoped by

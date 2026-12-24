@@ -304,7 +304,9 @@ class _PostJobScreenState extends State<PostJobScreen> {
                         hint: '300000',
                         maxLength: 12,
                         keyboardType: TextInputType.number,
-                        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly
+                        ],
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -315,7 +317,9 @@ class _PostJobScreenState extends State<PostJobScreen> {
                         hint: '500000',
                         maxLength: 12,
                         keyboardType: TextInputType.number,
-                        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly
+                        ],
                         validator: (v) {
                           final max = _parseAmount(v ?? '');
                           final min = _parseAmount(_minCon.text);

@@ -66,7 +66,10 @@ class ProviderTypeScreen extends StatelessWidget {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(
-              PMSpacing.md, PMSpacing.sm, PMSpacing.md, PMSpacing.md,
+              PMSpacing.md,
+              PMSpacing.sm,
+              PMSpacing.md,
+              PMSpacing.md,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

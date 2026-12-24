@@ -54,8 +54,8 @@ class _StayExploreScreenState extends ConsumerState<StayExploreScreen> {
   Widget build(BuildContext context) {
     final p = StayPalette.of(context);
     final listings = ref.watch(stayListingsProvider);
-    final cityNames =
-        ref.watch(stayCityNamesProvider).valueOrNull ?? const <String, String>{};
+    final cityNames = ref.watch(stayCityNamesProvider).valueOrNull ??
+        const <String, String>{};
 
     return Scaffold(
       backgroundColor: p.bg,

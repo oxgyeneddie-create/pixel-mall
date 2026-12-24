@@ -117,8 +117,7 @@ void showWeekHoursSheet(BuildContext context, WorkingHours hours, bool isDark) {
                     Expanded(
                       child: hours.days[k] == null
                           ? Text('Closed',
-                              style:
-                                  TextStyle(fontSize: 14, color: textSecond))
+                              style: TextStyle(fontSize: 14, color: textSecond))
                           : Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
@@ -150,7 +149,6 @@ void showWeekHoursSheet(BuildContext context, WorkingHours hours, bool isDark) {
     ),
   );
 }
-
 
 /// Two-line opening status for the header, right-aligned:
 ///

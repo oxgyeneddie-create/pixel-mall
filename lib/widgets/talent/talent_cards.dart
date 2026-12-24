@@ -119,7 +119,7 @@ String _sentenceCase(String raw) {
 class TalentCategoryVisuals {
   TalentCategoryVisuals._();
 
-   static const Map<String, IconData> _icons = {
+  static const Map<String, IconData> _icons = {
     'finance': Icons.account_balance_outlined,
     'transport': Icons.local_taxi_outlined,
     'education': Icons.school_outlined,
@@ -309,10 +309,12 @@ class TalentJobCard extends StatelessWidget {
             .toString();
     final isRemote = job['is_remote'] == true;
     final jobType = job['job_type']?.toString();
-    final place =
-        isRemote ? 'Remote' : (job['location']?.toString() ?? 'Location not set');
-    final location =
-        distanceKm == null ? place : '$place · ${formatDistanceKm(distanceKm!)}';
+    final place = isRemote
+        ? 'Remote'
+        : (job['location']?.toString() ?? 'Location not set');
+    final location = distanceKm == null
+        ? place
+        : '$place · ${formatDistanceKm(distanceKm!)}';
 
     return _CardShell(
       palette: p,

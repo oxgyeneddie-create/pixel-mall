@@ -67,7 +67,10 @@ Future<List<Applicant>> fetchApplicants(String jobId) async {
 
     final ids = {for (final a in apps) a['applicant_id'] as String}.toList();
     final results = await Future.wait([
-      db.from('talent_profiles').select(_profileColumns).inFilter('user_id', ids),
+      db
+          .from('talent_profiles')
+          .select(_profileColumns)
+          .inFilter('user_id', ids),
       db
           .from('talent_private')
           .select('user_id, phone, email, age')

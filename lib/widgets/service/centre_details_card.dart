@@ -68,7 +68,8 @@ class _CentreDetailsCardState extends ConsumerState<CentreDetailsCard> {
     } catch (e, st) {
       debugPrint('CentreDetailsCard availability failed: $e\n$st');
       if (mounted) {
-        _snack(e is DirectoryException ? e.message : "Couldn't save. Try again.");
+        _snack(
+            e is DirectoryException ? e.message : "Couldn't save. Try again.");
       }
     } finally {
       if (mounted) setState(() => _savingAvailability = false);
@@ -87,7 +88,8 @@ class _CentreDetailsCardState extends ConsumerState<CentreDetailsCard> {
     } catch (e, st) {
       debugPrint('CentreDetailsCard delivery failed: $e\n$st');
       if (mounted) {
-        _snack(e is DirectoryException ? e.message : "Couldn't save. Try again.");
+        _snack(
+            e is DirectoryException ? e.message : "Couldn't save. Try again.");
       }
     } finally {
       if (mounted) setState(() => _savingDelivery = false);

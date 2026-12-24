@@ -55,7 +55,8 @@ class _EnterClassroomScreenState extends ConsumerState<EnterClassroomScreen> {
 
   Future<void> _load() async {
     try {
-      final rooms = await SchoolService.instance.fetchClassrooms(widget.store.id);
+      final rooms =
+          await SchoolService.instance.fetchClassrooms(widget.store.id);
       if (!mounted) return;
       setState(() {
         _rooms = rooms;
@@ -108,7 +109,8 @@ class _EnterClassroomScreenState extends ConsumerState<EnterClassroomScreen> {
 
     Widget body;
     if (_error != null && rooms == null) {
-      body = SchoolMessage(text: _error!, actionLabel: 'Retry', onAction: _load);
+      body =
+          SchoolMessage(text: _error!, actionLabel: 'Retry', onAction: _load);
     } else if (rooms == null) {
       body = Center(child: CircularProgressIndicator(color: p.accent));
     } else if (rooms.isEmpty) {
@@ -138,7 +140,9 @@ class _EnterClassroomScreenState extends ConsumerState<EnterClassroomScreen> {
                   DropdownMenuItem(
                     value: r,
                     child: Text(
-                      r.levelLabel.isEmpty ? r.name : '${r.name}  ·  ${r.levelLabel}',
+                      r.levelLabel.isEmpty
+                          ? r.name
+                          : '${r.name}  ·  ${r.levelLabel}',
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
@@ -152,7 +156,8 @@ class _EnterClassroomScreenState extends ConsumerState<EnterClassroomScreen> {
               textCapitalization: TextCapitalization.characters,
               autocorrect: false,
               enableSuggestions: false,
-              decoration: schoolInput(context, 'Pupil or student ID', hint: 'e.g. KING-0427'),
+              decoration: schoolInput(context, 'Pupil or student ID',
+                  hint: 'e.g. KING-0427'),
               validator: (v) =>
                   (v == null || v.trim().length < 4) ? 'Enter the ID.' : null,
             ),
@@ -181,11 +186,13 @@ class _EnterClassroomScreenState extends ConsumerState<EnterClassroomScreen> {
                 child: Text(
                   'Still not working? Ask the school for the ID and the '
                   'password again.',
-                  style: TextStyle(fontSize: 13, height: 1.4, color: p.textSecond),
+                  style:
+                      TextStyle(fontSize: 13, height: 1.4, color: p.textSecond),
                 ),
               ),
             const SizedBox(height: 20),
-            SchoolButton(label: 'Enter classroom', busy: _entering, onPressed: _enter),
+            SchoolButton(
+                label: 'Enter classroom', busy: _entering, onPressed: _enter),
           ],
         ),
       );

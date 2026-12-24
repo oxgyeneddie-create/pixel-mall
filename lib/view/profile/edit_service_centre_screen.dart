@@ -414,7 +414,8 @@ class _EditServiceCentreScreenState extends State<EditServiceCentreScreen> {
             children: [
               _header(),
               SizedBox(
-                height: _isWorkshop ? PMSpacing.md : _logoSize / 2 + PMSpacing.md,
+                height:
+                    _isWorkshop ? PMSpacing.md : _logoSize / 2 + PMSpacing.md,
               ),
               _section(
                 'Details',

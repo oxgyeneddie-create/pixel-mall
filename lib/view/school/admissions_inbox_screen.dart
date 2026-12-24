@@ -98,12 +98,14 @@ class _AdmissionsInboxScreenState extends ConsumerState<AdmissionsInboxScreen> {
                   maxLength: 40,
                   autofocus: true,
                   textCapitalization: TextCapitalization.characters,
-                  decoration: schoolInput(context, 'Class', hint: 'e.g. P.4 or S.1'),
+                  decoration:
+                      schoolInput(context, 'Class', hint: 'e.g. P.4 or S.1'),
                 ),
                 const SizedBox(height: 8),
                 SchoolButton(
                   label: 'Accept',
-                  onPressed: () => Navigator.of(ctx).pop(controller.text.trim()),
+                  onPressed: () =>
+                      Navigator.of(ctx).pop(controller.text.trim()),
                 ),
               ],
             ),
@@ -165,7 +167,8 @@ class _AdmissionsInboxScreenState extends ConsumerState<AdmissionsInboxScreen> {
                 SchoolButton(
                   label: 'Decline',
                   outlined: true,
-                  onPressed: () => Navigator.of(ctx).pop(controller.text.trim()),
+                  onPressed: () =>
+                      Navigator.of(ctx).pop(controller.text.trim()),
                 ),
               ],
             ),
@@ -225,7 +228,8 @@ class _AdmissionsInboxScreenState extends ConsumerState<AdmissionsInboxScreen> {
               Text(
                 "This is ${a.childName}'s ID. The parent can see it on your "
                 'school page; you can read it out too.',
-                style: TextStyle(fontSize: 14, height: 1.4, color: p.textSecond),
+                style:
+                    TextStyle(fontSize: 14, height: 1.4, color: p.textSecond),
               ),
               const SizedBox(height: 14),
               SchoolCodeChip(code),
@@ -249,7 +253,8 @@ class _AdmissionsInboxScreenState extends ConsumerState<AdmissionsInboxScreen> {
 
     Widget body;
     if (_error != null && items == null) {
-      body = SchoolMessage(text: _error!, actionLabel: 'Retry', onAction: _load);
+      body =
+          SchoolMessage(text: _error!, actionLabel: 'Retry', onAction: _load);
     } else if (items == null) {
       body = Center(child: CircularProgressIndicator(color: p.accent));
     } else if (items.isEmpty) {
@@ -328,7 +333,9 @@ class _AdmissionsInboxScreenState extends ConsumerState<AdmissionsInboxScreen> {
               ),
               if (!pending)
                 SchoolTag(
-                  a.status == AdmissionStatus.approved ? 'Accepted' : 'Declined',
+                  a.status == AdmissionStatus.approved
+                      ? 'Accepted'
+                      : 'Declined',
                   good: a.status == AdmissionStatus.approved,
                 ),
             ],
@@ -371,7 +378,8 @@ class _AdmissionsInboxScreenState extends ConsumerState<AdmissionsInboxScreen> {
               padding: const EdgeInsets.only(top: 6),
               child: Text(
                 a.note,
-                style: TextStyle(fontSize: 14, height: 1.4, color: p.textPrimary),
+                style:
+                    TextStyle(fontSize: 14, height: 1.4, color: p.textPrimary),
               ),
             ),
           if (a.status == AdmissionStatus.approved && a.studentCode != null)
@@ -382,7 +390,8 @@ class _AdmissionsInboxScreenState extends ConsumerState<AdmissionsInboxScreen> {
                 child: SchoolCodeChip(a.studentCode!),
               ),
             ),
-          if (a.status == AdmissionStatus.declined && a.declineReason.isNotEmpty)
+          if (a.status == AdmissionStatus.declined &&
+              a.declineReason.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 6),
               child: Text(

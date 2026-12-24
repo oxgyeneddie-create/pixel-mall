@@ -147,9 +147,8 @@ class _CareerScreenState extends State<CareerScreen> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: PMTextStyles.caption.copyWith(
-                      color: visible
-                          ? PMColors.success
-                          : PMColors.textSecondary,
+                      color:
+                          visible ? PMColors.success : PMColors.textSecondary,
                     ),
                   ),
                 ],

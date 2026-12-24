@@ -121,7 +121,8 @@ class LocationService {
       );
     } catch (e, st) {
       debugPrint('getCurrentSnapshot failed: $e\n$st');
-      return LocationResult(status: LocationStatus.error, message: e.toString());
+      return LocationResult(
+          status: LocationStatus.error, message: e.toString());
     }
   }
 

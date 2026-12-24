@@ -94,7 +94,10 @@ class PMSectionHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(
-        PMSpacing.md, PMSpacing.lg, PMSpacing.md, PMSpacing.sm,
+        PMSpacing.md,
+        PMSpacing.lg,
+        PMSpacing.md,
+        PMSpacing.sm,
       ),
       child: Text(title.toUpperCase(), style: PMTextStyles.sectionHeader),
     );
@@ -138,7 +141,8 @@ class PMRowTile extends StatelessWidget {
             onTap: onTap,
             borderRadius: BorderRadius.vertical(
               top: isFirst ? const Radius.circular(PMRadius.card) : Radius.zero,
-              bottom: isLast ? const Radius.circular(PMRadius.card) : Radius.zero,
+              bottom:
+                  isLast ? const Radius.circular(PMRadius.card) : Radius.zero,
             ),
             child: Padding(
               padding: const EdgeInsets.symmetric(

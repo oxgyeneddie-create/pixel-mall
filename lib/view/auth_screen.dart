@@ -17,13 +17,13 @@ class _AuthScreenState extends State<AuthScreen>
   bool _isSignIn = true;
 
   // ── Controllers
-  final _nameCtrl     = TextEditingController();
-  final _emailCtrl    = TextEditingController();
+  final _nameCtrl = TextEditingController();
+  final _emailCtrl = TextEditingController();
   final _passwordCtrl = TextEditingController();
 
   // ── State
-  bool _loading        = false;
-  bool _obscurePass    = true;
+  bool _loading = false;
+  bool _obscurePass = true;
   String? _error;
 
   // Tracks the email that just signed up and is awaiting confirmation,
@@ -36,7 +36,7 @@ class _AuthScreenState extends State<AuthScreen>
   bool _showResend = false;
 
   late AnimationController _fadeCtrl;
-  late Animation<double>   _fadeAnim;
+  late Animation<double> _fadeAnim;
 
   final _supabase = Supabase.instance.client;
 
@@ -64,13 +64,17 @@ class _AuthScreenState extends State<AuthScreen>
   // GOOGLE SIGN-IN
   // ─────────────────────────────────────────────
   Future<void> _signInWithGoogle() async {
-    setState(() { _loading = true; _error = null; _showResend = false; });
+    setState(() {
+      _loading = true;
+      _error = null;
+      _showResend = false;
+    });
     try {
       const webClientId =
           '868113620560-5h4r0uv3gu3b4vho46en1br27pua7s8h.apps.googleusercontent.com';
 
       final googleSignIn = GoogleSignIn(serverClientId: webClientId);
-      final googleUser   = await googleSignIn.signIn();
+      final googleUser = await googleSignIn.signIn();
 
       if (googleUser == null) {
         // User cancelled
@@ -78,9 +82,9 @@ class _AuthScreenState extends State<AuthScreen>
         return;
       }
 
-      final googleAuth  = await googleUser.authentication;
+      final googleAuth = await googleUser.authentication;
       final accessToken = googleAuth.accessToken;
-      final idToken     = googleAuth.idToken;
+      final idToken = googleAuth.idToken;
 
       if (idToken == null) {
         throw Exception('Google Sign-In failed: no ID token received.');
@@ -101,7 +105,7 @@ class _AuthScreenState extends State<AuthScreen>
       debugPrint('[AuthScreen] Google Sign-In error: $e');
       if (!mounted) return;
       setState(() {
-        _error   = _friendlyError(e.toString());
+        _error = _friendlyError(e.toString());
         _loading = false;
       });
     }
@@ -111,7 +115,7 @@ class _AuthScreenState extends State<AuthScreen>
   // EMAIL SIGN-IN
   // ─────────────────────────────────────────────
   Future<void> _signInWithEmail() async {
-    final email    = _emailCtrl.text.trim();
+    final email = _emailCtrl.text.trim();
     final password = _passwordCtrl.text;
 
     if (email.isEmpty || password.isEmpty) {
@@ -119,10 +123,14 @@ class _AuthScreenState extends State<AuthScreen>
       return;
     }
 
-    setState(() { _loading = true; _error = null; _showResend = false; });
+    setState(() {
+      _loading = true;
+      _error = null;
+      _showResend = false;
+    });
     try {
       await _supabase.auth.signInWithPassword(
-        email:    email,
+        email: email,
         password: password,
       );
       // Successful sign-in — clear any pending "just signed up" tracking.
@@ -131,14 +139,14 @@ class _AuthScreenState extends State<AuthScreen>
       debugPrint('[AuthScreen] Sign-in AuthException: ${e.message}');
       if (!mounted) return;
       setState(() {
-        _error   = _friendlyError(e.message, contextEmail: email);
+        _error = _friendlyError(e.message, contextEmail: email);
         _loading = false;
       });
     } catch (e) {
       debugPrint('[AuthScreen] Sign-in error: $e');
       if (!mounted) return;
       setState(() {
-        _error   = 'Something went wrong. Please try again.';
+        _error = 'Something went wrong. Please try again.';
         _loading = false;
       });
     }
@@ -148,8 +156,8 @@ class _AuthScreenState extends State<AuthScreen>
   // EMAIL SIGN-UP
   // ─────────────────────────────────────────────
   Future<void> _signUpWithEmail() async {
-    final name     = _nameCtrl.text.trim();
-    final email    = _emailCtrl.text.trim();
+    final name = _nameCtrl.text.trim();
+    final email = _emailCtrl.text.trim();
     final password = _passwordCtrl.text;
 
     if (name.isEmpty || email.isEmpty || password.isEmpty) {
@@ -161,12 +169,16 @@ class _AuthScreenState extends State<AuthScreen>
       return;
     }
 
-    setState(() { _loading = true; _error = null; _showResend = false; });
+    setState(() {
+      _loading = true;
+      _error = null;
+      _showResend = false;
+    });
     try {
       await _supabase.auth.signUp(
-        email:    email,
+        email: email,
         password: password,
-        data:     {'display_name': name},
+        data: {'display_name': name},
       );
       if (!mounted) return;
 
@@ -176,10 +188,10 @@ class _AuthScreenState extends State<AuthScreen>
       _justSignedUpEmail = email;
 
       setState(() {
-        _loading    = false;
-        _isSignIn   = true;   // drop straight into the Sign In form —
-        _error      = null;   // no need to make them tap "Sign Up" → "Sign In"
-        _showResend = false;  // and retype everything
+        _loading = false;
+        _isSignIn = true; // drop straight into the Sign In form —
+        _error = null; // no need to make them tap "Sign Up" → "Sign In"
+        _showResend = false; // and retype everything
         // Email + password stay filled in on purpose: once they've
         // confirmed, they can just tap "Sign In" again.
       });
@@ -188,14 +200,14 @@ class _AuthScreenState extends State<AuthScreen>
       debugPrint('[AuthScreen] Sign-up AuthException: ${e.message}');
       if (!mounted) return;
       setState(() {
-        _error   = _friendlyError(e.message);
+        _error = _friendlyError(e.message);
         _loading = false;
       });
     } catch (e) {
       debugPrint('[AuthScreen] Sign-up error: $e');
       if (!mounted) return;
       setState(() {
-        _error   = 'Something went wrong. Please try again.';
+        _error = 'Something went wrong. Please try again.';
         _loading = false;
       });
     }
@@ -231,7 +243,7 @@ class _AuthScreenState extends State<AuthScreen>
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _error   = 'Could not resend the email. Try again in a moment.';
+        _error = 'Could not resend the email. Try again in a moment.';
       });
     }
   }
@@ -259,7 +271,7 @@ class _AuthScreenState extends State<AuthScreen>
     _fadeCtrl.reset();
     setState(() {
       _isSignIn = !_isSignIn;
-      _error    = null;
+      _error = null;
       _showResend = false;
       _nameCtrl.clear();
       _emailCtrl.clear();
@@ -278,7 +290,8 @@ class _AuthScreenState extends State<AuthScreen>
   /// says it's wrong right after I signed up".
   String _friendlyError(String raw, {String? contextEmail}) {
     final r = raw.toLowerCase();
-    final justSignedUp = contextEmail != null && contextEmail == _justSignedUpEmail;
+    final justSignedUp =
+        contextEmail != null && contextEmail == _justSignedUpEmail;
 
     final looksUnconfirmed = r.contains('email not confirmed') ||
         r.contains('not confirmed') ||
@@ -297,10 +310,12 @@ class _AuthScreenState extends State<AuthScreen>
     _showResend = false;
 
     if (looksLikeBadCredentials) return 'Email or password is incorrect.';
-    if (r.contains('email already')) return 'An account with this email already exists.';
-    if (r.contains('weak password'))  return 'Password is too weak. Use at least 6 characters.';
-    if (r.contains('network'))        return 'Network error. Check your connection.';
-    if (r.contains('cancelled'))      return '';
+    if (r.contains('email already'))
+      return 'An account with this email already exists.';
+    if (r.contains('weak password'))
+      return 'Password is too weak. Use at least 6 characters.';
+    if (r.contains('network')) return 'Network error. Check your connection.';
+    if (r.contains('cancelled')) return '';
     return 'Something went wrong. Please try again.';
   }
 
@@ -569,7 +584,10 @@ class _AuthScreenState extends State<AuthScreen>
       setState(() => _error = 'Enter your email address first.');
       return;
     }
-    setState(() { _loading = true; _error = null; });
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
     try {
       await _supabase.auth.resetPasswordForEmail(email);
       if (!mounted) return;
@@ -591,7 +609,7 @@ class _AuthScreenState extends State<AuthScreen>
       debugPrint('[AuthScreen] Forgot-password error: $e');
       if (!mounted) return;
       setState(() {
-        _error   = 'Could not send reset email. Check the address and try again.';
+        _error = 'Could not send reset email. Check the address and try again.';
         _loading = false;
       });
     }
@@ -687,10 +705,10 @@ class _GooglePainter extends CustomPainter {
       ..strokeWidth = size.width * 0.18;
 
     final angles = [
-      [-0.1, 1.6],   // blue
-      [1.5,  1.6],   // green
-      [3.1,  1.6],   // yellow
-      [4.7,  1.5],   // red
+      [-0.1, 1.6], // blue
+      [1.5, 1.6], // green
+      [3.1, 1.6], // yellow
+      [4.7, 1.5], // red
     ];
 
     for (int i = 0; i < 4; i++) {
@@ -769,7 +787,8 @@ class _PMTextField extends StatelessWidget {
                     child: suffix,
                   )
                 : null,
-            suffixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
+            suffixIconConstraints:
+                const BoxConstraints(minWidth: 0, minHeight: 0),
             filled: true,
             fillColor: PMColors.background,
             contentPadding: const EdgeInsets.symmetric(

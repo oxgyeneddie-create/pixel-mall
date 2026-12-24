@@ -86,8 +86,7 @@ class StorefrontCard extends StatelessWidget {
       accent,
     );
     final wall = isDark ? const Color(0xFF2A2622) : const Color(0xFFD8CDBB);
-    final pavement =
-        isDark ? const Color(0xFF3A3835) : const Color(0xFF8C8680);
+    final pavement = isDark ? const Color(0xFF3A3835) : const Color(0xFF8C8680);
 
     return Semantics(
       button: true,
@@ -112,7 +111,8 @@ class StorefrontCard extends StatelessWidget {
                         height: _awningHeight,
                         width: double.infinity,
                         child: CustomPaint(
-                          painter: _AwningPainter(accent: accent, cream: _cream),
+                          painter:
+                              _AwningPainter(accent: accent, cream: _cream),
                         ),
                       ),
                       Expanded(

@@ -71,8 +71,7 @@ class SchoolService {
     'docx':
         'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
     'xls': 'application/vnd.ms-excel',
-    'xlsx':
-        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    'xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     'ppt': 'application/vnd.ms-powerpoint',
     'pptx':
         'application/vnd.openxmlformats-officedocument.presentationml.presentation',
@@ -99,8 +98,11 @@ class SchoolService {
     }
     if (e is StorageException) {
       final m = e.message.toLowerCase();
-      if (m.contains('size') || m.contains('too large') || m.contains('exceed')) {
-        return const SchoolException('That file is too big. The limit is 15 MB.');
+      if (m.contains('size') ||
+          m.contains('too large') ||
+          m.contains('exceed')) {
+        return const SchoolException(
+            'That file is too big. The limit is 15 MB.');
       }
       if (m.contains('mime') || m.contains('type')) {
         return const SchoolException("That kind of file isn't allowed here.");
@@ -260,7 +262,8 @@ class SchoolService {
 
   Future<void> withdrawAdmission(String admissionId) async {
     try {
-      await _db.rpc('withdraw_admission', params: {'p_admission_id': admissionId});
+      await _db
+          .rpc('withdraw_admission', params: {'p_admission_id': admissionId});
     } catch (e, st) {
       debugPrint('SchoolService.withdrawAdmission failed: $e\n$st');
       throw _translate(e);
@@ -395,7 +398,8 @@ class SchoolService {
 
   Future<void> releaseCode(String studentId) async {
     try {
-      await _db.rpc('release_student_code', params: {'p_student_id': studentId});
+      await _db
+          .rpc('release_student_code', params: {'p_student_id': studentId});
     } catch (e, st) {
       debugPrint('SchoolService.releaseCode failed: $e\n$st');
       throw _translate(e);
@@ -427,7 +431,8 @@ class SchoolService {
     try {
       final rows = await _db
           .from('classroom_members')
-          .select('classroom_id, school_classrooms!inner(id, store_id, name, level_label)')
+          .select(
+              'classroom_id, school_classrooms!inner(id, store_id, name, level_label)')
           .eq('user_id', uid)
           .eq('school_classrooms.store_id', storeId);
       final seen = <String>{};
@@ -438,7 +443,8 @@ class SchoolService {
         final c = Classroom.fromMap(Map<String, dynamic>.from(room));
         if (seen.add(c.id)) rooms.add(c);
       }
-      rooms.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+      rooms
+          .sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
       return rooms;
     } catch (e, st) {
       debugPrint('SchoolService.fetchMyClassrooms failed: $e\n$st');
@@ -490,7 +496,8 @@ class SchoolService {
         await bucket.remove([for (final f in files) '$classroomId/${f.name}']);
         if (files.length < 100) break;
       }
-      await _db.rpc('delete_classroom', params: {'p_classroom_id': classroomId});
+      await _db
+          .rpc('delete_classroom', params: {'p_classroom_id': classroomId});
     } catch (e, st) {
       debugPrint('SchoolService.deleteClassroom failed: $e\n$st');
       throw _translate(e);
@@ -540,7 +547,8 @@ class SchoolService {
           code: (s['student_code'] as String?) ?? '',
         ));
       }
-      out.sort((a, b) => a.fullName.toLowerCase().compareTo(b.fullName.toLowerCase()));
+      out.sort((a, b) =>
+          a.fullName.toLowerCase().compareTo(b.fullName.toLowerCase()));
       return out;
     } catch (e, st) {
       debugPrint('SchoolService.fetchMembers failed: $e\n$st');
@@ -589,7 +597,8 @@ class SchoolService {
       _uid();
       if (filePath != null) {
         final name = fileName ?? filePath.split(Platform.pathSeparator).last;
-        final ext = name.contains('.') ? name.split('.').last.toLowerCase() : '';
+        final ext =
+            name.contains('.') ? name.split('.').last.toLowerCase() : '';
         mime = fileTypes[ext];
         if (mime == null) {
           throw const SchoolException(
@@ -599,7 +608,8 @@ class SchoolService {
         final file = File(filePath);
         size = await file.length();
         if (size > _maxFileBytes) {
-          throw const SchoolException('That file is too big. The limit is 15 MB.');
+          throw const SchoolException(
+              'That file is too big. The limit is 15 MB.');
         }
         final safe = name.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
         storagePath =
@@ -641,7 +651,8 @@ class SchoolService {
 
   Future<void> deletePost(String postId) async {
     try {
-      final path = await _db.rpc('delete_classroom_post', params: {'p_post_id': postId});
+      final path =
+          await _db.rpc('delete_classroom_post', params: {'p_post_id': postId});
       if (path is String && path.isNotEmpty) {
         try {
           await _db.storage.from(_fileBucket).remove([path]);
@@ -658,7 +669,9 @@ class SchoolService {
   /// A one-hour link to open a classroom file.
   Future<String> fileLink(String filePath) async {
     try {
-      return await _db.storage.from(_fileBucket).createSignedUrl(filePath, 3600);
+      return await _db.storage
+          .from(_fileBucket)
+          .createSignedUrl(filePath, 3600);
     } catch (e, st) {
       debugPrint('SchoolService.fileLink failed: $e\n$st');
       throw _translate(e);

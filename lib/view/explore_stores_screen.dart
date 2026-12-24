@@ -29,8 +29,9 @@ class ExploreStoresScreen extends ConsumerWidget {
   /// About 100 m. Stops a few metres of GPS drift from refetching the row.
   static double _round(double v) => (v * 1000).round() / 1000;
 
-  ({double lat, double lng})? get _coords =>
-      (lat == null || lng == null) ? null : (lat: _round(lat!), lng: _round(lng!));
+  ({double lat, double lng})? get _coords => (lat == null || lng == null)
+      ? null
+      : (lat: _round(lat!), lng: _round(lng!));
 
   void _openStore(BuildContext context, String storeId) {
     Navigator.of(context).push(
@@ -283,9 +284,8 @@ class _Message extends StatelessWidget {
         text,
         style: TextStyle(
           fontSize: 13,
-          color: isDark
-              ? PixelColors.darkTextSecond
-              : PixelColors.lightTextSecond,
+          color:
+              isDark ? PixelColors.darkTextSecond : PixelColors.lightTextSecond,
         ),
       ),
     );

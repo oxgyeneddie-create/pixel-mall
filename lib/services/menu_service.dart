@@ -52,7 +52,8 @@ class MenuService {
           .order('created_at')
           .limit(_maxItems);
       return [
-        for (final row in rows) MenuItem.fromMap(Map<String, dynamic>.from(row)),
+        for (final row in rows)
+          MenuItem.fromMap(Map<String, dynamic>.from(row)),
       ];
     } on PostgrestException catch (e, st) {
       debugPrint('MenuService.fetchMenu failed: $e\n$st');
@@ -106,8 +107,7 @@ class MenuService {
       if (id == null) {
         rows = await _db
             .from('menu_items')
-            .insert({'store_id': storeId, ...values})
-            .select(_columns);
+            .insert({'store_id': storeId, ...values}).select(_columns);
       } else {
         rows = await _db
             .from('menu_items')
@@ -174,11 +174,8 @@ class MenuService {
   /// Deletes the item and, best effort, its photos.
   Future<void> deleteItem(MenuItem item) async {
     try {
-      final rows = await _db
-          .from('menu_items')
-          .delete()
-          .eq('id', item.id)
-          .select('id');
+      final rows =
+          await _db.from('menu_items').delete().eq('id', item.id).select('id');
       if (rows.isEmpty) {
         throw const MenuException('Could not delete this item.');
       }

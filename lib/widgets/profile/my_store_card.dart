@@ -20,6 +20,7 @@ import 'pm_profile_widgets.dart';
 
 class MyStoreCard extends StatelessWidget {
   final StoreModel store;
+
   /// Null hides the button: the card itself opens the centre's page, which
   /// for a Food & Beverages centre already holds the dashboard.
   final VoidCallback? onDashboardTap;
@@ -46,7 +47,10 @@ class MyStoreCard extends StatelessWidget {
 
     return Container(
       margin: const EdgeInsets.fromLTRB(
-        PMSpacing.md, PMSpacing.md, PMSpacing.md, 0,
+        PMSpacing.md,
+        PMSpacing.md,
+        PMSpacing.md,
+        0,
       ),
       decoration: BoxDecoration(
         borderRadius: radius,
@@ -65,7 +69,10 @@ class MyStoreCard extends StatelessWidget {
               // ── Content (defines the card height)
               Padding(
                 padding: const EdgeInsets.fromLTRB(
-                  PMSpacing.md, _photoLead, PMSpacing.md, PMSpacing.md,
+                  PMSpacing.md,
+                  _photoLead,
+                  PMSpacing.md,
+                  PMSpacing.md,
                 ),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -237,13 +244,16 @@ class OpenStoreCard extends StatelessWidget {
       onTap: onTap,
       child: Container(
         margin: const EdgeInsets.fromLTRB(
-          PMSpacing.md, PMSpacing.md, PMSpacing.md, 0,
+          PMSpacing.md,
+          PMSpacing.md,
+          PMSpacing.md,
+          0,
         ),
         padding: const EdgeInsets.all(PMSpacing.md),
         decoration: BoxDecoration(
-          color:        PMColors.cardLight,
+          color: PMColors.cardLight,
           borderRadius: BorderRadius.circular(PMRadius.card),
-          boxShadow:    PMShadows.card,
+          boxShadow: PMShadows.card,
           border: Border.all(
             color: PMColors.orange.withOpacity(0.2),
             width: 1.5,
@@ -252,16 +262,16 @@ class OpenStoreCard extends StatelessWidget {
         child: Row(
           children: [
             Container(
-              width:  44,
+              width: 44,
               height: 44,
               decoration: BoxDecoration(
-                color:        PMColors.orangeLight,
+                color: PMColors.orangeLight,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: const Icon(
                 Icons.storefront_outlined,
                 color: PMColors.orange,
-                size:  22,
+                size: 22,
               ),
             ),
             const SizedBox(width: 14),
@@ -281,7 +291,7 @@ class OpenStoreCard extends StatelessWidget {
             const Icon(
               Icons.chevron_right,
               color: PMColors.textTertiary,
-              size:  20,
+              size: 20,
             ),
           ],
         ),
@@ -321,7 +331,7 @@ class _StatusBadge extends StatelessWidget {
 
 class _StoreLogo extends StatelessWidget {
   final String? logoUrl;
-  final String  storeName;
+  final String storeName;
   const _StoreLogo({this.logoUrl, required this.storeName});
 
   String get _initials {
@@ -336,17 +346,17 @@ class _StoreLogo extends StatelessWidget {
   Widget build(BuildContext context) {
     final hasLogo = logoUrl != null && logoUrl!.isNotEmpty;
     return Container(
-      width:  64,
+      width: 64,
       height: 64,
       decoration: BoxDecoration(
-        shape:     BoxShape.circle,
-        color:     PMColors.cardLight,
+        shape: BoxShape.circle,
+        color: PMColors.cardLight,
         boxShadow: PMShadows.avatar,
-        border:    Border.all(color: Colors.white, width: 3),
+        border: Border.all(color: Colors.white, width: 3),
         image: hasLogo
             ? DecorationImage(
                 image: NetworkImage(logoUrl!),
-                fit:   BoxFit.cover,
+                fit: BoxFit.cover,
               )
             : null,
       ),
@@ -356,9 +366,9 @@ class _StoreLogo extends StatelessWidget {
               child: Text(
                 _initials,
                 style: const TextStyle(
-                  fontSize:   18,
+                  fontSize: 18,
                   fontWeight: FontWeight.w700,
-                  color:      PMColors.orange,
+                  color: PMColors.orange,
                 ),
               ),
             ),
@@ -369,7 +379,7 @@ class _StoreLogo extends StatelessWidget {
 class _StoreStat extends StatelessWidget {
   final String value;
   final String label;
-  final bool   isRating;
+  final bool isRating;
 
   const _StoreStat({
     required this.value,
@@ -385,16 +395,15 @@ class _StoreStat extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (isRating) ...[
-              const Icon(Icons.star_rounded,
-                  size: 14, color: PMColors.orange),
+              const Icon(Icons.star_rounded, size: 14, color: PMColors.orange),
               const SizedBox(width: 2),
             ],
             Text(
               value,
               style: const TextStyle(
-                fontSize:   14,
+                fontSize: 14,
                 fontWeight: FontWeight.w700,
-                color:      Colors.white,
+                color: Colors.white,
               ),
             ),
           ],

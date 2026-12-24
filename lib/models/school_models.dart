@@ -24,15 +24,24 @@ class SchoolException implements Exception {
 }
 
 const List<String> _months = [
-  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
 ];
 
 String schoolDate(DateTime d) => '${d.day} ${_months[d.month - 1]} ${d.year}';
 
 /// "2026-03-05" for the database.
-String isoDate(DateTime d) =>
-    '${d.year.toString().padLeft(4, '0')}-'
+String isoDate(DateTime d) => '${d.year.toString().padLeft(4, '0')}-'
     '${d.month.toString().padLeft(2, '0')}-'
     '${d.day.toString().padLeft(2, '0')}';
 
@@ -125,7 +134,10 @@ class SchoolProfile {
             ]
           : const [],
       gallery: gallery is List
-          ? [for (final g in gallery) if (g is String && g.isNotEmpty) g]
+          ? [
+              for (final g in gallery)
+                if (g is String && g.isNotEmpty) g
+            ]
           : const [],
     );
   }

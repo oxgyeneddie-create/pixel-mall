@@ -66,7 +66,8 @@ class DaySchedule {
     if (open == null || close == null || close <= open) return null;
     final bs = _parseHm(raw['break_start']);
     final be = _parseHm(raw['break_end']);
-    final validBreak = bs != null && be != null && bs >= open && be <= close && bs < be;
+    final validBreak =
+        bs != null && be != null && bs >= open && be <= close && bs < be;
     return DaySchedule(
       open: open,
       close: close,
@@ -83,8 +84,9 @@ class DaySchedule {
       };
 
   String get rangeLabel => '${formatMinutes(open)} – ${formatMinutes(close)}';
-  String? get breakLabel =>
-      hasBreak ? 'Break ${formatMinutes(breakStart!)} – ${formatMinutes(breakEnd!)}' : null;
+  String? get breakLabel => hasBreak
+      ? 'Break ${formatMinutes(breakStart!)} – ${formatMinutes(breakEnd!)}'
+      : null;
 }
 
 class WorkingHours {

@@ -269,7 +269,8 @@ class KindFields extends StatelessWidget {
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                 maxLength: 9,
                 validator: (v) {
-                  final lo = KindFieldsController._digits(controller.feeMin.text);
+                  final lo =
+                      KindFieldsController._digits(controller.feeMin.text);
                   final hi = KindFieldsController._digits(v ?? '');
                   if (lo != null && hi != null && hi < lo) {
                     return 'Must be above the first';

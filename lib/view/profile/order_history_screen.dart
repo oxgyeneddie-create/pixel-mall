@@ -39,8 +39,7 @@ class OrderHistoryScreen extends ConsumerStatefulWidget {
   final String userId;
 
   @override
-  ConsumerState<OrderHistoryScreen> createState() =>
-      _OrderHistoryScreenState();
+  ConsumerState<OrderHistoryScreen> createState() => _OrderHistoryScreenState();
 }
 
 class _OrderHistoryScreenState extends ConsumerState<OrderHistoryScreen> {
@@ -178,7 +177,8 @@ class _OrderHistoryScreenState extends ConsumerState<OrderHistoryScreen> {
       messenger
         ..hideCurrentSnackBar()
         ..showSnackBar(
-          const SnackBar(content: Text("Couldn't repeat that order. Try again.")),
+          const SnackBar(
+              content: Text("Couldn't repeat that order. Try again.")),
         );
     } finally {
       hold?.close();
@@ -257,9 +257,8 @@ class _OrderHistoryScreenState extends ConsumerState<OrderHistoryScreen> {
                 ),
                 tabs: [
                   Tab(
-                    text: active.isEmpty
-                        ? 'Active'
-                        : 'Active (${active.length})',
+                    text:
+                        active.isEmpty ? 'Active' : 'Active (${active.length})',
                   ),
                   const Tab(text: 'Past'),
                 ],

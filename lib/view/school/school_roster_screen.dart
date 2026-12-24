@@ -88,7 +88,8 @@ class _SchoolRosterScreenState extends State<SchoolRosterScreen> {
                     ? 'Give this ID to the child or their parent. They use it, '
                         "with the classroom's password, to enter a classroom."
                     : 'Give this ID to the child or their parent to keep.',
-                style: TextStyle(fontSize: 14, height: 1.4, color: p.textSecond),
+                style:
+                    TextStyle(fontSize: 14, height: 1.4, color: p.textSecond),
               ),
               const SizedBox(height: 14),
               SchoolCodeChip(code),
@@ -124,7 +125,8 @@ class _SchoolRosterScreenState extends State<SchoolRosterScreen> {
 
     Widget body;
     if (_error != null && students == null) {
-      body = SchoolMessage(text: _error!, actionLabel: 'Retry', onAction: _load);
+      body =
+          SchoolMessage(text: _error!, actionLabel: 'Retry', onAction: _load);
     } else if (students == null) {
       body = Center(child: CircularProgressIndicator(color: p.accent));
     } else if (students.isEmpty) {
@@ -229,7 +231,8 @@ class _SchoolRosterScreenState extends State<SchoolRosterScreen> {
                     ),
                   ),
                   const SizedBox(height: 2),
-                  Text(sub, style: TextStyle(fontSize: 13, color: p.textSecond)),
+                  Text(sub,
+                      style: TextStyle(fontSize: 13, color: p.textSecond)),
                 ],
               ),
             ),
@@ -339,13 +342,15 @@ class _AddChildSheetState extends State<_AddChildSheet> {
                 enabled: !_saving,
                 maxLength: 40,
                 textCapitalization: TextCapitalization.characters,
-                decoration: schoolInput(context, 'Class', hint: 'e.g. P.4 or S.2'),
+                decoration:
+                    schoolInput(context, 'Class', hint: 'e.g. P.4 or S.2'),
               ),
               TextFormField(
                 controller: _guardian,
                 enabled: !_saving,
                 textCapitalization: TextCapitalization.words,
-                decoration: schoolInput(context, 'Parent or guardian (optional)'),
+                decoration:
+                    schoolInput(context, 'Parent or guardian (optional)'),
               ),
               const SizedBox(height: 14),
               TextFormField(
@@ -355,7 +360,8 @@ class _AddChildSheetState extends State<_AddChildSheet> {
                 decoration: schoolInput(context, 'Guardian phone (optional)'),
               ),
               const SizedBox(height: 16),
-              SchoolButton(label: 'Add and get ID', busy: _saving, onPressed: _save),
+              SchoolButton(
+                  label: 'Add and get ID', busy: _saving, onPressed: _save),
             ],
           ),
         ),
@@ -455,7 +461,8 @@ class _StudentSheetState extends State<_StudentSheet> {
               ),
             ),
             const SizedBox(height: 10),
-            Align(alignment: Alignment.centerLeft, child: SchoolCodeChip(s.code)),
+            Align(
+                alignment: Alignment.centerLeft, child: SchoolCodeChip(s.code)),
             const SizedBox(height: 8),
             Text(
               [

@@ -39,14 +39,16 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> {
         backgroundColor: PMColors.background,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios, size: 18, color: PMColors.textPrimary),
+          icon: const Icon(Icons.arrow_back_ios,
+              size: 18, color: PMColors.textPrimary),
           onPressed: () => Navigator.pop(context),
         ),
         title: const Text('My Applications', style: PMTextStyles.headline2),
         centerTitle: false,
       ),
       body: _loading
-          ? const Center(child: CircularProgressIndicator(color: PMColors.orange))
+          ? const Center(
+              child: CircularProgressIndicator(color: PMColors.orange))
           : _applications == null || _applications!.isEmpty
               ? _buildEmpty()
               : RefreshIndicator(
@@ -72,13 +74,12 @@ class _MyApplicationsScreenState extends State<MyApplicationsScreen> {
           const Icon(Icons.folder_open_outlined,
               size: 52, color: PMColors.textTertiary),
           const SizedBox(height: PMSpacing.md),
-          const Text("No applications yet",
-              style: PMTextStyles.headline2),
+          const Text("No applications yet", style: PMTextStyles.headline2),
           const SizedBox(height: 6),
           Text(
             "Browse jobs in the Talent tab and apply",
-            style: PMTextStyles.bodyRegular.copyWith(
-                color: PMColors.textSecondary),
+            style: PMTextStyles.bodyRegular
+                .copyWith(color: PMColors.textSecondary),
           ),
         ],
       ),
@@ -150,8 +151,8 @@ class _ApplicationTile extends StatelessWidget {
                 Text(app.companyName, style: PMTextStyles.caption),
                 const SizedBox(height: 6),
                 Text(_timeAgo,
-                    style: PMTextStyles.caption.copyWith(
-                        color: PMColors.textTertiary)),
+                    style: PMTextStyles.caption
+                        .copyWith(color: PMColors.textTertiary)),
               ],
             ),
           ),

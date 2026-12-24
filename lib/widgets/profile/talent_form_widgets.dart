@@ -224,8 +224,7 @@ class TalentDropdown extends StatelessWidget {
                 Icons.keyboard_arrow_down,
                 color: PMColors.textSecondary,
               ),
-              style:
-                  const TextStyle(fontSize: 15, color: PMColors.textPrimary),
+              style: const TextStyle(fontSize: 15, color: PMColors.textPrimary),
               items: items,
               onChanged: onChanged,
             ),
@@ -279,9 +278,8 @@ class TalentChoiceChips extends StatelessWidget {
                 entry.value,
                 style: TextStyle(
                   fontSize: 13,
-                  fontWeight: entry.key == selected
-                      ? FontWeight.w600
-                      : FontWeight.w400,
+                  fontWeight:
+                      entry.key == selected ? FontWeight.w600 : FontWeight.w400,
                   color: entry.key == selected
                       ? Colors.white
                       : PMColors.textSecondary,

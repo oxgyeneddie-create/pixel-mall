@@ -203,7 +203,8 @@ class _ServiceCentreSetupScreenState extends State<ServiceCentreSetupScreen> {
             'Location is blocked. Allow it for Pixel Mall in your phone settings.',
           LocationStatus.permissionDenied =>
             'Location permission was declined.',
-          _ => "Couldn't get your location. You can skip this and add it later.",
+          _ =>
+            "Couldn't get your location. You can skip this and add it later.",
         };
       }
     });
@@ -246,7 +247,9 @@ class _ServiceCentreSetupScreenState extends State<ServiceCentreSetupScreen> {
 
   WorkingHours get _hours => WorkingHours({
         for (final k in kDayKeys)
-          k: _openDays.contains(k) ? DaySchedule(open: _open, close: _close) : null,
+          k: _openDays.contains(k)
+              ? DaySchedule(open: _open, close: _close)
+              : null,
       });
 
   // ── Navigation ────────────────────────────────────────────────
@@ -386,7 +389,11 @@ class _ServiceCentreSetupScreenState extends State<ServiceCentreSetupScreen> {
 
   // ── UI ────────────────────────────────────────────────────────
 
-  static const _titles = ['About your centre', 'Where to find you', 'Opening hours'];
+  static const _titles = [
+    'About your centre',
+    'Where to find you',
+    'Opening hours'
+  ];
   static const _subtitles = [
     'This is the first thing customers see.',
     'Help customers find and contact you.',
@@ -433,7 +440,10 @@ class _ServiceCentreSetupScreenState extends State<ServiceCentreSetupScreen> {
                 keyboardDismissBehavior:
                     ScrollViewKeyboardDismissBehavior.onDrag,
                 padding: const EdgeInsets.fromLTRB(
-                  PMSpacing.md, PMSpacing.lg, PMSpacing.md, PMSpacing.xl,
+                  PMSpacing.md,
+                  PMSpacing.lg,
+                  PMSpacing.md,
+                  PMSpacing.xl,
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -455,7 +465,10 @@ class _ServiceCentreSetupScreenState extends State<ServiceCentreSetupScreen> {
               top: false,
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(
-                  PMSpacing.md, PMSpacing.sm, PMSpacing.md, PMSpacing.md,
+                  PMSpacing.md,
+                  PMSpacing.sm,
+                  PMSpacing.md,
+                  PMSpacing.md,
                 ),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -518,14 +531,16 @@ class _ServiceCentreSetupScreenState extends State<ServiceCentreSetupScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _KindPill(
-            label: '${widget.serviceCategoryName} · ${widget.providerType.label}',
+            label:
+                '${widget.serviceCategoryName} · ${widget.providerType.label}',
           ),
           const SizedBox(height: PMSpacing.lg),
           if (_isStays) ...[
             const _Label('Type of property'),
             FormField<StayType>(
-              validator: (_) =>
-                  _stayType == null ? 'Choose what kind of property this is' : null,
+              validator: (_) => _stayType == null
+                  ? 'Choose what kind of property this is'
+                  : null,
               builder: (field) => Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -720,9 +735,9 @@ class _ServiceCentreSetupScreenState extends State<ServiceCentreSetupScreen> {
                   ? null
                   : (code) => setState(() {
                         _cityCode = code;
-                        _cityName = _cities
-                            .firstWhere((c) => c['code'] == code)['name']
-                            as String;
+                        _cityName =
+                            _cities.firstWhere((c) => c['code'] == code)['name']
+                                as String;
                       }),
               validator: (v) => v == null ? 'Choose your city' : null,
             ),
@@ -851,8 +866,7 @@ class _ServiceCentreSetupScreenState extends State<ServiceCentreSetupScreen> {
       hintStyle: ServiceType.body.copyWith(color: PMColors.textTertiary),
       filled: true,
       fillColor: PMColors.cardLight,
-      contentPadding:
-          const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       enabledBorder: border(PMColors.divider),
       disabledBorder: border(PMColors.divider),
       focusedBorder: border(PMColors.primary),
@@ -951,7 +965,8 @@ class _PhotoBox extends StatelessWidget {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(icon, size: compact ? 24 : 30, color: PMColors.primary),
+                      Icon(icon,
+                          size: compact ? 24 : 30, color: PMColors.primary),
                       if (!compact) ...[
                         const SizedBox(height: 6),
                         Text(hint, style: ServiceType.meta),

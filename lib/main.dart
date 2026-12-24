@@ -126,10 +126,10 @@ class _PMBottomNav extends StatelessWidget {
   });
 
   static const _items = [
-    _NavItem(icon: Icons.storefront_outlined,  label: 'Market'),
-    _NavItem(icon: Icons.play_circle_outline,  label: 'Showroom'),
-    _NavItem(icon: Icons.work_outline,         label: 'Talent'),
-    _NavItem(icon: Icons.person_outline,       label: 'Profile'),
+    _NavItem(icon: Icons.storefront_outlined, label: 'Market'),
+    _NavItem(icon: Icons.play_circle_outline, label: 'Showroom'),
+    _NavItem(icon: Icons.work_outline, label: 'Talent'),
+    _NavItem(icon: Icons.person_outline, label: 'Profile'),
   ];
 
   @override
@@ -147,7 +147,7 @@ class _PMBottomNav extends StatelessWidget {
           height: 60,
           child: Row(
             children: List.generate(_items.length, (i) {
-              final item     = _items[i];
+              final item = _items[i];
               final isActive = i == currentIndex;
               return Expanded(
                 child: GestureDetector(
@@ -159,18 +159,16 @@ class _PMBottomNav extends StatelessWidget {
                       Icon(
                         item.icon,
                         size: 22,
-                        color: isActive
-                            ? PMColors.orange
-                            : PMColors.textTertiary,
+                        color:
+                            isActive ? PMColors.orange : PMColors.textTertiary,
                       ),
                       const SizedBox(height: 3),
                       Text(
                         item.label,
                         style: TextStyle(
                           fontSize: 10,
-                          fontWeight: isActive
-                              ? FontWeight.w600
-                              : FontWeight.w400,
+                          fontWeight:
+                              isActive ? FontWeight.w600 : FontWeight.w400,
                           color: isActive
                               ? PMColors.orange
                               : PMColors.textTertiary,

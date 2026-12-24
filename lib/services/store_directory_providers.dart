@@ -61,7 +61,8 @@ final explorePopularStoresProvider =
 /// Stores within [kNearbyRadiusKm], nearest first. Each row carries
 /// distance_km from the RPC.
 final exploreNearbyStoresProvider = FutureProvider.family<
-    List<Map<String, dynamic>>, ({double lat, double lng})>((ref, coords) async {
+    List<Map<String, dynamic>>,
+    ({double lat, double lng})>((ref, coords) async {
   try {
     final res = await Supabase.instance.client.rpc('nearby_stores', params: {
       'user_lat': coords.lat,

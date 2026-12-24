@@ -187,7 +187,8 @@ class _AddProductScreenState extends State<AddProductScreen> {
     final specs = cfg.specs
         ? _specRows
             .where((r) =>
-                r.label.text.trim().isNotEmpty && r.value.text.trim().isNotEmpty)
+                r.label.text.trim().isNotEmpty &&
+                r.value.text.trim().isNotEmpty)
             .map((r) => ProductSpec(
                 label: r.label.text.trim(), value: r.value.text.trim()))
             .toList()
@@ -295,7 +296,6 @@ class _AddProductScreenState extends State<AddProductScreen> {
             const SizedBox(height: PMSpacing.sm),
             _buildPhotos(),
             const SizedBox(height: PMSpacing.lg),
-
             _sectionLabel('Product Name'),
             const SizedBox(height: PMSpacing.sm),
             _textField(
@@ -305,7 +305,6 @@ class _AddProductScreenState extends State<AddProductScreen> {
                   (v == null || v.trim().isEmpty) ? 'Required' : null,
             ),
             const SizedBox(height: PMSpacing.lg),
-
             _sectionLabel('Description'),
             const SizedBox(height: PMSpacing.sm),
             _textField(
@@ -314,14 +313,11 @@ class _AddProductScreenState extends State<AddProductScreen> {
               maxLines: 4,
             ),
             const SizedBox(height: PMSpacing.lg),
-
             _sectionLabel('Category'),
             const SizedBox(height: PMSpacing.sm),
             _buildCategoryPicker(),
             const SizedBox(height: PMSpacing.lg),
-
             ..._buildCategoryDetails(),
-
             _sectionLabel('Price (UGX)'),
             const SizedBox(height: PMSpacing.sm),
             _textField(
@@ -334,7 +330,6 @@ class _AddProductScreenState extends State<AddProductScreen> {
             ),
             _hint(_price == null ? 'Tip: 25k = 25,000' : formatUgx(_price!)),
             const SizedBox(height: PMSpacing.md),
-
             _sectionLabel('Compare price (optional)'),
             const SizedBox(height: PMSpacing.sm),
             _textField(
@@ -352,7 +347,6 @@ class _AddProductScreenState extends State<AddProductScreen> {
               },
             ),
             const SizedBox(height: PMSpacing.lg),
-
             _sectionLabel('Stock'),
             const SizedBox(height: PMSpacing.sm),
             _textField(
@@ -367,10 +361,8 @@ class _AddProductScreenState extends State<AddProductScreen> {
               },
             ),
             const SizedBox(height: PMSpacing.lg),
-
             _buildFlashSale(),
             const SizedBox(height: PMSpacing.xl),
-
             PMOrangeButton(
               label: _saving ? 'Saving…' : 'Save Product',
               onTap: _saving ? () {} : _save,
@@ -428,8 +420,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
               left: 8,
               bottom: 8,
               child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
                   color: Colors.black.withOpacity(0.55),
                   borderRadius: BorderRadius.circular(PMRadius.badge),
@@ -683,8 +674,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
   }
 
   Widget _buildColors() {
-    final custom =
-        _colors.where((c) => !_colorPresets.containsKey(c)).toList();
+    final custom = _colors.where((c) => !_colorPresets.containsKey(c)).toList();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -721,8 +711,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
-                          color:
-                              selected ? Colors.white : PMColors.textPrimary,
+                          color: selected ? Colors.white : PMColors.textPrimary,
                         ),
                       ),
                     ],
@@ -749,8 +738,8 @@ class _AddProductScreenState extends State<AddProductScreen> {
             const SizedBox(width: PMSpacing.sm),
             TextButton(
               onPressed: _addCustomColor,
-              child: const Text('Add',
-                  style: TextStyle(color: PMColors.orange)),
+              child:
+                  const Text('Add', style: TextStyle(color: PMColors.orange)),
             ),
           ],
         ),

@@ -230,7 +230,10 @@ class _StoreOrdersScreenState extends State<StoreOrdersScreen> {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(
-              PMSpacing.md, PMSpacing.xs, PMSpacing.md, PMSpacing.sm,
+              PMSpacing.md,
+              PMSpacing.xs,
+              PMSpacing.md,
+              PMSpacing.sm,
             ),
             child: Row(
               children: [

@@ -55,8 +55,9 @@ class ServicePostCard extends StatelessWidget {
     return ServiceCard(
       title: (service['title'] ?? '').toString(),
       subtitle: providerName.isEmpty ? null : 'by $providerName',
-      ratingText:
-          reviews == 0 ? 'No reviews yet' : '${rating.toStringAsFixed(1)} ($reviews)',
+      ratingText: reviews == 0
+          ? 'No reviews yet'
+          : '${rating.toStringAsFixed(1)} ($reviews)',
       location: location,
       priceText: _price,
       coverUrl: _cover,

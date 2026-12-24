@@ -66,7 +66,8 @@ class _FnbDishScreenState extends ConsumerState<FnbDishScreen> {
     } else if (_needsSpice) {
       addLabel = 'Choose a spice level';
     } else {
-      addLabel = 'Add to order · ${formatUgx(_item.effectivePrice * _quantity)}';
+      addLabel =
+          'Add to order · ${formatUgx(_item.effectivePrice * _quantity)}';
     }
 
     Widget heading(String text) => Text(

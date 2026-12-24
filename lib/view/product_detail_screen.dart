@@ -370,8 +370,9 @@ class _GalleryState extends State<_Gallery> {
                                 color: Colors.white,
                                 borderRadius: BorderRadius.circular(10),
                                 border: Border.all(
-                                  color:
-                                      selected ? PixelColors.primary : Colors.white54,
+                                  color: selected
+                                      ? PixelColors.primary
+                                      : Colors.white54,
                                   width: selected ? 2 : 1,
                                 ),
                               ),
@@ -483,8 +484,7 @@ class _ProductInfo extends StatelessWidget {
                       decoration: TextDecoration.lineThrough,
                       color: textSecond)),
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
                   color: PixelColors.primary.withOpacity(0.12),
                   borderRadius: BorderRadius.circular(8),
@@ -502,8 +502,7 @@ class _ProductInfo extends StatelessWidget {
         Row(
           children: [
             Icon(Icons.star_rounded,
-                size: 16,
-                color: hasReviews ? PixelColors.primary : textSecond),
+                size: 16, color: hasReviews ? PixelColors.primary : textSecond),
             const SizedBox(width: 4),
             Text(
               hasReviews
@@ -587,8 +586,7 @@ class _FactsStrip extends ConsumerWidget {
                           fontSize: 13,
                           fontWeight: FontWeight.w700,
                           color: textPrimary)),
-                  Text(f.$2,
-                      style: TextStyle(fontSize: 11, color: textSecond)),
+                  Text(f.$2, style: TextStyle(fontSize: 11, color: textSecond)),
                 ],
               ),
             ),
@@ -689,7 +687,8 @@ class _TagsSection extends StatelessWidget {
     final textSecond =
         isDark ? PixelColors.darkTextSecond : PixelColors.lightTextSecond;
     final chipBg = isDark ? PixelColors.darkSurface : PixelColors.lightSurface;
-    final chipBorder = isDark ? PixelColors.darkBorder : PixelColors.lightBorder;
+    final chipBorder =
+        isDark ? PixelColors.darkBorder : PixelColors.lightBorder;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -702,7 +701,8 @@ class _TagsSection extends StatelessWidget {
           runSpacing: 8,
           children: tags
               .map((tag) => Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
                     decoration: BoxDecoration(
                       color: chipBg,
                       borderRadius: BorderRadius.circular(20),
@@ -741,12 +741,15 @@ class _StoreRow extends StatelessWidget {
               width: 44,
               height: 44,
               child: store.logoUrl != null && store.logoUrl!.isNotEmpty
-                  ? CachedNetworkImage(imageUrl: store.logoUrl!, fit: BoxFit.cover)
+                  ? CachedNetworkImage(
+                      imageUrl: store.logoUrl!, fit: BoxFit.cover)
                   : ColoredBox(
                       color: PixelColors.primary,
                       child: Center(
                         child: Text(
-                          store.name.isNotEmpty ? store.name[0].toUpperCase() : '?',
+                          store.name.isNotEmpty
+                              ? store.name[0].toUpperCase()
+                              : '?',
                           style: const TextStyle(
                               color: Colors.white,
                               fontWeight: FontWeight.w700,
@@ -763,7 +766,9 @@ class _StoreRow extends StatelessWidget {
               children: [
                 Text(store.name,
                     style: TextStyle(
-                        fontSize: 15, fontWeight: FontWeight.w700, color: textPrimary)),
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: textPrimary)),
                 const SizedBox(height: 2),
                 Text('Sold by this store · ${store.followerCount} followers',
                     style: TextStyle(fontSize: 12, color: textSecond)),
@@ -831,7 +836,8 @@ class _ContactBar extends ConsumerWidget {
           color: isDark ? PixelColors.darkSurface : PixelColors.lightSurface,
           border: Border(
             top: BorderSide(
-                color: isDark ? PixelColors.darkBorder : PixelColors.lightBorder,
+                color:
+                    isDark ? PixelColors.darkBorder : PixelColors.lightBorder,
                 width: 0.5),
           ),
         ),

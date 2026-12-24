@@ -91,9 +91,8 @@ class StayRoomScreen extends StatelessWidget {
           StayPhotoPager(
             urls: photos,
             aspectRatio: 4 / 3,
-            onTap: photos.isEmpty
-                ? null
-                : () => _openPhoto(context, photos.first),
+            onTap:
+                photos.isEmpty ? null : () => _openPhoto(context, photos.first),
           ),
           if (photos.length > 1) ...[
             const SizedBox(height: 8),

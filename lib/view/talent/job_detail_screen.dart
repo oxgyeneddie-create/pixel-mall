@@ -155,12 +155,15 @@ class JobDetailScreen extends ConsumerWidget {
             )
           else if (detail.hasError)
             TalentErrorState(
-              onRetry: () => ref.invalidate(jobDetailProvider(job['id'] as String)),
+              onRetry: () =>
+                  ref.invalidate(jobDetailProvider(job['id'] as String)),
             )
           else ...[
             _Section(
               title: 'About the role',
-              body: description.isEmpty ? 'No description provided.' : description,
+              body: description.isEmpty
+                  ? 'No description provided.'
+                  : description,
               palette: p,
             ),
             if (requirements.isNotEmpty) ...[

@@ -39,22 +39,21 @@ class CreateStoreScreen extends StatefulWidget {
 }
 
 class _CreateStoreScreenState extends State<CreateStoreScreen> {
-
   // ── Pixel Mall design tokens ──────────────────────────────────
-  static const _bg       = Color(0xFFF3EEE3);
-  static const _card     = Color(0xFFFFFFFF);
-  static const _orange   = Color(0xFF6B4226);
+  static const _bg = Color(0xFFF3EEE3);
+  static const _card = Color(0xFFFFFFFF);
+  static const _orange = Color(0xFF6B4226);
   static const _textMain = Color(0xFF1C1C1E);
-  static const _textSub  = Color(0xFF6C6C70);
-  static const _border   = Color(0xFFE6DFD2);
-  static const _error    = Color(0xFFFF3B30);
+  static const _textSub = Color(0xFF6C6C70);
+  static const _border = Color(0xFFE6DFD2);
+  static const _error = Color(0xFFFF3B30);
 
   bool get _isService => widget.serviceCategoryId != null;
 
   // ── Form state ────────────────────────────────────────────────
-  final _formKey     = GlobalKey<FormState>();
-  final _nameCon     = TextEditingController();
-  final _descCon     = TextEditingController();
+  final _formKey = GlobalKey<FormState>();
+  final _nameCon = TextEditingController();
+  final _descCon = TextEditingController();
   final _whatsappCon = TextEditingController();
 
   // Dropdown selections — both ID and display name captured at selection time
@@ -75,18 +74,18 @@ class _CreateStoreScreenState extends State<CreateStoreScreen> {
 
   // Loading flags
   bool _dataLoading = true;
-  bool _submitting  = false;
+  bool _submitting = false;
 
   // Dropdown data loaded from Supabase
   List<Map<String, dynamic>> _categories = [];
-  List<Map<String, dynamic>> _cities     = [];
+  List<Map<String, dynamic>> _cities = [];
 
   // ── Lifecycle ─────────────────────────────────────────────────
 
   @override
   void initState() {
     super.initState();
-    _categoryId   = widget.serviceCategoryId;
+    _categoryId = widget.serviceCategoryId;
     _categoryName = widget.serviceCategoryName;
     _loadDropdowns();
     _prefillWhatsApp();
@@ -111,8 +110,8 @@ class _CreateStoreScreenState extends State<CreateStoreScreen> {
       ]);
       if (!mounted) return;
       setState(() {
-        _cities      = results[0];
-        _categories  = results[1];
+        _cities = results[0];
+        _categories = results[1];
         _dataLoading = false;
       });
     } catch (_) {
@@ -124,7 +123,7 @@ class _CreateStoreScreenState extends State<CreateStoreScreen> {
 
   Future<void> _prefillWhatsApp() async {
     try {
-      final user  = Supabase.instance.client.auth.currentUser;
+      final user = Supabase.instance.client.auth.currentUser;
       final phone = user?.phone ?? user?.userMetadata?['phone'] as String?;
       if (phone != null && phone.isNotEmpty && mounted) {
         _whatsappCon.text = phone;
@@ -180,16 +179,16 @@ class _CreateStoreScreenState extends State<CreateStoreScreen> {
 
     try {
       final result = await StoreService.instance.createStore(
-        name:           _nameCon.text,
-        description:    _descCon.text,
-        categoryId:     _categoryId!,
-        cityCode:       _cityCode!,
+        name: _nameCon.text,
+        description: _descCon.text,
+        categoryId: _categoryId!,
+        cityCode: _cityCode!,
         whatsappNumber: _whatsappCon.text,
         coverImageFile: _coverFile,
-        logoFile:       _logoFile,
-        lat:            _lat,
-        lng:            _lng,
-        storeType:      _isService ? 'service' : 'product',
+        logoFile: _logoFile,
+        lat: _lat,
+        lng: _lng,
+        storeType: _isService ? 'service' : 'product',
       );
 
       if (!mounted) return;
@@ -197,25 +196,25 @@ class _CreateStoreScreenState extends State<CreateStoreScreen> {
       // Build StoreModel immediately from form data + RPC result.
       // This avoids a second network round-trip just to show the dashboard.
       final store = StoreModel(
-        id:            result.id,
-        ownerId:       Supabase.instance.client.auth.currentUser!.id,
-        name:          _nameCon.text.trim(),
-        description:   _descCon.text.trim(),
-        categoryId:    _categoryId,
-        categoryName:  _categoryName ?? 'General',
-        coverUrl:      null,  // Will be loaded from Supabase on next fetch
-        logoUrl:       null,
-        cityCode:      _cityCode!,
-        cityName:      _cityName ?? _cityCode!,
-        whatsapp:      _whatsappCon.text.trim(),
-        storeNumber:   result.storeNumber,
-        storeSlug:     result.storeSlug,
+        id: result.id,
+        ownerId: Supabase.instance.client.auth.currentUser!.id,
+        name: _nameCon.text.trim(),
+        description: _descCon.text.trim(),
+        categoryId: _categoryId,
+        categoryName: _categoryName ?? 'General',
+        coverUrl: null, // Will be loaded from Supabase on next fetch
+        logoUrl: null,
+        cityCode: _cityCode!,
+        cityName: _cityName ?? _cityCode!,
+        whatsapp: _whatsappCon.text.trim(),
+        storeNumber: result.storeNumber,
+        storeSlug: result.storeSlug,
         followerCount: 0,
-        totalSales:    0,
-        rating:        0.0,
-        reviewCount:   0,
-        isActive:      true,
-        createdAt:     DateTime.now(),
+        totalSales: 0,
+        rating: 0.0,
+        reviewCount: 0,
+        isActive: true,
+        createdAt: DateTime.now(),
       );
 
       // A service centre has no product dashboard: hand control back to
@@ -231,7 +230,6 @@ class _CreateStoreScreenState extends State<CreateStoreScreen> {
           builder: (_) => StoreDashboardScreen(store: store),
         ),
       );
-
     } on Exception catch (e) {
       if (!mounted) return;
       final msg = e.toString().replaceAll('Exception: ', '');
@@ -290,12 +288,12 @@ class _CreateStoreScreenState extends State<CreateStoreScreen> {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content:         Text(msg, style: const TextStyle(color: Colors.white)),
+        content: Text(msg, style: const TextStyle(color: Colors.white)),
         backgroundColor: isError ? _error : _orange,
-        behavior:        SnackBarBehavior.floating,
+        behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        margin:          const EdgeInsets.all(16),
-        duration:        const Duration(seconds: 5),
+        margin: const EdgeInsets.all(16),
+        duration: const Duration(seconds: 5),
       ),
     );
   }
@@ -327,9 +325,9 @@ class _CreateStoreScreenState extends State<CreateStoreScreen> {
                             child: Column(
                               children: [
                                 _field(
-                                  con:       _nameCon,
-                                  label:     'Store name',
-                                  hint:      'e.g. Kibanda Collections',
+                                  con: _nameCon,
+                                  label: 'Store name',
+                                  hint: 'e.g. Kibanda Collections',
                                   maxLength: 60,
                                   validator: (v) =>
                                       v == null || v.trim().isEmpty
@@ -338,9 +336,9 @@ class _CreateStoreScreenState extends State<CreateStoreScreen> {
                                 ),
                                 const SizedBox(height: 16),
                                 _field(
-                                  con:      _descCon,
-                                  label:    'Description',
-                                  hint:     'e.g. Women\'s fashion and accessories',
+                                  con: _descCon,
+                                  label: 'Description',
+                                  hint: 'e.g. Women\'s fashion and accessories',
                                   maxLines: 3,
                                   maxLength: 300,
                                   validator: (v) =>
@@ -357,50 +355,55 @@ class _CreateStoreScreenState extends State<CreateStoreScreen> {
                               child: _lockedCategory(),
                             ),
                           if (!_isService)
-                          _section(
-                            label: 'What you sell',
-                            child: _dropdown(
-                              label: 'Category',
-                              hint:  'Select a category',
-                              value: _categoryId,
-                              items: _categories.map((c) =>
-                                DropdownMenuItem<String>(
-                                  value: c['id'] as String,
-                                  child: Text(c['name'] as String),
-                                ),
-                              ).toList(),
-                              onChanged: (v) {
-                                if (v == null) return;
-                                setState(() {
-                                  _categoryId   = v;
-                                  _categoryName = _categories
-                                      .firstWhere((c) => c['id'] == v,
-                                          orElse: () => {'name': 'General'})
-                                      ['name'] as String;
-                                });
-                              },
+                            _section(
+                              label: 'What you sell',
+                              child: _dropdown(
+                                label: 'Category',
+                                hint: 'Select a category',
+                                value: _categoryId,
+                                items: _categories
+                                    .map(
+                                      (c) => DropdownMenuItem<String>(
+                                        value: c['id'] as String,
+                                        child: Text(c['name'] as String),
+                                      ),
+                                    )
+                                    .toList(),
+                                onChanged: (v) {
+                                  if (v == null) return;
+                                  setState(() {
+                                    _categoryId = v;
+                                    _categoryName = _categories.firstWhere(
+                                        (c) => c['id'] == v,
+                                        orElse: () => {
+                                              'name': 'General'
+                                            })['name'] as String;
+                                  });
+                                },
+                              ),
                             ),
-                          ),
                           _section(
                             label: 'Location',
                             child: _dropdown(
                               label: 'City',
-                              hint:  'Select your city',
+                              hint: 'Select your city',
                               value: _cityCode,
-                              items: _cities.map((c) =>
-                                DropdownMenuItem<String>(
-                                  value: c['code'] as String,
-                                  child: Text(c['name'] as String),
-                                ),
-                              ).toList(),
+                              items: _cities
+                                  .map(
+                                    (c) => DropdownMenuItem<String>(
+                                      value: c['code'] as String,
+                                      child: Text(c['name'] as String),
+                                    ),
+                                  )
+                                  .toList(),
                               onChanged: (v) {
                                 if (v == null) return;
                                 setState(() {
                                   _cityCode = v;
-                                  _cityName = _cities
-                                      .firstWhere((c) => c['code'] == v,
-                                          orElse: () => {'name': v})
-                                      ['name'] as String;
+                                  _cityName = _cities.firstWhere(
+                                          (c) => c['code'] == v,
+                                          orElse: () => {'name': v})['name']
+                                      as String;
                                 });
                               },
                             ),
@@ -411,15 +414,16 @@ class _CreateStoreScreenState extends State<CreateStoreScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 _field(
-                                  con:          _whatsappCon,
-                                  label:        'WhatsApp number',
-                                  hint:         '+256 771 234 567',
+                                  con: _whatsappCon,
+                                  label: 'WhatsApp number',
+                                  hint: '+256 771 234 567',
                                   keyboardType: TextInputType.phone,
                                   validator: (v) {
                                     if (v == null || v.trim().isEmpty) {
                                       return 'WhatsApp number is required';
                                     }
-                                    final digits = v.replaceAll(RegExp(r'\D'), '');
+                                    final digits =
+                                        v.replaceAll(RegExp(r'\D'), '');
                                     if (digits.length < 9) {
                                       return 'Enter a valid phone number';
                                     }
@@ -431,7 +435,7 @@ class _CreateStoreScreenState extends State<CreateStoreScreen> {
                                   'Buyers will contact you via WhatsApp.',
                                   style: TextStyle(
                                     fontSize: 12,
-                                    color:    _textSub,
+                                    color: _textSub,
                                   ),
                                 ),
                               ],
@@ -456,14 +460,13 @@ class _CreateStoreScreenState extends State<CreateStoreScreen> {
     return Stack(
       clipBehavior: Clip.none,
       children: [
-
         // Cover photo
         GestureDetector(
           onTap: _pickCover,
           child: Container(
             height: 230,
-            width:  double.infinity,
-            color:  const Color(0xFFD1D1D6),
+            width: double.infinity,
+            color: const Color(0xFFD1D1D6),
             child: _coverFile != null
                 ? Stack(
                     fit: StackFit.expand,
@@ -476,19 +479,18 @@ class _CreateStoreScreenState extends State<CreateStoreScreen> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Icon(Icons.add_photo_alternate_outlined,
-                          size:  36,
-                          color: Colors.white.withOpacity(0.65)),
+                          size: 36, color: Colors.white.withOpacity(0.65)),
                       const SizedBox(height: 8),
                       Text('Add cover photo',
                           style: TextStyle(
-                            color:      Colors.white.withOpacity(0.65),
-                            fontSize:   14,
+                            color: Colors.white.withOpacity(0.65),
+                            fontSize: 14,
                             fontWeight: FontWeight.w500,
                           )),
                       const SizedBox(height: 4),
                       Text('Optional',
                           style: TextStyle(
-                            color:    Colors.white.withOpacity(0.4),
+                            color: Colors.white.withOpacity(0.4),
                             fontSize: 12,
                           )),
                     ],
@@ -498,12 +500,12 @@ class _CreateStoreScreenState extends State<CreateStoreScreen> {
 
         // Back button
         Positioned(
-          top:  MediaQuery.of(context).padding.top + 8,
+          top: MediaQuery.of(context).padding.top + 8,
           left: 12,
           child: GestureDetector(
             onTap: () => Navigator.pop(context),
             child: Container(
-              width:  36,
+              width: 36,
               height: 36,
               decoration: BoxDecoration(
                 color: Colors.black.withOpacity(0.38),
@@ -518,18 +520,18 @@ class _CreateStoreScreenState extends State<CreateStoreScreen> {
         // Page title overlaid on cover
         Positioned(
           bottom: 52,
-          left:   0,
-          right:  0,
+          left: 0,
+          right: 0,
           child: Center(
             child: Text(
               _isService ? 'Open your service centre' : 'Open your store',
               style: TextStyle(
-                color:      Colors.white.withOpacity(0.92),
-                fontSize:   20,
+                color: Colors.white.withOpacity(0.92),
+                fontSize: 20,
                 fontWeight: FontWeight.w700,
                 shadows: [
                   Shadow(
-                    color:      Colors.black.withOpacity(0.45),
+                    color: Colors.black.withOpacity(0.45),
                     blurRadius: 10,
                   ),
                 ],
@@ -541,23 +543,23 @@ class _CreateStoreScreenState extends State<CreateStoreScreen> {
         // Logo circle — sits on the bottom edge of the cover
         Positioned(
           bottom: -42,
-          left:   0,
-          right:  0,
+          left: 0,
+          right: 0,
           child: Center(
             child: GestureDetector(
               onTap: _pickLogo,
               child: Container(
-                width:  88,
+                width: 88,
                 height: 88,
                 decoration: BoxDecoration(
-                  shape:  BoxShape.circle,
-                  color:  _card,
+                  shape: BoxShape.circle,
+                  color: _card,
                   border: Border.all(color: _card, width: 3),
                   boxShadow: [
                     BoxShadow(
-                      color:      Colors.black.withOpacity(0.10),
+                      color: Colors.black.withOpacity(0.10),
                       blurRadius: 16,
-                      offset:     const Offset(0, 4),
+                      offset: const Offset(0, 4),
                     ),
                   ],
                 ),
@@ -574,8 +576,8 @@ class _CreateStoreScreenState extends State<CreateStoreScreen> {
                               SizedBox(height: 4),
                               Text('Logo',
                                   style: TextStyle(
-                                    fontSize:   11,
-                                    color:      _textSub,
+                                    fontSize: 11,
+                                    color: _textSub,
                                     fontWeight: FontWeight.w500,
                                   )),
                             ],
@@ -601,20 +603,20 @@ class _CreateStoreScreenState extends State<CreateStoreScreen> {
           Text(
             label.toUpperCase(),
             style: const TextStyle(
-              fontSize:      11,
-              fontWeight:    FontWeight.w600,
-              color:         _textSub,
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: _textSub,
               letterSpacing: 0.8,
             ),
           ),
           const SizedBox(height: 10),
           Container(
-            width:   double.infinity,
+            width: double.infinity,
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color:        _card,
+              color: _card,
               borderRadius: BorderRadius.circular(14),
-              border:       Border.all(color: _border, width: 0.8),
+              border: Border.all(color: _border, width: 0.8),
             ),
             child: child,
           ),
@@ -629,7 +631,7 @@ class _CreateStoreScreenState extends State<CreateStoreScreen> {
     required TextEditingController con,
     required String label,
     required String hint,
-    int maxLines  = 1,
+    int maxLines = 1,
     int? maxLength,
     TextInputType? keyboardType,
     String? Function(String?)? validator,
@@ -639,46 +641,47 @@ class _CreateStoreScreenState extends State<CreateStoreScreen> {
       children: [
         Text(label,
             style: const TextStyle(
-              fontSize:   13,
+              fontSize: 13,
               fontWeight: FontWeight.w600,
-              color:      _textMain,
+              color: _textMain,
             )),
         const SizedBox(height: 8),
         TextFormField(
-          controller:   con,
-          maxLines:     maxLines,
-          maxLength:    maxLength,
+          controller: con,
+          maxLines: maxLines,
+          maxLength: maxLength,
           keyboardType: keyboardType,
-          validator:    validator,
+          validator: validator,
           style: const TextStyle(fontSize: 15, color: _textMain),
           decoration: InputDecoration(
-            hintText:       hint,
-            hintStyle:      const TextStyle(color: _textSub, fontSize: 15),
-            counterText:    '',
-            filled:         true,
-            fillColor:      _bg,
+            hintText: hint,
+            hintStyle: const TextStyle(color: _textSub, fontSize: 15),
+            counterText: '',
+            filled: true,
+            fillColor: _bg,
             contentPadding: const EdgeInsets.symmetric(
-              horizontal: 14, vertical: 12,
+              horizontal: 14,
+              vertical: 12,
             ),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),
-              borderSide:   const BorderSide(color: _border, width: 0.8),
+              borderSide: const BorderSide(color: _border, width: 0.8),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),
-              borderSide:   const BorderSide(color: _border, width: 0.8),
+              borderSide: const BorderSide(color: _border, width: 0.8),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),
-              borderSide:   const BorderSide(color: _orange, width: 1.5),
+              borderSide: const BorderSide(color: _orange, width: 1.5),
             ),
             errorBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),
-              borderSide:   const BorderSide(color: _error, width: 1.2),
+              borderSide: const BorderSide(color: _error, width: 1.2),
             ),
             focusedErrorBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),
-              borderSide:   const BorderSide(color: _error, width: 1.5),
+              borderSide: const BorderSide(color: _error, width: 1.5),
             ),
           ),
         ),
@@ -689,8 +692,8 @@ class _CreateStoreScreenState extends State<CreateStoreScreen> {
   // ── Dropdown ──────────────────────────────────────────────────
 
   Widget _dropdown({
-    required String  label,
-    required String  hint,
+    required String label,
+    required String hint,
     required String? value,
     required List<DropdownMenuItem<String>> items,
     required void Function(String?) onChanged,
@@ -700,28 +703,28 @@ class _CreateStoreScreenState extends State<CreateStoreScreen> {
       children: [
         Text(label,
             style: const TextStyle(
-              fontSize:   13,
+              fontSize: 13,
               fontWeight: FontWeight.w600,
-              color:      _textMain,
+              color: _textMain,
             )),
         const SizedBox(height: 8),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 14),
           decoration: BoxDecoration(
-            color:        _bg,
+            color: _bg,
             borderRadius: BorderRadius.circular(10),
-            border:       Border.all(color: _border, width: 0.8),
+            border: Border.all(color: _border, width: 0.8),
           ),
           child: DropdownButtonHideUnderline(
             child: DropdownButton<String>(
-              value:      value,
+              value: value,
               isExpanded: true,
-              hint:       Text(hint,
+              hint: Text(hint,
                   style: const TextStyle(color: _textSub, fontSize: 15)),
-              icon:       const Icon(Icons.keyboard_arrow_down, color: _textSub),
-              style:      const TextStyle(fontSize: 15, color: _textMain),
-              items:      items,
-              onChanged:  onChanged,
+              icon: const Icon(Icons.keyboard_arrow_down, color: _textSub),
+              style: const TextStyle(fontSize: 15, color: _textMain),
+              items: items,
+              onChanged: onChanged,
             ),
           ),
         ),
@@ -735,32 +738,33 @@ class _CreateStoreScreenState extends State<CreateStoreScreen> {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: SizedBox(
-        width:  double.infinity,
+        width: double.infinity,
         height: 52,
         child: ElevatedButton(
           onPressed: _submitting ? null : _submit,
           style: ElevatedButton.styleFrom(
-            backgroundColor:         _orange,
+            backgroundColor: _orange,
             disabledBackgroundColor: _orange.withOpacity(0.55),
-            foregroundColor:         Colors.white,
-            elevation:               0,
+            foregroundColor: Colors.white,
+            elevation: 0,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(26),
             ),
           ),
           child: _submitting
               ? const SizedBox(
-                  width:  22,
+                  width: 22,
                   height: 22,
-                  child:  CircularProgressIndicator(
-                    color: Colors.white, strokeWidth: 2.5,
+                  child: CircularProgressIndicator(
+                    color: Colors.white,
+                    strokeWidth: 2.5,
                   ),
                 )
               : Text(
                   _isService ? 'Open service centre' : 'Open store',
                   style: TextStyle(
-                    fontSize:      16,
-                    fontWeight:    FontWeight.w600,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
                     letterSpacing: 0.2,
                   ),
                 ),

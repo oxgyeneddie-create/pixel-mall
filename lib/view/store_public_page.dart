@@ -42,7 +42,7 @@ import 'product_detail_screen.dart';
 import '../utils/service_kind.dart';
 import 'service_centre_page.dart';
 import 'stays/stay_page.dart';
-     import '../widgets/store/store_hours_section.dart';
+import '../widgets/store/store_hours_section.dart';
 
 // ─────────────────────────────────────────
 //  PROVIDERS
@@ -67,8 +67,8 @@ final _followStateProvider =
 });
 
 /// Social links + the seller's WhatsApp on/off switch.
-final _extrasProvider = FutureProvider.autoDispose
-    .family<StorePageExtras, String>((ref, storeId) {
+final _extrasProvider =
+    FutureProvider.autoDispose.family<StorePageExtras, String>((ref, storeId) {
   return StorePageService.instance.fetchExtras(storeId);
 });
 
@@ -208,9 +208,8 @@ class _StoreBody extends ConsumerWidget {
     final isOwn =
         ref.watch(reviewSummaryProvider(store.id)).valueOrNull?.isOwnStore ??
             false;
-    final cityName =
-        ref.watch(_cityNameProvider(store.cityCode)).valueOrNull ??
-            store.cityName;
+    final cityName = ref.watch(_cityNameProvider(store.cityCode)).valueOrNull ??
+        store.cityName;
 
     // WhatsApp is offered only when the seller switched it on AND saved a number.
     final number = store.whatsapp?.trim() ?? '';
@@ -245,9 +244,9 @@ class _StoreBody extends ConsumerWidget {
                 showFollow: !isOwn,
               ),
             ),
-                 SliverToBoxAdapter(
-       child: StoreHoursSection(storeId: store.id, isDark: isDark),
-     ),
+            SliverToBoxAdapter(
+              child: StoreHoursSection(storeId: store.id, isDark: isDark),
+            ),
             SliverToBoxAdapter(
               child: StoreProductsSection(
                 storeId: store.id,
@@ -255,8 +254,7 @@ class _StoreBody extends ConsumerWidget {
                 onOpenProduct: (productId) {
                   Navigator.of(context).push(
                     MaterialPageRoute(
-                      builder: (_) =>
-                          ProductDetailScreen(productId: productId),
+                      builder: (_) => ProductDetailScreen(productId: productId),
                     ),
                   );
                 },
@@ -533,9 +531,8 @@ class _StoreLogo extends StatelessWidget {
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         border: Border.all(
-          color: isDark
-              ? PixelColors.darkBackground
-              : PixelColors.lightBackground,
+          color:
+              isDark ? PixelColors.darkBackground : PixelColors.lightBackground,
           width: border,
         ),
         boxShadow: [
@@ -737,8 +734,9 @@ class _FollowRowState extends ConsumerState<_FollowRow> {
             borderRadius: BorderRadius.circular(12),
             side: following
                 ? BorderSide(
-                    color:
-                        isDark ? PixelColors.darkBorder : PixelColors.lightBorder,
+                    color: isDark
+                        ? PixelColors.darkBorder
+                        : PixelColors.lightBorder,
                   )
                 : BorderSide.none,
           ),
@@ -811,7 +809,8 @@ class _ExpandableTextState extends State<_ExpandableText> {
               widget.text,
               style: style,
               maxLines: _expanded ? null : 3,
-              overflow: _expanded ? TextOverflow.visible : TextOverflow.ellipsis,
+              overflow:
+                  _expanded ? TextOverflow.visible : TextOverflow.ellipsis,
             ),
             if (overflows)
               GestureDetector(
@@ -1077,20 +1076,17 @@ class _LocationSection extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: isDark
-                    ? PixelColors.darkSurface
-                    : PixelColors.lightSurface,
+                color:
+                    isDark ? PixelColors.darkSurface : PixelColors.lightSurface,
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(
-                  color: isDark
-                      ? PixelColors.darkBorder
-                      : PixelColors.lightBorder,
+                  color:
+                      isDark ? PixelColors.darkBorder : PixelColors.lightBorder,
                 ),
               ),
               child: Row(
                 children: [
-                  Icon(Icons.location_on_outlined,
-                      size: 18, color: textSecond),
+                  Icon(Icons.location_on_outlined, size: 18, color: textSecond),
                   const SizedBox(width: 8),
                   Text(
                     cityName,

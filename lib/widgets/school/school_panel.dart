@@ -53,9 +53,8 @@ class SchoolPanel extends ConsumerWidget {
     }
 
     final p = TalentPalette.of(context);
-    final profile =
-        ref.watch(schoolProfileProvider(store.id)).valueOrNull ??
-            SchoolProfile.empty;
+    final profile = ref.watch(schoolProfileProvider(store.id)).valueOrNull ??
+        SchoolProfile.empty;
     final levels = EducationDetails.fromServiceDetails(
       ref.watch(centreDetailsProvider(store.id)).valueOrNull,
     ).ordered;
@@ -70,7 +69,8 @@ class SchoolPanel extends ConsumerWidget {
             _title(p, 'About the school'),
             Text(
               profile.about,
-              style: TextStyle(fontSize: 15, height: 1.45, color: p.textPrimary),
+              style:
+                  TextStyle(fontSize: 15, height: 1.45, color: p.textPrimary),
             ),
           ],
           if (profile.gallery.isNotEmpty) ...[
@@ -156,7 +156,8 @@ class SchoolPanel extends ConsumerWidget {
                     placeholder: (_, __) => Container(color: p.border),
                     errorWidget: (_, __, ___) => Container(
                       color: p.border,
-                      child: Icon(Icons.broken_image_outlined, color: p.textSecond),
+                      child: Icon(Icons.broken_image_outlined,
+                          color: p.textSecond),
                     ),
                   ),
                 ),
@@ -269,7 +270,8 @@ class SchoolPanel extends ConsumerWidget {
                 icon: Icons.groups_2_outlined,
                 title: r.name,
                 subtitle: r.levelLabel.isEmpty ? null : r.levelLabel,
-                onTap: () => _go(context, ClassroomScreen(room: r, isSchool: false)),
+                onTap: () =>
+                    _go(context, ClassroomScreen(room: r, isSchool: false)),
               ),
             ),
         ],
@@ -326,7 +328,8 @@ class SchoolPanel extends ConsumerWidget {
               child: SchoolCodeChip(a.studentCode!),
             ),
           ],
-          if (a.status == AdmissionStatus.declined && a.declineReason.isNotEmpty)
+          if (a.status == AdmissionStatus.declined &&
+              a.declineReason.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 6),
               child: Text(
@@ -348,7 +351,8 @@ class SchoolPanel extends ConsumerWidget {
                 },
                 child: Text(
                   'Withdraw',
-                  style: TextStyle(fontWeight: FontWeight.w600, color: p.textSecond),
+                  style: TextStyle(
+                      fontWeight: FontWeight.w600, color: p.textSecond),
                 ),
               ),
             ),
@@ -365,7 +369,8 @@ class SchoolPanel extends ConsumerWidget {
     TalentPalette p,
     SchoolProfile profile,
   ) {
-    final waiting = ref.watch(pendingAdmissionsProvider(store.id)).valueOrNull ?? 0;
+    final waiting =
+        ref.watch(pendingAdmissionsProvider(store.id)).valueOrNull ?? 0;
 
     Widget rule() => Divider(height: 1, thickness: 1, color: p.border);
 

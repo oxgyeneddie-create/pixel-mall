@@ -18,8 +18,12 @@ double _asDouble(dynamic v) {
   return 0;
 }
 
-List<String> _asStrings(dynamic v) =>
-    v is List ? [for (final e in v) if (e is String) e] : const [];
+List<String> _asStrings(dynamic v) => v is List
+    ? [
+        for (final e in v)
+          if (e is String) e
+      ]
+    : const [];
 
 /// A Postgres `date` ("2026-12-12") as a local midnight.
 DateTime _asDate(dynamic v) {
@@ -34,8 +38,7 @@ DateTime stayToday() {
 }
 
 /// The value the database expects for a `date` parameter.
-String stayDateKey(DateTime d) =>
-    '${d.year.toString().padLeft(4, '0')}-'
+String stayDateKey(DateTime d) => '${d.year.toString().padLeft(4, '0')}-'
     '${d.month.toString().padLeft(2, '0')}-'
     '${d.day.toString().padLeft(2, '0')}';
 
@@ -120,9 +123,8 @@ class StayDetails {
   factory StayDetails.fromServiceDetails(dynamic raw) {
     final stay = raw is Map ? raw['stay'] : null;
     if (stay is! Map) return empty;
-    final known = _asStrings(stay['amenities'])
-        .where(kStayAmenities.contains)
-        .toList();
+    final known =
+        _asStrings(stay['amenities']).where(kStayAmenities.contains).toList();
     return StayDetails(
       type: StayType.fromKey(stay['type'] as String?),
       amenities: known,
@@ -369,11 +371,10 @@ class StayBooking {
 
   /// A pending request past its deadline reads as expired. The database
   /// refuses to confirm it as well, so no scheduled clean-up is needed.
-  StayBookingStatus get status =>
-      storedStatus == StayBookingStatus.pending &&
-              expiresAt.isBefore(DateTime.now())
-          ? StayBookingStatus.expired
-          : storedStatus;
+  StayBookingStatus get status => storedStatus == StayBookingStatus.pending &&
+          expiresAt.isBefore(DateTime.now())
+      ? StayBookingStatus.expired
+      : storedStatus;
 
   bool get isPayAtHotel => paymentMethod == 'pay_at_hotel';
 

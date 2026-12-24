@@ -11,10 +11,30 @@ class WishlistScreen extends StatefulWidget {
 
 class _WishlistScreenState extends State<WishlistScreen> {
   final List<Map<String, dynamic>> _items = [
-    {'name': 'Handwoven Basket', 'store': 'Kampala Crafts', 'price': 'UGX 45,000', 'initial': 'H'},
-    {'name': 'Ankara Print Dress', 'store': 'Nakato Fashion', 'price': 'UGX 120,000', 'initial': 'A'},
-    {'name': 'Organic Shea Butter', 'store': 'Pure Uganda', 'price': 'UGX 28,000', 'initial': 'O'},
-    {'name': 'Wooden Phone Stand', 'store': 'Craft Corner UG', 'price': 'UGX 35,000', 'initial': 'W'},
+    {
+      'name': 'Handwoven Basket',
+      'store': 'Kampala Crafts',
+      'price': 'UGX 45,000',
+      'initial': 'H'
+    },
+    {
+      'name': 'Ankara Print Dress',
+      'store': 'Nakato Fashion',
+      'price': 'UGX 120,000',
+      'initial': 'A'
+    },
+    {
+      'name': 'Organic Shea Butter',
+      'store': 'Pure Uganda',
+      'price': 'UGX 28,000',
+      'initial': 'O'
+    },
+    {
+      'name': 'Wooden Phone Stand',
+      'store': 'Craft Corner UG',
+      'price': 'UGX 35,000',
+      'initial': 'W'
+    },
   ];
 
   void _removeItem(int index) {
@@ -29,10 +49,15 @@ class _WishlistScreenState extends State<WishlistScreen> {
         backgroundColor: PMColors.background,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios, size: 18, color: PMColors.textPrimary),
+          icon: const Icon(Icons.arrow_back_ios,
+              size: 18, color: PMColors.textPrimary),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Text('Wishlist', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: PMColors.textPrimary)),
+        title: const Text('Wishlist',
+            style: TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.w600,
+                color: PMColors.textPrimary)),
         centerTitle: false,
       ),
       body: _items.isEmpty
@@ -40,11 +65,18 @@ class _WishlistScreenState extends State<WishlistScreen> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.favorite_border, size: 52, color: PMColors.textTertiary),
+                  Icon(Icons.favorite_border,
+                      size: 52, color: PMColors.textTertiary),
                   SizedBox(height: 16),
-                  Text('Your wishlist is empty', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: PMColors.textSecondary)),
+                  Text('Your wishlist is empty',
+                      style: TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w600,
+                          color: PMColors.textSecondary)),
                   SizedBox(height: 6),
-                  Text('Save products you love from the Market', style: TextStyle(fontSize: 14, color: PMColors.textTertiary)),
+                  Text('Save products you love from the Market',
+                      style: TextStyle(
+                          fontSize: 14, color: PMColors.textTertiary)),
                 ],
               ),
             )
@@ -71,7 +103,11 @@ class _WishlistScreenState extends State<WishlistScreen> {
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: Center(
-                          child: Text(item['initial'], style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: PMColors.textTertiary)),
+                          child: Text(item['initial'],
+                              style: const TextStyle(
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.w700,
+                                  color: PMColors.textTertiary)),
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -79,16 +115,28 @@ class _WishlistScreenState extends State<WishlistScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(item['name'], style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: PMColors.textPrimary)),
+                            Text(item['name'],
+                                style: const TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w500,
+                                    color: PMColors.textPrimary)),
                             const SizedBox(height: 3),
-                            Text(item['store'], style: const TextStyle(fontSize: 12, color: PMColors.textSecondary)),
+                            Text(item['store'],
+                                style: const TextStyle(
+                                    fontSize: 12,
+                                    color: PMColors.textSecondary)),
                             const SizedBox(height: 5),
-                            Text(item['price'], style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: PMColors.orange)),
+                            Text(item['price'],
+                                style: const TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w700,
+                                    color: PMColors.orange)),
                           ],
                         ),
                       ),
                       IconButton(
-                        icon: const Icon(Icons.favorite, color: PMColors.error, size: 22),
+                        icon: const Icon(Icons.favorite,
+                            color: PMColors.error, size: 22),
                         onPressed: () => _removeItem(i),
                       ),
                     ],

@@ -24,16 +24,16 @@ final supabase = Supabase.instance.client;
 //  CATEGORY ICONS MAP
 // ─────────────────────────────────────────
 const _categoryIcons = {
-  'electronics':  Icons.devices,
-  'fashion':      Icons.checkroom,
-  'food-drinks':  Icons.lunch_dining,
-  'beauty':       Icons.face_retouching_natural,
-  'home-living':  Icons.chair,
-  'sports':       Icons.sports_soccer,
-  'phones':       Icons.phone_android,
-  'agriculture':  Icons.grass,
-  'auto-parts':   Icons.directions_car,
-  'health':       Icons.health_and_safety,
+  'electronics': Icons.devices,
+  'fashion': Icons.checkroom,
+  'food-drinks': Icons.lunch_dining,
+  'beauty': Icons.face_retouching_natural,
+  'home-living': Icons.chair,
+  'sports': Icons.sports_soccer,
+  'phones': Icons.phone_android,
+  'agriculture': Icons.grass,
+  'auto-parts': Icons.directions_car,
+  'health': Icons.health_and_safety,
 };
 
 // ─────────────────────────────────────────
@@ -103,8 +103,9 @@ final popularShopsProvider =
 /// A family instance is built the first time its row scrolls into view and
 /// then cached for the session, so a row costs one query, once. Pull to
 /// refresh invalidates the whole family.
-final categoryProductsProvider = FutureProvider.family<
-    List<Map<String, dynamic>>, String>((ref, categoryId) async {
+final categoryProductsProvider =
+    FutureProvider.family<List<Map<String, dynamic>>, String>(
+        (ref, categoryId) async {
   try {
     final res = await supabase
         .from('products')
@@ -287,18 +288,16 @@ class _MarketViewState extends ConsumerState<MarketView> {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final categoriesAsync = ref.watch(productCategoriesProvider);
-    final flashAsync      = ref.watch(flashSalesProvider);
-    final shopsAsync      = ref.watch(popularShopsProvider);
+    final flashAsync = ref.watch(flashSalesProvider);
+    final shopsAsync = ref.watch(popularShopsProvider);
 
     return Scaffold(
-      backgroundColor: isDark
-          ? PixelColors.darkBackground
-          : PixelColors.lightBackground,
+      backgroundColor:
+          isDark ? PixelColors.darkBackground : PixelColors.lightBackground,
       body: RefreshIndicator(
         color: PixelColors.primary,
-        backgroundColor: isDark
-            ? PixelColors.darkSurface
-            : PixelColors.lightSurface,
+        backgroundColor:
+            isDark ? PixelColors.darkSurface : PixelColors.lightSurface,
         onRefresh: _refresh,
         child: CustomScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
@@ -372,14 +371,10 @@ class _MarketViewState extends ConsumerState<MarketView> {
         child: Container(
           height: 44,
           decoration: BoxDecoration(
-            color: isDark
-                ? PixelColors.darkSurface
-                : PixelColors.lightSurface,
+            color: isDark ? PixelColors.darkSurface : PixelColors.lightSurface,
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
-              color: isDark
-                  ? PixelColors.darkBorder
-                  : PixelColors.lightBorder,
+              color: isDark ? PixelColors.darkBorder : PixelColors.lightBorder,
               width: 1,
             ),
           ),
@@ -447,18 +442,18 @@ class _MarketViewState extends ConsumerState<MarketView> {
             padding: const EdgeInsets.symmetric(horizontal: 12),
             itemCount: categories.length,
             itemBuilder: (context, i) {
-              final cat      = categories[i];
+              final cat = categories[i];
               final isActive = _selectedCategory == i;
-              final slug     = cat['slug'] as String;
-              final icon     = _categoryIcons[slug] ?? Icons.category;
+              final slug = cat['slug'] as String;
+              final icon = _categoryIcons[slug] ?? Icons.category;
 
               return GestureDetector(
                 onTap: () => setState(() => _selectedCategory = i),
                 child: Container(
-                  margin: const EdgeInsets.symmetric(
-                      horizontal: 4, vertical: 8),
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 14, vertical: 8),
+                  margin:
+                      const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                   decoration: BoxDecoration(
                     color: isActive
                         ? PixelColors.primary
@@ -492,9 +487,8 @@ class _MarketViewState extends ConsumerState<MarketView> {
                         cat['name'] as String,
                         style: TextStyle(
                           fontSize: 13,
-                          fontWeight: isActive
-                              ? FontWeight.w600
-                              : FontWeight.w400,
+                          fontWeight:
+                              isActive ? FontWeight.w600 : FontWeight.w400,
                           color: isActive
                               ? Colors.white
                               : (isDark
@@ -522,10 +516,8 @@ class _MarketViewState extends ConsumerState<MarketView> {
     bool isDark,
   ) {
     return flashAsync.when(
-      loading: () =>
-          const SliverToBoxAdapter(child: SizedBox.shrink()),
-      error: (_, __) =>
-          const SliverToBoxAdapter(child: SizedBox.shrink()),
+      loading: () => const SliverToBoxAdapter(child: SizedBox.shrink()),
+      error: (_, __) => const SliverToBoxAdapter(child: SizedBox.shrink()),
       data: (sales) {
         if (sales.isEmpty) {
           return const SliverToBoxAdapter(child: SizedBox.shrink());
@@ -549,15 +541,14 @@ class _MarketViewState extends ConsumerState<MarketView> {
                 height: 220,
                 child: ListView.builder(
                   scrollDirection: Axis.horizontal,
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12),
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
                   itemCount: sales.length,
                   itemBuilder: (context, i) => _FlashSaleCard(
                     sale: sales[i],
                     isDark: isDark,
                     onTap: () {
-                      final product = sales[i]['product']
-                          as Map<String, dynamic>?;
+                      final product =
+                          sales[i]['product'] as Map<String, dynamic>?;
                       if (product != null) {
                         _openProduct(product['id'] as String);
                       }
@@ -574,8 +565,7 @@ class _MarketViewState extends ConsumerState<MarketView> {
 
   Widget _buildTimer() {
     return Container(
-      padding:
-          const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
         color: PixelColors.primary.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(8),
@@ -925,11 +915,11 @@ class _FlashSaleCard extends StatelessWidget {
     final product = sale['product'] as Map<String, dynamic>?;
     if (product == null) return const SizedBox.shrink();
 
-    final images      = product['images'] as List<dynamic>? ?? [];
-    final imageUrl    = images.isNotEmpty ? images.first as String : null;
-    final title       = product['title'] as String? ?? '';
-    final salePrice   = (sale['sale_price'] as num?)?.toDouble() ?? 0;
-    final origPrice   = (product['price'] as num?)?.toDouble() ?? 0;
+    final images = product['images'] as List<dynamic>? ?? [];
+    final imageUrl = images.isNotEmpty ? images.first as String : null;
+    final title = product['title'] as String? ?? '';
+    final salePrice = (sale['sale_price'] as num?)?.toDouble() ?? 0;
+    final origPrice = (product['price'] as num?)?.toDouble() ?? 0;
     final discountPct = sale['discount_pct'] as int? ?? 0;
 
     return GestureDetector(
@@ -951,8 +941,8 @@ class _FlashSaleCard extends StatelessWidget {
             Stack(
               children: [
                 ClipRRect(
-                  borderRadius: const BorderRadius.vertical(
-                      top: Radius.circular(12)),
+                  borderRadius:
+                      const BorderRadius.vertical(top: Radius.circular(12)),
                   child: imageUrl != null
                       ? CachedNetworkImage(
                           imageUrl: imageUrl,
@@ -983,8 +973,8 @@ class _FlashSaleCard extends StatelessWidget {
                   top: 8,
                   left: 8,
                   child: Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 6, vertical: 3),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
                     decoration: BoxDecoration(
                       color: PixelColors.error,
                       borderRadius: BorderRadius.circular(6),

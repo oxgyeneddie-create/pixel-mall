@@ -202,8 +202,8 @@ class _OrderSheetState extends ConsumerState<_OrderSheet> {
   Widget build(BuildContext context) {
     final lines = ref.watch(fnbBasketProvider(_storeId));
     final number = ref.watch(fnbWhatsappProvider(_storeId)).valueOrNull;
-    final options =
-        ref.watch(fnbOptionsProvider(_storeId)).valueOrNull ?? FnbOptions.defaults;
+    final options = ref.watch(fnbOptionsProvider(_storeId)).valueOrNull ??
+        FnbOptions.defaults;
     final types = <MenuOrderType>[
       if (options.dineIn) MenuOrderType.dineIn,
       if (options.takeaway) MenuOrderType.takeaway,
@@ -233,294 +233,292 @@ class _OrderSheetState extends ConsumerState<_OrderSheet> {
         bottom: MediaQuery.of(context).viewInsets.bottom,
       ),
       child: ConstrainedBox(
-      constraints: BoxConstraints(maxHeight: maxHeight),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Center(
-            child: Container(
-              margin: const EdgeInsets.only(top: 10, bottom: 8),
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: border,
-                borderRadius: BorderRadius.circular(2),
+        constraints: BoxConstraints(maxHeight: maxHeight),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Center(
+              child: Container(
+                margin: const EdgeInsets.only(top: 10, bottom: 8),
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: border,
+                  borderRadius: BorderRadius.circular(2),
+                ),
               ),
             ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 8, 4),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Your order',
-                    style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w700,
-                      color: textPrimary,
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 8, 4),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Your order',
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w700,
+                        color: textPrimary,
+                      ),
                     ),
                   ),
-                ),
-                TextButton(
-                  onPressed: basket.clear,
-                  child: const Text(
-                    'Clear',
-                    style: TextStyle(color: PixelColors.error),
+                  TextButton(
+                    onPressed: basket.clear,
+                    child: const Text(
+                      'Clear',
+                      style: TextStyle(color: PixelColors.error),
+                    ),
                   ),
-                ),
-              ],
-            ),
-          ),
-          Flexible(
-            child: ListView.separated(
-              shrinkWrap: true,
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              itemCount: lines.length,
-              separatorBuilder: (_, __) => Divider(
-                height: 1,
-                thickness: 1,
-                indent: 16,
-                endIndent: 16,
-                color: border,
+                ],
               ),
-              itemBuilder: (context, i) {
-                final line = lines[i];
-                final detail = [
-                  if (line.spice != null) line.spice!.label,
-                  '${formatUgx(line.item.effectivePrice)} each',
-                ].join(' · ');
-                return Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+            ),
+            Flexible(
+              child: ListView.separated(
+                shrinkWrap: true,
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                itemCount: lines.length,
+                separatorBuilder: (_, __) => Divider(
+                  height: 1,
+                  thickness: 1,
+                  indent: 16,
+                  endIndent: 16,
+                  color: border,
+                ),
+                itemBuilder: (context, i) {
+                  final line = lines[i];
+                  final detail = [
+                    if (line.spice != null) line.spice!.label,
+                    '${formatUgx(line.item.effectivePrice)} each',
+                  ].join(' · ');
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 16, vertical: 12),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                line.item.name,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w600,
+                                  color: textPrimary,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                detail,
+                                style:
+                                    TextStyle(fontSize: 13, color: textSecond),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
+                            FnbQtyStepper(
+                              value: line.quantity,
+                              min: 0,
+                              isDark: isDark,
+                              onChanged: (v) => basket.setQuantity(line.key, v),
+                            ),
+                            const SizedBox(height: 6),
                             Text(
-                              line.item.name,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
+                              formatUgx(line.lineTotal),
                               style: TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w600,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
                                 color: textPrimary,
                               ),
                             ),
-                            const SizedBox(height: 2),
-                            Text(
-                              detail,
-                              style:
-                                  TextStyle(fontSize: 13, color: textSecond),
-                            ),
                           ],
                         ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ),
+            if (types.length > 1)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+                child: Row(
+                  children: [
+                    for (final type in types) ...[
+                      ChoiceChip(
+                        label: Text(type.label),
+                        selected: type == orderType,
+                        showCheckmark: false,
+                        selectedColor:
+                            PixelColors.primary.withValues(alpha: 0.14),
+                        labelStyle: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: type == orderType
+                              ? PixelColors.primary
+                              : textSecond,
+                        ),
+                        side: BorderSide(
+                          color:
+                              type == orderType ? PixelColors.primary : border,
+                        ),
+                        onSelected: (_) => setState(() => _pickedType = type),
                       ),
-                      const SizedBox(width: 12),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          FnbQtyStepper(
-                            value: line.quantity,
-                            min: 0,
-                            isDark: isDark,
-                            onChanged: (v) => basket.setQuantity(line.key, v),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            formatUgx(line.lineTotal),
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w700,
-                              color: textPrimary,
+                      const SizedBox(width: 8),
+                    ],
+                  ],
+                ),
+              ),
+            if (orderType == MenuOrderType.delivery)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    OutlinedButton.icon(
+                      onPressed: _locating ? null : _shareLocation,
+                      icon: _locating
+                          ? const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : Icon(
+                              _lat != null
+                                  ? Icons.check_circle_outline
+                                  : Icons.my_location_outlined,
+                              size: 18,
                             ),
-                          ),
-                        ],
+                      label: Text(
+                        _lat != null
+                            ? 'Location shared · tap to update'
+                            : 'Share my location',
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: _lat != null
+                            ? PixelColors.success
+                            : PixelColors.primary,
+                        side: BorderSide(
+                          color: _lat != null ? PixelColors.success : border,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: _noteController,
+                      maxLength: 120,
+                      textCapitalization: TextCapitalization.sentences,
+                      style: TextStyle(fontSize: 14, color: textPrimary),
+                      decoration: InputDecoration(
+                        isDense: true,
+                        counterText: '',
+                        hintText: 'Landmark or where to find you (optional '
+                            'if you shared your location)',
+                        hintStyle: TextStyle(fontSize: 13, color: textSecond),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide(color: border),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide:
+                              const BorderSide(color: PixelColors.primary),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            Container(
+              padding: EdgeInsets.fromLTRB(16, 14, 16, 14 + bottomInset),
+              decoration: BoxDecoration(
+                border: Border(top: BorderSide(color: border)),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    children: [
+                      Text(
+                        'Total',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                          color: textPrimary,
+                        ),
+                      ),
+                      const Spacer(),
+                      Text(
+                        formatUgx(lines.total),
+                        style: TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: -0.3,
+                          color: textPrimary,
+                        ),
                       ),
                     ],
                   ),
-                );
-              },
-            ),
-          ),
-          if (types.length > 1)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-              child: Row(
-                children: [
-                  for (final type in types) ...[
-                    ChoiceChip(
-                      label: Text(type.label),
-                      selected: type == orderType,
-                      showCheckmark: false,
-                      selectedColor:
-                          PixelColors.primary.withValues(alpha: 0.14),
-                      labelStyle: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: type == orderType
-                            ? PixelColors.primary
-                            : textSecond,
+                  const SizedBox(height: 14),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 50,
+                    child: ElevatedButton(
+                      onPressed: (lines.isEmpty ||
+                              _placing ||
+                              (orderType == MenuOrderType.delivery &&
+                                  !_hasDeliveryTarget))
+                          ? null
+                          : () => _placeOrder(lines, orderType),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: PixelColors.primary,
+                        foregroundColor: Colors.white,
+                        disabledBackgroundColor: border,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
                       ),
-                      side: BorderSide(
-                        color: type == orderType
-                            ? PixelColors.primary
-                            : border,
-                      ),
-                      onSelected: (_) => setState(() => _pickedType = type),
+                      child: _placing
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : const Text(
+                              'Place order',
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
                     ),
-                    const SizedBox(width: 8),
-                  ],
+                  ),
+                  if (number != null)
+                    TextButton(
+                      onPressed: (lines.isEmpty || _placing)
+                          ? null
+                          : () => _sendOnWhatsApp(context, number, lines),
+                      child: const Text('Send on WhatsApp instead'),
+                    ),
                 ],
               ),
             ),
-          if (orderType == MenuOrderType.delivery)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  OutlinedButton.icon(
-                    onPressed: _locating ? null : _shareLocation,
-                    icon: _locating
-                        ? const SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : Icon(
-                            _lat != null
-                                ? Icons.check_circle_outline
-                                : Icons.my_location_outlined,
-                            size: 18,
-                          ),
-                    label: Text(
-                      _lat != null
-                          ? 'Location shared · tap to update'
-                          : 'Share my location',
-                    ),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: _lat != null
-                          ? PixelColors.success
-                          : PixelColors.primary,
-                      side: BorderSide(
-                        color: _lat != null ? PixelColors.success : border,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  TextField(
-                    controller: _noteController,
-                    maxLength: 120,
-                    textCapitalization: TextCapitalization.sentences,
-                    style: TextStyle(fontSize: 14, color: textPrimary),
-                    decoration: InputDecoration(
-                      isDense: true,
-                      counterText: '',
-                      hintText: 'Landmark or where to find you (optional '
-                          'if you shared your location)',
-                      hintStyle: TextStyle(fontSize: 13, color: textSecond),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: BorderSide(color: border),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide:
-                            const BorderSide(color: PixelColors.primary),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          Container(
-            padding: EdgeInsets.fromLTRB(16, 14, 16, 14 + bottomInset),
-            decoration: BoxDecoration(
-              border: Border(top: BorderSide(color: border)),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Row(
-                  children: [
-                    Text(
-                      'Total',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        color: textPrimary,
-                      ),
-                    ),
-                    const Spacer(),
-                    Text(
-                      formatUgx(lines.total),
-                      style: TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: -0.3,
-                        color: textPrimary,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                SizedBox(
-                  width: double.infinity,
-                  height: 50,
-                  child: ElevatedButton(
-                    onPressed:
-                        (lines.isEmpty ||
-                            _placing ||
-                            (orderType == MenuOrderType.delivery &&
-                                !_hasDeliveryTarget))
-                        ? null
-                        : () => _placeOrder(lines, orderType),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: PixelColors.primary,
-                      foregroundColor: Colors.white,
-                      disabledBackgroundColor: border,
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                    child: _placing
-                        ? const SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
-                            ),
-                          )
-                        : const Text(
-                            'Place order',
-                            style: TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                  ),
-                ),
-                if (number != null)
-                  TextButton(
-                    onPressed: (lines.isEmpty || _placing)
-                        ? null
-                        : () => _sendOnWhatsApp(context, number, lines),
-                    child: const Text('Send on WhatsApp instead'),
-                  ),
-              ],
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
-    ),
     );
   }
 }

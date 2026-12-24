@@ -55,7 +55,7 @@ class _StoreDashboardScreenState extends State<StoreDashboardScreen> {
 
   late StoreModel _store;
   bool _uploadingCover = false;
-  bool _uploadingLogo  = false;
+  bool _uploadingLogo = false;
 
   int _productCount = 0;
   bool _loadingProductCount = true;
@@ -183,7 +183,7 @@ class _StoreDashboardScreenState extends State<StoreDashboardScreen> {
       context,
       MaterialPageRoute(
         builder: (_) => StorePageSettingsScreen(
-          storeId:  _store.id,
+          storeId: _store.id,
           whatsapp: _store.whatsapp,
         ),
       ),
@@ -204,11 +204,11 @@ class _StoreDashboardScreenState extends State<StoreDashboardScreen> {
     try {
       final url = await StoreService.instance.uploadImage(
         storeId: _store.id,
-        bucket:  'store-covers',
-        file:    File(x.path),
+        bucket: 'store-covers',
+        file: File(x.path),
       );
       await StoreService.instance.updateStore(
-        storeId:  _store.id,
+        storeId: _store.id,
         coverUrl: url,
       );
       if (!mounted) return;
@@ -221,10 +221,12 @@ class _StoreDashboardScreenState extends State<StoreDashboardScreen> {
       // Clean up the old file now that the new one is live.
       // Non-fatal by design — never undo a successful update over this.
       if (oldUrl != null && oldUrl.isNotEmpty) {
-        StoreService.instance.deleteImage(
-          bucket:    'store-covers',
+        StoreService.instance
+            .deleteImage(
+          bucket: 'store-covers',
           publicUrl: oldUrl,
-        ).catchError((e) {
+        )
+            .catchError((e) {
           // Old file just stays orphaned in storage — logged so it's
           // visible if this starts failing consistently.
           debugPrint('OLD COVER CLEANUP ERROR: $e');
@@ -250,8 +252,8 @@ class _StoreDashboardScreenState extends State<StoreDashboardScreen> {
     try {
       final url = await StoreService.instance.uploadImage(
         storeId: _store.id,
-        bucket:  'store-logos',
-        file:    File(x.path),
+        bucket: 'store-logos',
+        file: File(x.path),
       );
       await StoreService.instance.updateStore(
         storeId: _store.id,
@@ -267,10 +269,12 @@ class _StoreDashboardScreenState extends State<StoreDashboardScreen> {
       // Clean up the old file now that the new one is live.
       // Non-fatal by design — never undo a successful update over this.
       if (oldUrl != null && oldUrl.isNotEmpty) {
-        StoreService.instance.deleteImage(
-          bucket:    'store-logos',
+        StoreService.instance
+            .deleteImage(
+          bucket: 'store-logos',
           publicUrl: oldUrl,
-        ).catchError((e) {
+        )
+            .catchError((e) {
           // Old file just stays orphaned in storage — logged so it's
           // visible if this starts failing consistently.
           debugPrint('OLD LOGO CLEANUP ERROR: $e');
@@ -288,12 +292,12 @@ class _StoreDashboardScreenState extends State<StoreDashboardScreen> {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content:         Text(msg, style: const TextStyle(color: Colors.white)),
+        content: Text(msg, style: const TextStyle(color: Colors.white)),
         backgroundColor: isError ? PMColors.error : PMColors.orange,
-        behavior:        SnackBarBehavior.floating,
+        behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        margin:          const EdgeInsets.all(16),
-        duration:        const Duration(seconds: 3),
+        margin: const EdgeInsets.all(16),
+        duration: const Duration(seconds: 3),
       ),
     );
   }
@@ -313,7 +317,7 @@ class _StoreDashboardScreenState extends State<StoreDashboardScreen> {
           children: [
             const SizedBox(height: 12),
             Container(
-              width:  36,
+              width: 36,
               height: 4,
               decoration: BoxDecoration(
                 color: PMColors.divider,
@@ -326,15 +330,18 @@ class _StoreDashboardScreenState extends State<StoreDashboardScreen> {
               child: Text('Edit Banner & Logo', style: PMTextStyles.headline2),
             ),
             ListTile(
-              leading: const Icon(Icons.image_outlined, color: PMColors.textSecondary),
-              title: const Text('Change Cover Photo', style: PMTextStyles.bodyRegular),
+              leading: const Icon(Icons.image_outlined,
+                  color: PMColors.textSecondary),
+              title: const Text('Change Cover Photo',
+                  style: PMTextStyles.bodyRegular),
               onTap: () {
                 Navigator.pop(sheetCtx);
                 _pickAndUploadCover();
               },
             ),
             ListTile(
-              leading: const Icon(Icons.account_circle_outlined, color: PMColors.textSecondary),
+              leading: const Icon(Icons.account_circle_outlined,
+                  color: PMColors.textSecondary),
               title: const Text('Change Logo', style: PMTextStyles.bodyRegular),
               onTap: () {
                 Navigator.pop(sheetCtx);
@@ -379,8 +386,7 @@ class _StoreDashboardScreenState extends State<StoreDashboardScreen> {
                     _buildManagerRow(),
                     const SizedBox(height: PMSpacing.lg),
                     Text('Store Settings',
-                        key: _settingsKey,
-                        style: PMTextStyles.sectionHeader),
+                        key: _settingsKey, style: PMTextStyles.sectionHeader),
                     const SizedBox(height: PMSpacing.sm),
                     _buildSettingsGroup(),
                     const SizedBox(height: PMSpacing.xl),
@@ -403,12 +409,11 @@ class _StoreDashboardScreenState extends State<StoreDashboardScreen> {
       child: Stack(
         clipBehavior: Clip.none,
         children: [
-
           // Cover image
           Container(
             height: 190,
-            width:  double.infinity,
-            color:  const Color(0xFFD1D1D6),
+            width: double.infinity,
+            color: const Color(0xFFD1D1D6),
             child: _store.hasCover
                 ? Image.network(
                     _store.coverUrl!,
@@ -432,20 +437,20 @@ class _StoreDashboardScreenState extends State<StoreDashboardScreen> {
 
           // Back button
           Positioned(
-            top:  topPad + 8,
+            top: topPad + 8,
             left: 12,
             child: _iconButton(
-              icon:  Icons.arrow_back_ios_new,
+              icon: Icons.arrow_back_ios_new,
               onTap: () => Navigator.pop(context, _store),
             ),
           ),
 
           // Edit button — reserved for full store-edit sprint (name/desc/etc)
           Positioned(
-            top:   topPad + 8,
+            top: topPad + 8,
             right: 12,
             child: _iconButton(
-              icon:  Icons.edit_outlined,
+              icon: Icons.edit_outlined,
               onTap: () {
                 // Wired in the store-settings sprint
               },
@@ -456,22 +461,22 @@ class _StoreDashboardScreenState extends State<StoreDashboardScreen> {
           if (_store.storeNumber != null)
             Positioned(
               bottom: 52,
-              left:   0,
-              right:  0,
+              left: 0,
+              right: 0,
               child: Center(
                 child: Container(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 12, vertical: 5),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
                   decoration: BoxDecoration(
-                    color:        Colors.black.withOpacity(0.45),
+                    color: Colors.black.withOpacity(0.45),
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Text(
                     _store.storeNumber!,
                     style: const TextStyle(
-                      color:         Colors.white,
-                      fontSize:      12,
-                      fontWeight:    FontWeight.w600,
+                      color: Colors.white,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
                       letterSpacing: 0.5,
                     ),
                   ),
@@ -482,20 +487,20 @@ class _StoreDashboardScreenState extends State<StoreDashboardScreen> {
           // Logo — centered, overlaps bottom edge of cover
           Positioned(
             bottom: -40,
-            left:   0,
-            right:  0,
+            left: 0,
+            right: 0,
             child: Center(
               child: Stack(
                 clipBehavior: Clip.none,
                 alignment: Alignment.center,
                 children: [
                   Container(
-                    width:  80,
+                    width: 80,
                     height: 80,
                     decoration: BoxDecoration(
-                      shape:     BoxShape.circle,
-                      color:     PMColors.cardLight,
-                      border:    Border.all(color: PMColors.cardLight, width: 3),
+                      shape: BoxShape.circle,
+                      color: PMColors.cardLight,
+                      border: Border.all(color: PMColors.cardLight, width: 3),
                       boxShadow: PMShadows.card,
                     ),
                     child: ClipOval(
@@ -510,7 +515,7 @@ class _StoreDashboardScreenState extends State<StoreDashboardScreen> {
                   ),
                   if (_uploadingLogo)
                     Container(
-                      width:  80,
+                      width: 80,
                       height: 80,
                       decoration: const BoxDecoration(
                         shape: BoxShape.circle,
@@ -518,9 +523,11 @@ class _StoreDashboardScreenState extends State<StoreDashboardScreen> {
                       ),
                       child: const Center(
                         child: SizedBox(
-                          width: 22, height: 22,
+                          width: 22,
+                          height: 22,
                           child: CircularProgressIndicator(
-                            color: Colors.white, strokeWidth: 2.2,
+                            color: Colors.white,
+                            strokeWidth: 2.2,
                           ),
                         ),
                       ),
@@ -554,7 +561,7 @@ class _StoreDashboardScreenState extends State<StoreDashboardScreen> {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        width:  36,
+        width: 36,
         height: 36,
         decoration: BoxDecoration(
           color: Colors.black.withOpacity(0.38),
@@ -576,9 +583,9 @@ class _StoreDashboardScreenState extends State<StoreDashboardScreen> {
         child: Text(
           initials.isEmpty ? '?' : initials,
           style: const TextStyle(
-            fontSize:   24,
+            fontSize: 24,
             fontWeight: FontWeight.w700,
-            color:      PMColors.orange,
+            color: PMColors.orange,
           ),
         ),
       ),
@@ -620,9 +627,9 @@ class _StoreDashboardScreenState extends State<StoreDashboardScreen> {
           child: Text(
             _store.isActive ? 'Open' : 'Closed',
             style: TextStyle(
-              fontSize:   11,
+              fontSize: 11,
               fontWeight: FontWeight.w600,
-              color:      _store.isActive ? _green : PMColors.textTertiary,
+              color: _store.isActive ? _green : PMColors.textTertiary,
             ),
           ),
         ),
@@ -634,10 +641,10 @@ class _StoreDashboardScreenState extends State<StoreDashboardScreen> {
 
   Widget _buildRevenueCard() {
     return Container(
-      width:   double.infinity,
+      width: double.infinity,
       padding: const EdgeInsets.all(PMSpacing.md),
       decoration: BoxDecoration(
-        color:        PMColors.textPrimary,
+        color: PMColors.textPrimary,
         borderRadius: BorderRadius.circular(PMRadius.card),
       ),
       child: Column(
@@ -646,9 +653,9 @@ class _StoreDashboardScreenState extends State<StoreDashboardScreen> {
           const Text(
             'TOTAL REVENUE',
             style: TextStyle(
-              fontSize:      10,
-              fontWeight:    FontWeight.w600,
-              color:         Colors.white54,
+              fontSize: 10,
+              fontWeight: FontWeight.w600,
+              color: Colors.white54,
               letterSpacing: 0.8,
             ),
           ),
@@ -656,22 +663,21 @@ class _StoreDashboardScreenState extends State<StoreDashboardScreen> {
           Text(
             _store.formattedRevenue,
             style: const TextStyle(
-              fontSize:      28,
-              fontWeight:    FontWeight.w700,
-              color:         Colors.white,
+              fontSize: 28,
+              fontWeight: FontWeight.w700,
+              color: Colors.white,
               letterSpacing: -0.5,
             ),
           ),
           const SizedBox(height: PMSpacing.md),
           Row(
             children: [
-              _revStat('Sales',     '${_store.totalSales}'),
+              _revStat('Sales', '${_store.totalSales}'),
               const SizedBox(width: PMSpacing.lg),
               _revStat('Followers', '${_store.followerCount}'),
               const SizedBox(width: PMSpacing.lg),
-              _revStat('Rating',    _store.rating > 0
-                  ? _store.rating.toStringAsFixed(1)
-                  : '—'),
+              _revStat('Rating',
+                  _store.rating > 0 ? _store.rating.toStringAsFixed(1) : '—'),
             ],
           ),
         ],
@@ -685,9 +691,9 @@ class _StoreDashboardScreenState extends State<StoreDashboardScreen> {
       children: [
         Text(value,
             style: const TextStyle(
-              fontSize:   15,
+              fontSize: 15,
               fontWeight: FontWeight.w700,
-              color:      Colors.white,
+              color: Colors.white,
             )),
         const SizedBox(height: 2),
         Text(label,
@@ -703,21 +709,19 @@ class _StoreDashboardScreenState extends State<StoreDashboardScreen> {
       children: [
         Expanded(
           child: _statCard(
-            icon:  Icons.inventory_2_outlined,
+            icon: Icons.inventory_2_outlined,
             label: 'Products',
             value: _loadingProductCount ? '—' : '$_productCount',
-            sub:   'listed',
+            sub: 'listed',
           ),
         ),
         const SizedBox(width: PMSpacing.sm),
         Expanded(
           child: _statCard(
-            icon:      Icons.star_outline,
-            label:     'Reviews',
-            value:     _store.reviewCount > 0
-                ? '${_store.reviewCount}'
-                : '—',
-            sub:       _store.reviewCount > 0
+            icon: Icons.star_outline,
+            label: 'Reviews',
+            value: _store.reviewCount > 0 ? '${_store.reviewCount}' : '—',
+            sub: _store.reviewCount > 0
                 ? '${_store.rating.toStringAsFixed(1)} avg'
                 : 'none yet',
             iconColor: PMColors.orange,
@@ -729,17 +733,17 @@ class _StoreDashboardScreenState extends State<StoreDashboardScreen> {
 
   Widget _statCard({
     required IconData icon,
-    required String   label,
-    required String   value,
-    required String   sub,
-    Color             iconColor = PMColors.textSecondary,
+    required String label,
+    required String value,
+    required String sub,
+    Color iconColor = PMColors.textSecondary,
   }) {
     return Container(
-      padding:    const EdgeInsets.all(PMSpacing.md),
+      padding: const EdgeInsets.all(PMSpacing.md),
       decoration: BoxDecoration(
-        color:        PMColors.cardLight,
+        color: PMColors.cardLight,
         borderRadius: BorderRadius.circular(PMRadius.card),
-        boxShadow:    PMShadows.card,
+        boxShadow: PMShadows.card,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -748,16 +752,16 @@ class _StoreDashboardScreenState extends State<StoreDashboardScreen> {
           const SizedBox(height: 10),
           Text(value,
               style: const TextStyle(
-                fontSize:   22,
+                fontSize: 22,
                 fontWeight: FontWeight.w700,
-                color:      PMColors.textPrimary,
+                color: PMColors.textPrimary,
               )),
           const SizedBox(height: 2),
           Text(label, style: PMTextStyles.caption),
           const SizedBox(height: 2),
           Text(sub,
-              style: PMTextStyles.caption
-                  .copyWith(color: PMColors.textTertiary)),
+              style:
+                  PMTextStyles.caption.copyWith(color: PMColors.textTertiary)),
         ],
       ),
     );
@@ -773,30 +777,30 @@ class _StoreDashboardScreenState extends State<StoreDashboardScreen> {
         clipBehavior: Clip.none,
         children: [
           _ManagerCard(
-            icon:     Icons.inventory_2_outlined,
-            label:    'My Products',
-            sub:      _loadingProductCount ? '—' : '$_productCount listed',
-            onTap:    _openMyListings,
+            icon: Icons.inventory_2_outlined,
+            label: 'My Products',
+            sub: _loadingProductCount ? '—' : '$_productCount listed',
+            onTap: _openMyListings,
           ),
           const SizedBox(width: PMSpacing.sm),
           _ManagerCard(
-            icon:  Icons.add_box_outlined,
+            icon: Icons.add_box_outlined,
             label: 'Add Product',
-            sub:   'Photos, price, flash sale',
+            sub: 'Photos, price, flash sale',
             onTap: _openAddProduct,
           ),
           const SizedBox(width: PMSpacing.sm),
           _ManagerCard(
-            icon:  Icons.person_search_outlined,
+            icon: Icons.person_search_outlined,
             label: 'Look for Talents',
-            sub:   'Post a job',
+            sub: 'Post a job',
             onTap: _openLookForTalents,
           ),
           const SizedBox(width: PMSpacing.sm),
           _ManagerCard(
-            icon:  Icons.more_horiz,
+            icon: Icons.more_horiz,
             label: 'More',
-            sub:   'Settings',
+            sub: 'Settings',
             width: 92,
             onTap: _scrollToSettings,
           ),
@@ -814,46 +818,47 @@ class _StoreDashboardScreenState extends State<StoreDashboardScreen> {
         children: [
           _StoreStatusTile(
             isActive: _store.isActive,
-            storeId:  _store.id,
-            onChanged: (v) => setState(() => _store = _store.copyWith(isActive: v)),
+            storeId: _store.id,
+            onChanged: (v) =>
+                setState(() => _store = _store.copyWith(isActive: v)),
           ),
           PMRowTile(
-            icon:  Icons.photo_camera_outlined,
+            icon: Icons.photo_camera_outlined,
             label: 'Edit Banner & Logo',
             onTap: _showEditBannerLogoSheet,
           ),
           PMRowTile(
-            icon:     Icons.category_outlined,
-            label:    'Store Category',
+            icon: Icons.category_outlined,
+            label: 'Store Category',
             trailing: Text(_store.categoryName, style: PMTextStyles.caption),
-            onTap:    () {},
+            onTap: () {},
           ),
           PMRowTile(
-            icon:     Icons.location_on_outlined,
-            label:    'Store Location',
+            icon: Icons.location_on_outlined,
+            label: 'Store Location',
             trailing: Text(_store.cityName, style: PMTextStyles.caption),
-            onTap:    () {},
+            onTap: () {},
           ),
           PMRowTile(
-            icon:     Icons.schedule_outlined,
-            label:    'Working Hours',
+            icon: Icons.schedule_outlined,
+            label: 'Working Hours',
             trailing: Text(
               _hoursLoading
                   ? '—'
                   : (_hours?.todayLabel(DateTime.now()) ?? 'Not set'),
               style: PMTextStyles.caption,
             ),
-            onTap:    _openWorkingHours,
+            onTap: _openWorkingHours,
           ),
           PMRowTile(
-            icon:     Icons.chat_outlined,
-            label:    'WhatsApp & Social Links',
+            icon: Icons.chat_outlined,
+            label: 'WhatsApp & Social Links',
             trailing: Text(
               _store.whatsapp ?? 'Not set',
               style: PMTextStyles.caption,
             ),
             isLast: true,
-            onTap:  _openPageSettings,
+            onTap: _openPageSettings,
           ),
         ],
       ),
@@ -864,10 +869,10 @@ class _StoreDashboardScreenState extends State<StoreDashboardScreen> {
 // ── Store manager card ────────────────────────────────────────
 
 class _ManagerCard extends StatelessWidget {
-  final IconData     icon;
-  final String       label;
-  final String       sub;
-  final double       width;
+  final IconData icon;
+  final String label;
+  final String sub;
+  final double width;
   final VoidCallback onTap;
 
   const _ManagerCard({
@@ -898,33 +903,33 @@ class _ManagerCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: PMColors.orangeLight,
-                  borderRadius: BorderRadius.circular(10),
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: PMColors.orangeLight,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Icon(icon, size: 20, color: PMColors.orange),
                 ),
-                child: Icon(icon, size: 20, color: PMColors.orange),
-              ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: PMTextStyles.bodyMedium.copyWith(fontSize: 14),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    sub,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: PMTextStyles.caption,
-                  ),
-                ],
-              ),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: PMTextStyles.bodyMedium.copyWith(fontSize: 14),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      sub,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: PMTextStyles.caption,
+                    ),
+                  ],
+                ),
               ],
             ),
           ),
@@ -966,10 +971,13 @@ class _StoreStatusTileState extends State<_StoreStatusTile> {
   }
 
   Future<void> _toggle(bool v) async {
-    setState(() { _isActive = v; _saving = true; });
+    setState(() {
+      _isActive = v;
+      _saving = true;
+    });
     try {
       await StoreService.instance.updateStore(
-        storeId:  widget.storeId,
+        storeId: widget.storeId,
         isActive: v,
       );
       widget.onChanged(v);
@@ -1009,21 +1017,22 @@ class _StoreStatusTileState extends State<_StoreStatusTile> {
                 ),
                 if (_saving)
                   const SizedBox(
-                    width: 18, height: 18,
+                    width: 18,
+                    height: 18,
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
                 else
                   Switch.adaptive(
-                    value:       _isActive,
+                    value: _isActive,
                     activeColor: PMColors.orange,
-                    onChanged:   _toggle,
+                    onChanged: _toggle,
                   ),
               ],
             ),
           ),
           const Padding(
             padding: EdgeInsets.only(left: 48),
-            child:   Divider(height: 1, color: PMColors.divider),
+            child: Divider(height: 1, color: PMColors.divider),
           ),
         ],
       ),

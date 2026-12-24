@@ -17,8 +17,8 @@ import '../../core/theme/app_theme.dart';
 import '../../services/store_page_service.dart';
 
 /// Also watched by the store page to learn whether the viewer owns the store.
-final reviewSummaryProvider = FutureProvider.autoDispose
-    .family<ReviewSummary, String>(
+final reviewSummaryProvider =
+    FutureProvider.autoDispose.family<ReviewSummary, String>(
   (ref, storeId) => StorePageService.instance.fetchReviewSummary(storeId),
 );
 
@@ -56,9 +56,8 @@ class _StoreReviewsSectionState extends ConsumerState<StoreReviewsSection> {
   Color get _textPrimary => widget.isDark
       ? PixelColors.darkTextPrimary
       : PixelColors.lightTextPrimary;
-  Color get _textSecond => widget.isDark
-      ? PixelColors.darkTextSecond
-      : PixelColors.lightTextSecond;
+  Color get _textSecond =>
+      widget.isDark ? PixelColors.darkTextSecond : PixelColors.lightTextSecond;
   Color get _surface =>
       widget.isDark ? PixelColors.darkSurface : PixelColors.lightSurface;
   Color get _border =>
@@ -950,7 +949,9 @@ class _ReviewSheetState extends State<_ReviewSheet> {
                         ),
                       )
                     : Text(
-                        widget.reviewId == null ? 'Post review' : 'Save changes',
+                        widget.reviewId == null
+                            ? 'Post review'
+                            : 'Save changes',
                         style: const TextStyle(fontWeight: FontWeight.w600),
                       ),
               ),

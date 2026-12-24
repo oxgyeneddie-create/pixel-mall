@@ -44,7 +44,7 @@ class StayListingCard extends StatelessWidget {
         color: p.surface,
         clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(kPhotoRadius),
+          borderRadius: BorderRadius.circular(20),
           side: BorderSide(color: p.border),
         ),
         child: InkWell(
@@ -55,71 +55,77 @@ class StayListingCard extends StatelessWidget {
               SizedBox(
                 height: _photoHeight,
                 width: double.infinity,
-                child: StayFrostedPhoto(
-                  url: listing.photoUrl,
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        if (type != null)
-                          Text(
-                            type.label.toUpperCase(),
-                            style: const TextStyle(
-                              fontFamily: 'Inter',
-                              fontSize: 11,
-                              letterSpacing: 0.8,
-                              fontWeight: FontWeight.w600,
-                              color: Colors.white70,
-                            ),
-                          ),
-                        const SizedBox(height: 2),
-                        Text(
-                          listing.name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontFamily: 'Inter',
-                            fontSize: 20,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: -0.3,
-                            color: Colors.white,
-                          ),
-                        ),
-                        if (listing.location.isNotEmpty)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 2),
-                            child: Row(
-                              children: [
-                                const Icon(
-                                  Icons.place_outlined,
-                                  size: 15,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    StayFrostedPhoto(
+                      url: listing.photoUrl,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 36),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (type != null)
+                              Text(
+                                type.label.toUpperCase(),
+                                style: const TextStyle(
+                                  fontFamily: 'Inter',
+                                  fontSize: 11,
+                                  letterSpacing: 0.8,
+                                  fontWeight: FontWeight.w600,
                                   color: Colors.white70,
                                 ),
-                                const SizedBox(width: 3),
-                                Expanded(
-                                  child: Text(
-                                    listing.location,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      fontFamily: 'Inter',
-                                      fontSize: 13,
+                              ),
+                            const SizedBox(height: 2),
+                            Text(
+                              listing.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontFamily: 'Inter',
+                                fontSize: 20,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: -0.3,
+                                color: Colors.white,
+                              ),
+                            ),
+                            if (listing.location.isNotEmpty)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 2),
+                                child: Row(
+                                  children: [
+                                    const Icon(
+                                      Icons.place_outlined,
+                                      size: 15,
                                       color: Colors.white70,
                                     ),
-                                  ),
+                                    const SizedBox(width: 3),
+                                    Expanded(
+                                      child: Text(
+                                        listing.location,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontFamily: 'Inter',
+                                          fontSize: 13,
+                                          color: Colors.white70,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
                                 ),
-                              ],
-                            ),
-                          ),
-                      ],
+                              ),
+                          ],
+                        ),
+                      ),
                     ),
-                  ),
+                    SheetLip(color: p.surface),
+                  ],
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+                padding: const EdgeInsets.fromLTRB(16, 2, 16, 14),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [

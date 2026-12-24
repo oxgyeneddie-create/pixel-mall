@@ -40,6 +40,7 @@ void openServiceDetail(BuildContext context, Json service) {
 /// A person who is open to work opens their profile.
 void openPersonDetail(BuildContext context, Json profile) {
   Navigator.of(context).push(
-    MaterialPageRoute<void>(builder: (_) => PersonDetailScreen(profile: profile)),
+    MaterialPageRoute<void>(
+        builder: (_) => PersonDetailScreen(profile: profile)),
   );
 }

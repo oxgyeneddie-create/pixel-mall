@@ -139,7 +139,8 @@ class _MyStayBookingsScreenState extends ConsumerState<MyStayBookingsScreen> {
                 Row(
                   children: [
                     Expanded(
-                      child: Text(b.storeName, style: p.h2.copyWith(fontSize: 19)),
+                      child:
+                          Text(b.storeName, style: p.h2.copyWith(fontSize: 19)),
                     ),
                     StayStatusPill(b.status),
                   ],
@@ -221,10 +222,12 @@ class _MyStayBookingsScreenState extends ConsumerState<MyStayBookingsScreen> {
               Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: p.statusColors(
-                    StayBookingStatus.confirmed,
-                    Theme.of(context).brightness == Brightness.dark,
-                  ).$1,
+                  color: p
+                      .statusColors(
+                        StayBookingStatus.confirmed,
+                        Theme.of(context).brightness == Brightness.dark,
+                      )
+                      .$1,
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: Text(
@@ -278,7 +281,9 @@ class _MyStayBookingsScreenState extends ConsumerState<MyStayBookingsScreen> {
                   child: Column(
                     children: [
                       Text(
-                        e is StayException ? e.message : 'Could not load bookings.',
+                        e is StayException
+                            ? e.message
+                            : 'Could not load bookings.',
                         style: p.meta.copyWith(fontSize: 15),
                         textAlign: TextAlign.center,
                       ),

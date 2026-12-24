@@ -38,6 +38,7 @@ class ArtHeaderSliver extends StatelessWidget {
     required this.title,
     required this.art,
     this.action,
+    this.sheetColor,
   });
 
   /// Sits top right, on the picture and on the collapsed bar.
@@ -46,19 +47,32 @@ class ArtHeaderSliver extends StatelessWidget {
   final String title;
   final ArtHeader art;
 
+  /// The page's background, for the curved edge. Defaults to the Stays one.
+  final Color? sheetColor;
+
   @override
   Widget build(BuildContext context) {
     final p = StayPalette.of(context);
     final media = MediaQuery.of(context);
     // Full picture on phones; capped so it never swallows a tablet.
     final height = math.min(media.size.width * 0.75, 340.0);
-    final collapsed = media.padding.top + kToolbarHeight;
+    final collapsed = media.padding.top + kToolbarHeight + kPhotoRadius;
     // The art backgrounds are all light, so ink stays dark in both themes.
     final ink = StayPalette.light.text;
 
     return SliverAppBar(
       pinned: true,
-      expandedHeight: height,
+      expandedHeight: height + kPhotoRadius,
+      bottom: PreferredSize(
+        preferredSize: const Size.fromHeight(kPhotoRadius),
+        child: Container(
+          height: kPhotoRadius,
+          decoration: BoxDecoration(
+            color: sheetColor ?? p.bg,
+            borderRadius: kPhotoTop,
+          ),
+        ),
+      ),
       backgroundColor: art.color,
       surfaceTintColor: Colors.transparent,
       systemOverlayStyle: SystemUiOverlayStyle.dark,
@@ -72,27 +86,23 @@ class ArtHeaderSliver extends StatelessWidget {
         builder: (context, box) {
           // 1 when fully open, 0 when collapsed.
           final open = ((box.maxHeight - collapsed) /
-                  math.max(1, height + media.padding.top - collapsed))
+                  math.max(
+                    1,
+                    height + kPhotoRadius + media.padding.top - collapsed,
+                  ))
               .clamp(0.0, 1.0);
           return Stack(
             fit: StackFit.expand,
             children: [
-              Opacity(
-                opacity: open,
-                child: ColoredBox(color: p.bg),
-              ),
               Positioned(
-                top: media.padding.top + 4,
-                left: 8,
-                right: 8,
-                bottom: 0,
+                top: media.padding.top,
+                left: 0,
+                right: 0,
+                // The curve only laps the picture's plain lower margin.
+                bottom: kPhotoRadius - 12,
                 child: Opacity(
                   opacity: open,
-                  child: ClipRRect(
-                    borderRadius: kPhotoTop,
-                    child: ColoredBox(
-                      color: art.color,
-                      child: CachedNetworkImage(
+                  child: CachedNetworkImage(
                     imageUrl: StayAssets.url(art.file),
                     fit: BoxFit.contain,
                     memCacheWidth: 1080,
@@ -108,14 +118,12 @@ class ArtHeaderSliver extends StatelessWidget {
                       );
                     },
                   ),
-                    ),
-                  ),
                 ),
               ),
               Positioned(
                 left: 56,
                 right: 16,
-                bottom: 0,
+                bottom: kPhotoRadius,
                 height: kToolbarHeight,
                 child: Opacity(
                   opacity: open < 0.25 ? 1 - open * 4 : 0,

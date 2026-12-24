@@ -29,8 +29,7 @@ class StoreOrderDetailScreen extends StatefulWidget {
   final MenuOrder order;
 
   @override
-  State<StoreOrderDetailScreen> createState() =>
-      _StoreOrderDetailScreenState();
+  State<StoreOrderDetailScreen> createState() => _StoreOrderDetailScreenState();
 }
 
 class _StoreOrderDetailScreenState extends State<StoreOrderDetailScreen> {
@@ -260,7 +259,10 @@ class _StoreOrderDetailScreenState extends State<StoreOrderDetailScreen> {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(
-                PMSpacing.md, PMSpacing.xs, PMSpacing.md, 0,
+                PMSpacing.md,
+                PMSpacing.xs,
+                PMSpacing.md,
+                0,
               ),
               child: Row(
                 children: [

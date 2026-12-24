@@ -140,7 +140,8 @@ class _PersonDetailScreenState extends State<PersonDetailScreen> {
               action(
                 Icons.chat_outlined,
                 'WhatsApp',
-                () => _launch(Uri.parse('https://wa.me/${whatsappDigits(phone)}')),
+                () => _launch(
+                    Uri.parse('https://wa.me/${whatsappDigits(phone)}')),
               ),
             if (email.isNotEmpty)
               action(

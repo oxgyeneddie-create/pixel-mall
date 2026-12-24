@@ -23,7 +23,8 @@ import '../../widgets/school/school_widgets.dart';
 import '../../widgets/talent/talent_cards.dart';
 
 class ClassroomScreen extends StatefulWidget {
-  const ClassroomScreen({super.key, required this.room, required this.isSchool});
+  const ClassroomScreen(
+      {super.key, required this.room, required this.isSchool});
 
   final Classroom room;
 
@@ -182,7 +183,8 @@ class _ClassroomScreenState extends State<ClassroomScreen> {
 
     Widget body;
     if (_error != null && posts == null) {
-      body = SchoolMessage(text: _error!, actionLabel: 'Retry', onAction: _load);
+      body =
+          SchoolMessage(text: _error!, actionLabel: 'Retry', onAction: _load);
     } else if (posts == null) {
       body = Center(child: CircularProgressIndicator(color: p.accent));
     } else {
@@ -261,11 +263,14 @@ class _ClassroomScreenState extends State<ClassroomScreen> {
               height: 52,
               child: ListView(
                 scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
                 children: [
-                  _chip(p, 'All', _filter == null, () => setState(() => _filter = null)),
+                  _chip(p, 'All', _filter == null,
+                      () => setState(() => _filter = null)),
                   for (final k in PostKind.values)
-                    _chip(p, k.label, _filter == k, () => setState(() => _filter = k)),
+                    _chip(p, k.label, _filter == k,
+                        () => setState(() => _filter = k)),
                 ],
               ),
             ),
@@ -276,7 +281,8 @@ class _ClassroomScreenState extends State<ClassroomScreen> {
     );
   }
 
-  Widget _chip(TalentPalette p, String label, bool selected, VoidCallback onTap) {
+  Widget _chip(
+      TalentPalette p, String label, bool selected, VoidCallback onTap) {
     return Padding(
       padding: const EdgeInsets.only(right: 8),
       child: ChoiceChip(
@@ -333,7 +339,8 @@ class _ClassroomScreenState extends State<ClassroomScreen> {
                   onTap: busy ? null : () => _deletePost(post),
                   child: Padding(
                     padding: const EdgeInsets.all(4),
-                    child: Icon(Icons.delete_outline, size: 20, color: p.textSecond),
+                    child: Icon(Icons.delete_outline,
+                        size: 20, color: p.textSecond),
                   ),
                 ),
             ],
@@ -364,7 +371,8 @@ class _ClassroomScreenState extends State<ClassroomScreen> {
               padding: const EdgeInsets.only(top: 6),
               child: Text(
                 post.body,
-                style: TextStyle(fontSize: 15, height: 1.4, color: p.textPrimary),
+                style:
+                    TextStyle(fontSize: 15, height: 1.4, color: p.textPrimary),
               ),
             ),
           if (post.hasFile)
@@ -389,7 +397,9 @@ class _ClassroomScreenState extends State<ClassroomScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              post.fileName.isEmpty ? 'Attachment' : post.fileName,
+                              post.fileName.isEmpty
+                                  ? 'Attachment'
+                                  : post.fileName,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
@@ -401,7 +411,8 @@ class _ClassroomScreenState extends State<ClassroomScreen> {
                             if (post.sizeLabel.isNotEmpty)
                               Text(
                                 post.sizeLabel,
-                                style: TextStyle(fontSize: 12, color: p.textSecond),
+                                style: TextStyle(
+                                    fontSize: 12, color: p.textSecond),
                               ),
                           ],
                         ),
@@ -415,7 +426,8 @@ class _ClassroomScreenState extends State<ClassroomScreen> {
                                 color: p.accent,
                               ),
                             )
-                          : Icon(Icons.open_in_new, size: 18, color: p.textSecond),
+                          : Icon(Icons.open_in_new,
+                              size: 18, color: p.textSecond),
                     ],
                   ),
                 ),
@@ -477,11 +489,13 @@ class _ComposerSheetState extends State<_ComposerSheet> {
     if (result == null || result.files.isEmpty) return;
     final f = result.files.single;
     if (f.path == null) {
-      if (mounted) schoolSnack(context, "Couldn't read that file. Try another.");
+      if (mounted)
+        schoolSnack(context, "Couldn't read that file. Try another.");
       return;
     }
     if (f.size > 15 * 1024 * 1024) {
-      if (mounted) schoolSnack(context, 'That file is too big. The limit is 15 MB.');
+      if (mounted)
+        schoolSnack(context, 'That file is too big. The limit is 15 MB.');
       return;
     }
     setState(() {
@@ -554,7 +568,8 @@ class _ComposerSheetState extends State<_ComposerSheet> {
                     ChoiceChip(
                       label: Text(k.label),
                       selected: _kind == k,
-                      onSelected: _posting ? null : (_) => setState(() => _kind = k),
+                      onSelected:
+                          _posting ? null : (_) => setState(() => _kind = k),
                       selectedColor: p.accent,
                       backgroundColor: p.surface,
                       side: BorderSide(color: _kind == k ? p.accent : p.border),
@@ -572,9 +587,11 @@ class _ComposerSheetState extends State<_ComposerSheet> {
                 enabled: !_posting,
                 maxLength: 120,
                 textCapitalization: TextCapitalization.sentences,
-                decoration: schoolInput(context, 'Title', hint: 'e.g. Chemistry: acids and bases'),
-                validator: (v) =>
-                    (v == null || v.trim().isEmpty) ? 'Give the post a title.' : null,
+                decoration: schoolInput(context, 'Title',
+                    hint: 'e.g. Chemistry: acids and bases'),
+                validator: (v) => (v == null || v.trim().isEmpty)
+                    ? 'Give the post a title.'
+                    : null,
               ),
               TextFormField(
                 controller: _body,
@@ -632,7 +649,8 @@ class _ComposerSheetState extends State<_ComposerSheet> {
                             ),
                             Text(
                               _sizeLabel,
-                              style: TextStyle(fontSize: 12, color: p.textSecond),
+                              style:
+                                  TextStyle(fontSize: 12, color: p.textSecond),
                             ),
                           ],
                         ),
@@ -707,7 +725,8 @@ class _MembersSheetState extends State<_MembersSheet> {
 
     Widget body;
     if (_error != null && members == null) {
-      body = SchoolMessage(text: _error!, actionLabel: 'Retry', onAction: _load);
+      body =
+          SchoolMessage(text: _error!, actionLabel: 'Retry', onAction: _load);
     } else if (members == null) {
       body = Padding(
         padding: const EdgeInsets.all(40),
@@ -739,7 +758,8 @@ class _MembersSheetState extends State<_MembersSheet> {
                       ),
                     ),
                   ),
-                  Text(m.code, style: TextStyle(fontSize: 13, color: p.textSecond)),
+                  Text(m.code,
+                      style: TextStyle(fontSize: 13, color: p.textSecond)),
                 ],
               ),
             ),
@@ -831,7 +851,8 @@ class _PasswordSheetState extends State<_PasswordSheet> {
               Text(
                 'Children already inside stay inside. Only new entries need '
                 'the new password.',
-                style: TextStyle(fontSize: 14, height: 1.4, color: p.textSecond),
+                style:
+                    TextStyle(fontSize: 14, height: 1.4, color: p.textSecond),
               ),
               const SizedBox(height: 16),
               TextFormField(
@@ -855,7 +876,8 @@ class _PasswordSheetState extends State<_PasswordSheet> {
                     : null,
               ),
               const SizedBox(height: 8),
-              SchoolButton(label: 'Save password', busy: _saving, onPressed: _save),
+              SchoolButton(
+                  label: 'Save password', busy: _saving, onPressed: _save),
             ],
           ),
         ),

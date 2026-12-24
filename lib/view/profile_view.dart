@@ -77,11 +77,11 @@ class _ProfileViewState extends State<ProfileView> {
       case AuthChangeEvent.signedOut:
         _loadedAuthId = null;
         setState(() {
-          _user          = null;
-          _store         = null;
+          _user = null;
+          _store = null;
           _serviceCentres = const [];
-          _loading       = false;
-          _error         = null;
+          _loading = false;
+          _error = null;
         });
         break;
 
@@ -89,10 +89,10 @@ class _ProfileViewState extends State<ProfileView> {
         final id = state.session?.user.id;
         if (id != null && id != _loadedAuthId) {
           setState(() {
-            _user          = null;
-            _store         = null;
+            _user = null;
+            _store = null;
             _serviceCentres = const [];
-            _error         = null;
+            _error = null;
           });
           _loadData();
         }
@@ -111,7 +111,11 @@ class _ProfileViewState extends State<ProfileView> {
     }
 
     _loadedAuthId = _db.currentAuthId;
-    if (mounted) setState(() { _loading = true; _error = null; });
+    if (mounted)
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
     try {
       final user = await _db.fetchCurrentUser();
       if (user == null) throw Exception('User not found');
@@ -126,8 +130,8 @@ class _ProfileViewState extends State<ProfileView> {
 
       var serviceCentres = const <StoreModel>[];
       try {
-        serviceCentres = await StoreService.instance
-            .fetchMyServiceCentres(ownerId: user.id);
+        serviceCentres =
+            await StoreService.instance.fetchMyServiceCentres(ownerId: user.id);
       } catch (e, st) {
         debugPrint('[ProfileView] service centre fetch failed: $e\n$st');
       }
@@ -136,8 +140,8 @@ class _ProfileViewState extends State<ProfileView> {
 
       if (!mounted) return;
       setState(() {
-        _user    = user.copyWith(unreadMessages: unread, hasStore: store != null);
-        _store   = store;
+        _user = user.copyWith(unreadMessages: unread, hasStore: store != null);
+        _store = store;
         _serviceCentres = serviceCentres;
         _loading = false;
       });
@@ -145,7 +149,7 @@ class _ProfileViewState extends State<ProfileView> {
       debugPrint('[ProfileView] profile load failed: $e\n$st');
       if (!mounted) return;
       setState(() {
-        _error   = 'Failed to load profile. Please try again.';
+        _error = 'Failed to load profile. Please try again.';
         _loading = false;
       });
     }
@@ -201,8 +205,8 @@ class _ProfileViewState extends State<ProfileView> {
     return StreamBuilder<AuthState>(
       stream: _authStream,
       builder: (context, snapshot) {
-        final session = snapshot.data?.session
-            ?? Supabase.instance.client.auth.currentSession;
+        final session = snapshot.data?.session ??
+            Supabase.instance.client.auth.currentSession;
 
         // ── Not signed in → show auth screen inline
         if (session == null) {
@@ -339,9 +343,8 @@ class _ProfileViewState extends State<ProfileView> {
                 PMFlatRow(
                   icon: Icons.folder_open_outlined,
                   label: 'My Applications',
-                  trailing: user.applicationsCount > 0
-                      ? const PMStatusDot()
-                      : null,
+                  trailing:
+                      user.applicationsCount > 0 ? const PMStatusDot() : null,
                   onTap: () => _go(MyApplicationsScreen(userId: user.id)),
                 ),
                 PMFlatRow(
@@ -425,15 +428,19 @@ class _ProfileViewState extends State<ProfileView> {
       child: Column(
         children: [
           const SizedBox(height: PMSpacing.lg),
-          _SkeletonBox(height: 56,  margin: PMSpacing.md, radius: PMRadius.card),
+          _SkeletonBox(height: 56, margin: PMSpacing.md, radius: PMRadius.card),
           const SizedBox(height: PMSpacing.md),
-          _SkeletonBox(height: 220, margin: PMSpacing.md, radius: PMRadius.card),
+          _SkeletonBox(
+              height: 220, margin: PMSpacing.md, radius: PMRadius.card),
           const SizedBox(height: PMSpacing.lg),
-          _SkeletonBox(height: 170, margin: PMSpacing.md, radius: PMRadius.card),
+          _SkeletonBox(
+              height: 170, margin: PMSpacing.md, radius: PMRadius.card),
           const SizedBox(height: PMSpacing.lg),
-          _SkeletonBox(height: 220, margin: PMSpacing.md, radius: PMRadius.card),
+          _SkeletonBox(
+              height: 220, margin: PMSpacing.md, radius: PMRadius.card),
           const SizedBox(height: PMSpacing.lg),
-          _SkeletonBox(height: 220, margin: PMSpacing.md, radius: PMRadius.card),
+          _SkeletonBox(
+              height: 220, margin: PMSpacing.md, radius: PMRadius.card),
         ],
       ),
     );
@@ -528,11 +535,11 @@ class _ProfileViewState extends State<ProfileView> {
     // This is a safety net in case the event is delayed.
     if (mounted) {
       setState(() {
-        _user          = null;
-        _store         = null;
+        _user = null;
+        _store = null;
         _serviceCentres = const [];
-        _loading       = false;
-        _error         = null;
+        _loading = false;
+        _error = null;
       });
     }
   }

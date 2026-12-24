@@ -163,8 +163,7 @@ class _TalentProfileScreenState extends State<TalentProfileScreen> {
           }
         } else {
           // First time: offer the account's own details, phone first.
-          _phoneSource =
-              accountPhone != null ? _Source.account : _Source.other;
+          _phoneSource = accountPhone != null ? _Source.account : _Source.other;
           _emailSource = _Source.skip;
         }
         _loading = false;
@@ -378,9 +377,8 @@ class _TalentProfileScreenState extends State<TalentProfileScreen> {
                   label: 'Profession',
                   hint: 'e.g. Mechanic, Housekeeping supervisor',
                   maxLength: 80,
-                  validator: (v) => (v?.trim().length ?? 0) < 2
-                      ? 'Enter what you do'
-                      : null,
+                  validator: (v) =>
+                      (v?.trim().length ?? 0) < 2 ? 'Enter what you do' : null,
                 ),
                 const SizedBox(height: 16),
                 TalentDropdown(

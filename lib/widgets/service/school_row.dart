@@ -194,7 +194,8 @@ class _RatingLine extends StatelessWidget {
         ),
         if (listing.reviewCount > 0) ...[
           const SizedBox(width: 4),
-          Text('(${listing.reviewCount})', style: p.meta.copyWith(fontSize: 12)),
+          Text('(${listing.reviewCount})',
+              style: p.meta.copyWith(fontSize: 12)),
         ],
       ],
     );

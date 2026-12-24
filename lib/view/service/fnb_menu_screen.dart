@@ -171,10 +171,9 @@ class _FnbMenuScreenState extends ConsumerState<FnbMenuScreen> {
   Widget _grid(List<MenuItem> items, List<BasketLine> basket, bool isDark) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final tileWidth = (constraints.maxWidth -
-                _gutter * 2 -
-                _gap * (_columns - 1)) /
-            _columns;
+        final tileWidth =
+            (constraints.maxWidth - _gutter * 2 - _gap * (_columns - 1)) /
+                _columns;
         final scale = MediaQuery.textScalerOf(context)
             .scale(1)
             .clamp(1.0, _maxTextScale)

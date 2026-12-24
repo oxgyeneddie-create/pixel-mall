@@ -31,7 +31,8 @@ class CvUploadScreen extends StatelessWidget {
     return _StubScreen(
       title: user.hasCv ? 'Update CV' : 'Upload CV',
       icon: Icons.description_outlined,
-      message: 'PDF upload will be built here.\nYour CV auto-attaches when you apply.',
+      message:
+          'PDF upload will be built here.\nYour CV auto-attaches when you apply.',
     );
   }
 }

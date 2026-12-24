@@ -296,8 +296,7 @@ class _WorkingHoursScreenState extends State<WorkingHoursScreen> {
             const SizedBox(height: PMSpacing.sm),
             Row(
               children: [
-                _timeChip(d.openMin,
-                    (m) => d.openMin = m),
+                _timeChip(d.openMin, (m) => d.openMin = m),
                 const Padding(
                   padding: EdgeInsets.symmetric(horizontal: 10),
                   child: Text('to'),

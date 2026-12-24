@@ -121,7 +121,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           result.position!.latitude,
           result.position!.longitude,
         );
-        _snack('Location saved. Type your city above to show it on your profile.');
+        _snack(
+            'Location saved. Type your city above to show it on your profile.');
       } else {
         _snack(
           result.message ?? "Couldn't get your location.",
@@ -196,9 +197,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 controller: _nameCtrl,
                 label: 'Full name',
                 hint: 'Enter your full name',
-                validator: (v) => v == null || v.trim().isEmpty
-                    ? 'Name is required'
-                    : null,
+                validator: (v) =>
+                    v == null || v.trim().isEmpty ? 'Name is required' : null,
               ),
               const SizedBox(height: PMSpacing.md),
               _Field(
@@ -236,8 +236,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                             : PMColors.textPrimary,
                         fontWeight: FontWeight.w500,
                       ),
-                      onSelected: (_) =>
-                          setState(() => _gender = entry.key),
+                      onSelected: (_) => setState(() => _gender = entry.key),
                     ),
                 ],
               ),
@@ -254,9 +253,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 controller: _cityCtrl,
                 label: 'City',
                 hint: 'e.g. Kampala',
-                validator: (v) => v == null || v.trim().isEmpty
-                    ? 'City is required'
-                    : null,
+                validator: (v) =>
+                    v == null || v.trim().isEmpty ? 'City is required' : null,
               ),
               const SizedBox(height: PMSpacing.sm),
               OutlinedButton.icon(

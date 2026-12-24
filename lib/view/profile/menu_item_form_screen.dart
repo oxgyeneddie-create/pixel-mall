@@ -123,7 +123,8 @@ class _MenuItemFormScreenState extends State<MenuItemFormScreen> {
         }
       });
       if (picked.length > room) {
-        _snack('An item can have $kMaxMenuPhotos photos. The rest were skipped.');
+        _snack(
+            'An item can have $kMaxMenuPhotos photos. The rest were skipped.');
       }
     } catch (e, st) {
       debugPrint('MenuItemForm: pick photos failed: $e\n$st');
@@ -354,7 +355,8 @@ class _MenuItemFormScreenState extends State<MenuItemFormScreen> {
                       color: Colors.black.withValues(alpha: 0.6),
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(Icons.close, size: 14, color: Colors.white),
+                    child:
+                        const Icon(Icons.close, size: 14, color: Colors.white),
                   ),
                 ),
               ),
@@ -428,7 +430,10 @@ class _MenuItemFormScreenState extends State<MenuItemFormScreen> {
         key: _formKey,
         child: ListView(
           padding: const EdgeInsets.fromLTRB(
-            PMSpacing.md, PMSpacing.sm, PMSpacing.md, PMSpacing.xl,
+            PMSpacing.md,
+            PMSpacing.sm,
+            PMSpacing.md,
+            PMSpacing.xl,
           ),
           children: [
             _photoStrip(),
@@ -470,10 +475,10 @@ class _MenuItemFormScreenState extends State<MenuItemFormScreen> {
                     'when they open the dish.',
                 helperMaxLines: 2,
               ),
-              validator: (v) => parseIngredients(v ?? '').length >
-                      kMaxIngredients
-                  ? 'Up to $kMaxIngredients ingredients'
-                  : null,
+              validator: (v) =>
+                  parseIngredients(v ?? '').length > kMaxIngredients
+                      ? 'Up to $kMaxIngredients ingredients'
+                      : null,
             ),
             const SizedBox(height: PMSpacing.sm),
             TextFormField(
@@ -534,14 +539,14 @@ class _MenuItemFormScreenState extends State<MenuItemFormScreen> {
             const SizedBox(height: PMSpacing.sm),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('Available today', style: PMTextStyles.bodyRegular),
+              title: const Text('Available today',
+                  style: PMTextStyles.bodyRegular),
               subtitle: Text(
                 'Switch off to show it as sold out.',
                 style: PMTextStyles.caption,
               ),
               value: _available,
-              onChanged:
-                  _saving ? null : (v) => setState(() => _available = v),
+              onChanged: _saving ? null : (v) => setState(() => _available = v),
               activeTrackColor: PMColors.primary,
             ),
             const SizedBox(height: PMSpacing.md),

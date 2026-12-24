@@ -19,28 +19,28 @@ class PixelColors {
   /// Legacy name from when the brand colour was orange. Same value as
   /// [primary]; kept so existing screens recolour without edits. New code
   /// should use [primary].
-  static const orange  = primary;
+  static const orange = primary;
 
   static const success = Color(0xFF34C759);
-  static const error   = Color(0xFFFF3B30);
+  static const error = Color(0xFFFF3B30);
 
   // ── Light mode ─────────────────────────
-  static const lightBackground  = Color(0xFFF3EEE3);
-  static const lightSurface     = Color(0xFFFFFFFF);
-  static const lightBorder      = Color(0xFFE6DFD2);
+  static const lightBackground = Color(0xFFF3EEE3);
+  static const lightSurface = Color(0xFFFFFFFF);
+  static const lightBorder = Color(0xFFE6DFD2);
   static const lightTextPrimary = Color(0xFF1A1A1A);
-  static const lightTextSecond  = Color(0xFF6E6E73);
-  static const lightButton      = primary;
-  static const lightButtonText  = Color(0xFFFFFFFF);
+  static const lightTextSecond = Color(0xFF6E6E73);
+  static const lightButton = primary;
+  static const lightButtonText = Color(0xFFFFFFFF);
 
   // ── Dark mode ──────────────────────────
-  static const darkBackground   = Color(0xFF000000);
-  static const darkSurface      = Color(0xFF1C1C1E);
-  static const darkBorder       = Color(0xFF2C2C2E);
-  static const darkTextPrimary  = Color(0xFFFFFFFF);
-  static const darkTextSecond   = Color(0xFF98989D);
-  static const darkButton       = primary;
-  static const darkButtonText   = Color(0xFFFFFFFF);
+  static const darkBackground = Color(0xFF000000);
+  static const darkSurface = Color(0xFF1C1C1E);
+  static const darkBorder = Color(0xFF2C2C2E);
+  static const darkTextPrimary = Color(0xFFFFFFFF);
+  static const darkTextSecond = Color(0xFF98989D);
+  static const darkButton = primary;
+  static const darkButtonText = Color(0xFFFFFFFF);
 }
 
 // ─────────────────────────────────────────
@@ -52,26 +52,26 @@ class PixelGlass {
   PixelGlass._();
 
   // Card on dark background
-  static const cardBlur           = 12.0;
-  static const cardBgOpacity      = 0.10;
-  static const cardBorderOpacity  = 0.15;
+  static const cardBlur = 12.0;
+  static const cardBgOpacity = 0.10;
+  static const cardBorderOpacity = 0.15;
 
   // Bottom nav bar
-  static const navBlur            = 20.0;
-  static const navBgOpacityLight  = 0.70;
-  static const navBgOpacityDark   = 0.70;
+  static const navBlur = 20.0;
+  static const navBgOpacityLight = 0.70;
+  static const navBgOpacityDark = 0.70;
 
   // Search bar
-  static const searchBlur         = 8.0;
-  static const searchBgOpacity    = 0.60;
+  static const searchBlur = 8.0;
+  static const searchBgOpacity = 0.60;
 
   // Category pills
-  static const pillBlur           = 6.0;
-  static const pillBgOpacity      = 0.50;
+  static const pillBlur = 6.0;
+  static const pillBgOpacity = 0.50;
 
   // Store header overlay
-  static const storeHeaderBlur          = 16.0;
-  static const storeHeaderBgOpacity     = 0.15;
+  static const storeHeaderBlur = 16.0;
+  static const storeHeaderBgOpacity = 0.15;
   static const storeHeaderBorderOpacity = 0.20;
 
   // Helper: frosted card decoration
@@ -192,7 +192,6 @@ class PixelTheme {
         onPrimary: PixelColors.lightButtonText,
         error: PixelColors.error,
       ),
-
       appBarTheme: const AppBarTheme(
         backgroundColor: PixelColors.lightBackground,
         foregroundColor: PixelColors.lightTextPrimary,
@@ -210,7 +209,6 @@ class PixelTheme {
           statusBarIconBrightness: Brightness.dark,
         ),
       ),
-
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           backgroundColor: PixelColors.primary,
@@ -228,7 +226,6 @@ class PixelTheme {
           ),
         ),
       ),
-
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           foregroundColor: PixelColors.primary,
@@ -238,7 +235,6 @@ class PixelTheme {
           ),
         ),
       ),
-
       cardTheme: CardThemeData(
         color: PixelColors.lightSurface,
         elevation: 0,
@@ -248,42 +244,44 @@ class PixelTheme {
         ),
         margin: EdgeInsets.zero,
       ),
-
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: PixelColors.lightSurface,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: PixelColors.lightBorder, width: 1),
+          borderSide:
+              const BorderSide(color: PixelColors.lightBorder, width: 1),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: PixelColors.lightBorder, width: 1),
+          borderSide:
+              const BorderSide(color: PixelColors.lightBorder, width: 1),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
           borderSide: const BorderSide(color: PixelColors.primary, width: 1.5),
         ),
-        hintStyle: const TextStyle(fontSize: 15, color: PixelColors.lightTextSecond),
+        hintStyle:
+            const TextStyle(fontSize: 15, color: PixelColors.lightTextSecond),
       ),
-
       dividerTheme: const DividerThemeData(
         color: PixelColors.lightBorder,
         thickness: 1,
         space: 1,
       ),
-
       bottomNavigationBarTheme: const BottomNavigationBarThemeData(
         backgroundColor: Colors.transparent,
         selectedItemColor: PixelColors.primary,
         unselectedItemColor: PixelColors.lightTextSecond,
         elevation: 0,
         type: BottomNavigationBarType.fixed,
-        selectedLabelStyle: TextStyle(fontSize: 11, fontWeight: FontWeight.w500),
-        unselectedLabelStyle: TextStyle(fontSize: 11, fontWeight: FontWeight.w400),
+        selectedLabelStyle:
+            TextStyle(fontSize: 11, fontWeight: FontWeight.w500),
+        unselectedLabelStyle:
+            TextStyle(fontSize: 11, fontWeight: FontWeight.w400),
       ),
-
       useMaterial3: true,
     );
   }
@@ -301,7 +299,6 @@ class PixelTheme {
         onPrimary: PixelColors.darkButtonText,
         error: PixelColors.error,
       ),
-
       appBarTheme: const AppBarTheme(
         backgroundColor: PixelColors.darkBackground,
         foregroundColor: PixelColors.darkTextPrimary,
@@ -319,7 +316,6 @@ class PixelTheme {
           statusBarIconBrightness: Brightness.light,
         ),
       ),
-
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           backgroundColor: PixelColors.primary,
@@ -337,14 +333,12 @@ class PixelTheme {
           ),
         ),
       ),
-
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           foregroundColor: PixelColors.primary,
           textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
         ),
       ),
-
       cardTheme: CardThemeData(
         color: PixelColors.darkSurface,
         elevation: 0,
@@ -354,11 +348,11 @@ class PixelTheme {
         ),
         margin: EdgeInsets.zero,
       ),
-
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: PixelColors.darkSurface,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
           borderSide: const BorderSide(color: PixelColors.darkBorder, width: 1),
@@ -371,25 +365,25 @@ class PixelTheme {
           borderRadius: BorderRadius.circular(12),
           borderSide: const BorderSide(color: PixelColors.primary, width: 1.5),
         ),
-        hintStyle: const TextStyle(fontSize: 15, color: PixelColors.darkTextSecond),
+        hintStyle:
+            const TextStyle(fontSize: 15, color: PixelColors.darkTextSecond),
       ),
-
       dividerTheme: const DividerThemeData(
         color: PixelColors.darkBorder,
         thickness: 1,
         space: 1,
       ),
-
       bottomNavigationBarTheme: const BottomNavigationBarThemeData(
         backgroundColor: Colors.transparent,
         selectedItemColor: PixelColors.primary,
         unselectedItemColor: PixelColors.darkTextSecond,
         elevation: 0,
         type: BottomNavigationBarType.fixed,
-        selectedLabelStyle: TextStyle(fontSize: 11, fontWeight: FontWeight.w500),
-        unselectedLabelStyle: TextStyle(fontSize: 11, fontWeight: FontWeight.w400),
+        selectedLabelStyle:
+            TextStyle(fontSize: 11, fontWeight: FontWeight.w500),
+        unselectedLabelStyle:
+            TextStyle(fontSize: 11, fontWeight: FontWeight.w400),
       ),
-
       useMaterial3: true,
     );
   }

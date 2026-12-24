@@ -177,7 +177,8 @@ class _ShowroomViewState extends State<ShowroomView> {
 
     return [
       if (data.followedStores.isNotEmpty) ...[
-        const SliverToBoxAdapter(child: ShowroomSectionTitle('Stores I follow')),
+        const SliverToBoxAdapter(
+            child: ShowroomSectionTitle('Stores I follow')),
         SliverToBoxAdapter(
           child: _HorizontalRow(
             height: 118,

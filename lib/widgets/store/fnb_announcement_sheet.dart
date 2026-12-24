@@ -131,7 +131,8 @@ class _AnnouncementSheetState extends State<_AnnouncementSheet> {
     final border = isDark ? PixelColors.darkBorder : PixelColors.lightBorder;
 
     return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+      padding:
+          EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
         child: Column(

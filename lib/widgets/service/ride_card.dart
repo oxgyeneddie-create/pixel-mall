@@ -109,7 +109,7 @@ class RideCard extends StatelessWidget {
         color: p.surface,
         clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(kPhotoRadius),
+          borderRadius: BorderRadius.circular(20),
           side: BorderSide(color: p.border),
         ),
         child: InkWell(
@@ -171,6 +171,7 @@ class RideCard extends StatelessWidget {
                       ],
                     ),
                   ),
+                  SheetLip(color: p.surface),
                   if (showFace)
                     Positioned(
                       left: 16,
@@ -246,10 +247,13 @@ class RideCard extends StatelessWidget {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             if (rated || listing.isNew) ...[
-                              Icon(Icons.star_rounded, size: 18, color: p.accent),
+                              Icon(Icons.star_rounded,
+                                  size: 18, color: p.accent),
                               const SizedBox(width: 3),
                               Text(
-                                rated ? listing.rating.toStringAsFixed(1) : 'New',
+                                rated
+                                    ? listing.rating.toStringAsFixed(1)
+                                    : 'New',
                                 style: p.bodyBold.copyWith(fontSize: 14),
                               ),
                             ],

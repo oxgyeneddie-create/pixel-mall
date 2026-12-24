@@ -172,8 +172,7 @@ class StorePopularCard extends StatelessWidget {
                           child: Padding(
                             padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
                             child: Column(
-                              mainAxisAlignment:
-                                  MainAxisAlignment.spaceBetween,
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Row(
@@ -197,7 +196,8 @@ class StorePopularCard extends StatelessWidget {
                                         ),
                                       ),
                                     ),
-                                    _Rating(label: StoreGlass.ratingLabel(shop)),
+                                    _Rating(
+                                        label: StoreGlass.ratingLabel(shop)),
                                   ],
                                 ),
                                 if (about.isNotEmpty)
@@ -338,8 +338,7 @@ class StoreNearbyCard extends StatelessWidget {
                                                       TextOverflow.ellipsis,
                                                   style: const TextStyle(
                                                     fontSize: 12,
-                                                    fontWeight:
-                                                        FontWeight.w500,
+                                                    fontWeight: FontWeight.w500,
                                                     color: PixelColors.primary,
                                                   ),
                                                 ),
@@ -492,8 +491,7 @@ class StoreCategoryCard extends StatelessWidget {
                               vertical: 4,
                             ),
                             child: Column(
-                              mainAxisAlignment:
-                                  MainAxisAlignment.spaceEvenly,
+                              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(

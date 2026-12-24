@@ -32,7 +32,8 @@ class TalentViewer {
 }
 
 /// Null when signed out.
-final talentViewerProvider = FutureProvider.autoDispose<TalentViewer?>((ref) async {
+final talentViewerProvider =
+    FutureProvider.autoDispose<TalentViewer?>((ref) async {
   final authId = _db.auth.currentUser?.id;
   if (authId == null) return null;
   try {
@@ -68,7 +69,8 @@ final talentViewerProvider = FutureProvider.autoDispose<TalentViewer?>((ref) asy
 
 /// Job ids the signed-in user has already applied to. One query, shared by
 /// every Apply button on screen.
-final appliedJobIdsProvider = FutureProvider.autoDispose<Set<String>>((ref) async {
+final appliedJobIdsProvider =
+    FutureProvider.autoDispose<Set<String>>((ref) async {
   final viewer = await ref.watch(talentViewerProvider.future);
   if (viewer == null) return <String>{};
   try {

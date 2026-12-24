@@ -147,29 +147,31 @@ class ServiceCentresScreen extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: bg,
-      appBar: isKulya ? null : AppBar(
-        actions: [
-          ListYourService.button(
-            categoryName: categoryName,
-            button: 'Register',
-            onCreated: () => _refresh(ref),
-          ),
-        ],
-        backgroundColor: bg,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        iconTheme: IconThemeData(color: textPrimary),
-        title: Text(
-          categoryName,
-          style: TextStyle(
-            fontSize: 20,
-            fontWeight: FontWeight.w800,
-            letterSpacing: -0.4,
-            color: textPrimary,
-          ),
-        ),
-      ),
+      appBar: isKulya
+          ? null
+          : AppBar(
+              actions: [
+                ListYourService.button(
+                  categoryName: categoryName,
+                  button: 'Register',
+                  onCreated: () => _refresh(ref),
+                ),
+              ],
+              backgroundColor: bg,
+              surfaceTintColor: Colors.transparent,
+              elevation: 0,
+              scrolledUnderElevation: 0,
+              iconTheme: IconThemeData(color: textPrimary),
+              title: Text(
+                categoryName,
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.4,
+                  color: textPrimary,
+                ),
+              ),
+            ),
       body: RefreshIndicator(
         color: PixelColors.primary,
         edgeOffset:
@@ -182,6 +184,7 @@ class ServiceCentresScreen extends ConsumerWidget {
               ArtHeaderSliver(
                 title: 'Kulya',
                 art: ArtHeader.kulya,
+                sheetColor: bg,
                 action: ListYourService.button(
                   categoryName: categoryName,
                   button: 'Register restaurant',

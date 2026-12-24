@@ -170,9 +170,8 @@ class _FnbMealsSectionState extends ConsumerState<FnbMealsSection> {
                   thickness: 1,
                   indent: 16,
                   endIndent: 16,
-                  color: isDark
-                      ? PixelColors.darkBorder
-                      : PixelColors.lightBorder,
+                  color:
+                      isDark ? PixelColors.darkBorder : PixelColors.lightBorder,
                 ),
             ],
           ],

@@ -14,7 +14,6 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../../utils/currency_format.dart';
-import '../../utils/photo_shape.dart';
 
 class ServiceCentreCard extends StatelessWidget {
   const ServiceCentreCard({
@@ -48,7 +47,7 @@ class ServiceCentreCard extends StatelessWidget {
           clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
             color: const Color(0xFF14213D),
-            borderRadius: BorderRadius.circular(kPhotoRadius),
+            borderRadius: BorderRadius.circular(18),
           ),
           child: Stack(
             fit: StackFit.expand,

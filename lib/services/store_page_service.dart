@@ -254,7 +254,8 @@ class StorePageService {
       );
       final rows = res as List;
       if (rows.isEmpty) return ReviewSummary.empty;
-      return ReviewSummary.fromMap(Map<String, dynamic>.from(rows.first as Map));
+      return ReviewSummary.fromMap(
+          Map<String, dynamic>.from(rows.first as Map));
     } on PostgrestException catch (e) {
       throw StorePageException(_translate(e));
     }

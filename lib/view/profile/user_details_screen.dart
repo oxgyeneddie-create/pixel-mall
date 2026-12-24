@@ -23,8 +23,18 @@ class _UserDetailsScreenState extends State<UserDetailsScreen> {
   late UserModel _user = widget.user;
 
   static const _months = [
-    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
   ];
 
   static String _genderLabel(String? gender) => switch (gender) {
@@ -46,7 +56,8 @@ class _UserDetailsScreenState extends State<UserDetailsScreen> {
   Widget build(BuildContext context) {
     final city = _user.city.trim();
     final bio = _user.bio?.trim() ?? '';
-    final joined = '${_months[_user.joinedAt.month - 1]} ${_user.joinedAt.year}';
+    final joined =
+        '${_months[_user.joinedAt.month - 1]} ${_user.joinedAt.year}';
 
     final details = <(String, String)>[
       ('Name', _user.fullName),

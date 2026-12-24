@@ -25,7 +25,10 @@ class ProfileIdentityCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(
-        PMSpacing.md, PMSpacing.lg, PMSpacing.md, PMSpacing.md,
+        PMSpacing.md,
+        PMSpacing.lg,
+        PMSpacing.md,
+        PMSpacing.md,
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
