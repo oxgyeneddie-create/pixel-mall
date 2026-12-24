@@ -14,8 +14,13 @@ import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter/material.dart';
 
 import '../../utils/currency_format.dart';
+import '../../utils/photo_shape.dart';
 
 class FnbCentreCard extends StatelessWidget {
+  /// The inner photo: the card's curve, less the 10px padding around it.
+  static const _frame =
+      BorderRadius.vertical(top: Radius.circular(kPhotoRadius - 10));
+
   const FnbCentreCard({super.key, required this.centre, required this.onTap});
 
   final Map<String, dynamic> centre;
@@ -80,7 +85,7 @@ class FnbCentreCard extends StatelessWidget {
           behavior: HitTestBehavior.opaque,
           child: RepaintBoundary(
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(kPhotoRadius),
               child: Stack(
                 fit: StackFit.expand,
                 children: [
@@ -104,8 +109,12 @@ class FnbCentreCard extends StatelessWidget {
                             position: DecorationPosition.foreground,
                             decoration: BoxDecoration(
                               border: Border.all(color: Colors.white, width: 2),
+                              borderRadius: _frame,
                             ),
-                            child: _photo(logo ?? cover, cacheWidth: 400),
+                            child: ClipRRect(
+                              borderRadius: _frame,
+                              child: _photo(logo ?? cover, cacheWidth: 400),
+                            ),
                           ),
                         ),
                         const SizedBox(height: 8),

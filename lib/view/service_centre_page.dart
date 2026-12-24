@@ -58,6 +58,7 @@ import '../widgets/store/store_hours_section.dart';
 import '../widgets/store/store_info_sections.dart';
 import '../widgets/store/store_message_sheet.dart';
 import '../widgets/store/store_reviews_section.dart';
+import '../utils/photo_shape.dart';
 
 // ─────────────────────────────────────────
 //  PROVIDERS
@@ -435,6 +436,7 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final topInset = MediaQuery.paddingOf(context).top;
     final background =
         isDark ? PixelColors.darkBackground : PixelColors.lightBackground;
     final textPrimary =
@@ -453,14 +455,14 @@ class _Header extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SizedBox(
-          height: spec.coverHeight + _dpOverlap,
+          height: spec.coverHeight + topInset + _dpOverlap,
           child: Stack(
             children: [
               Positioned(
                 left: 0,
                 right: 0,
                 top: 0,
-                height: spec.coverHeight,
+                height: spec.coverHeight + topInset,
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onTap: store.hasCover
@@ -470,10 +472,16 @@ class _Header extends StatelessWidget {
                             heroTag: 'service-cover-${store.id}',
                           )
                       : null,
-                  child: _Cover(
-                    url: store.hasCover ? store.coverUrl : null,
-                    fade: spec.fadeCover,
-                    background: background,
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(8, topInset + 4, 8, 0),
+                    child: ClipRRect(
+                      borderRadius: kPhotoTop,
+                      child: _Cover(
+                          url: store.hasCover ? store.coverUrl : null,
+                          fade: spec.fadeCover,
+                          background: background,
+                        ),
+                    ),
                   ),
                 ),
               ),
@@ -577,6 +585,7 @@ class _FnbHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final topInset = MediaQuery.paddingOf(context).top;
     final background =
         isDark ? PixelColors.darkBackground : PixelColors.lightBackground;
     final textPrimary =
@@ -598,14 +607,14 @@ class _FnbHeader extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SizedBox(
-          height: spec.coverHeight + _dpOverlap,
+          height: spec.coverHeight + topInset + _dpOverlap,
           child: Stack(
             children: [
               Positioned(
                 left: 0,
                 right: 0,
                 top: 0,
-                height: spec.coverHeight,
+                height: spec.coverHeight + topInset,
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onTap: store.hasCover
@@ -615,11 +624,17 @@ class _FnbHeader extends StatelessWidget {
                             heroTag: 'service-cover-${store.id}',
                           )
                       : null,
-                  child: _Cover(
-                    url: store.hasCover ? store.coverUrl : null,
-                    fade: true,
-                    wave: true,
-                    background: background,
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(8, topInset + 4, 8, 0),
+                    child: ClipRRect(
+                      borderRadius: kPhotoTop,
+                      child: _Cover(
+                          url: store.hasCover ? store.coverUrl : null,
+                          fade: true,
+                          wave: true,
+                          background: background,
+                        ),
+                    ),
                   ),
                 ),
               ),

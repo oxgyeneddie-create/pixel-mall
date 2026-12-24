@@ -41,6 +41,7 @@ import 'stays/stays_home_screen.dart';
 import 'talent/people_list_screen.dart';
 import 'talent/talent_list_screen.dart';
 import 'talent/talent_navigation.dart';
+import '../utils/photo_shape.dart';
 
 // ─────────────────────────────────────────
 //  WER HAND-OFF
@@ -750,7 +751,7 @@ class _ServiceBanner extends StatelessWidget {
             width: _bannerWidth,
             height: _bannerHeight,
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(18),
+              borderRadius: BorderRadius.circular(kPhotoRadius),
               child: Stack(
                 fit: StackFit.expand,
                 children: [
@@ -916,8 +917,10 @@ class _HowToNote extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final p = TalentPalette.of(context);
-    final body = TextStyle(fontSize: 13, height: 1.45, color: p.textPrimary);
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final fill = dark ? const Color(0xFF10243F) : const Color(0xFFE7F0FE);
+    final ink = dark ? const Color(0xFFA9CBFF) : const Color(0xFF0B4A9E);
+    final body = TextStyle(fontSize: 13, height: 1.45, color: ink);
     final lead = body.copyWith(fontWeight: FontWeight.w700);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
@@ -925,35 +928,28 @@ class _HowToNote extends StatelessWidget {
         maxScaleFactor: 1.15,
         child: DecoratedBox(
           decoration: BoxDecoration(
-            color: p.surface,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: p.border),
+            color: fill,
+            borderRadius: BorderRadius.circular(14),
           ),
           child: Padding(
             padding: const EdgeInsets.all(12),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Padding(
-                  padding: const EdgeInsets.only(top: 1),
-                  child: Icon(Icons.info_outline, size: 18, color: p.accent),
-                ),
+                Icon(Icons.lightbulb_outline, size: 18, color: ink),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text.rich(
                     TextSpan(
                       style: body,
                       children: [
-                        TextSpan(text: 'Looking for work? ', style: lead),
+                        TextSpan(text: 'Tip: ', style: lead),
                         const TextSpan(
-                          text: 'Open Profile, then Careers, and switch on '
-                              'Open to work.\n',
+                          text: 'Want work? In Profile, open Careers and '
+                              'switch on Open to work.\n',
                         ),
                         TextSpan(text: 'Hiring? ', style: lead),
-                        const TextSpan(
-                          text: 'Open Profile, then Careers, and tap '
-                              'Post a job.',
-                        ),
+                        const TextSpan(text: 'Same place, tap Post a job.'),
                       ],
                     ),
                   ),

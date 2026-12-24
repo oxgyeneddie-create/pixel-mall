@@ -16,6 +16,7 @@ import 'package:flutter/services.dart';
 
 import '../../utils/stay_assets.dart';
 import '../../utils/stay_theme.dart';
+import '../../utils/photo_shape.dart';
 
 class ArtHeader {
   const ArtHeader(this.file, this.color);
@@ -76,14 +77,22 @@ class ArtHeaderSliver extends StatelessWidget {
           return Stack(
             fit: StackFit.expand,
             children: [
+              Opacity(
+                opacity: open,
+                child: ColoredBox(color: p.bg),
+              ),
               Positioned(
-                top: media.padding.top,
-                left: 0,
-                right: 0,
+                top: media.padding.top + 4,
+                left: 8,
+                right: 8,
                 bottom: 0,
                 child: Opacity(
                   opacity: open,
-                  child: CachedNetworkImage(
+                  child: ClipRRect(
+                    borderRadius: kPhotoTop,
+                    child: ColoredBox(
+                      color: art.color,
+                      child: CachedNetworkImage(
                     imageUrl: StayAssets.url(art.file),
                     fit: BoxFit.contain,
                     memCacheWidth: 1080,
@@ -98,6 +107,8 @@ class ArtHeaderSliver extends StatelessWidget {
                         child: Text(title, style: p.h1.copyWith(color: ink)),
                       );
                     },
+                  ),
+                    ),
                   ),
                 ),
               ),

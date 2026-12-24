@@ -17,6 +17,7 @@ import 'package:flutter/material.dart';
 
 import '../../models/directory_models.dart';
 import '../../utils/stay_theme.dart';
+import '../../utils/photo_shape.dart';
 
 class RideCard extends StatelessWidget {
   const RideCard({
@@ -108,7 +109,7 @@ class RideCard extends StatelessWidget {
         color: p.surface,
         clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(kPhotoRadius),
           side: BorderSide(color: p.border),
         ),
         child: InkWell(

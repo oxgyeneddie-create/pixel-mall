@@ -27,6 +27,7 @@ class StoreModel {
   final String  cityCode;      // city_code column e.g. 'KLA'
   final String  cityName;      // Resolved from join or passed explicitly
   final String? whatsapp;      // whatsapp column
+  final String? address;       // location column: street or landmark
   final String? storeNumber;   // store_number e.g. 'KLA-00001'
   final String? storeSlug;     // store_slug e.g. 'kibanda-collections-kla'
   final int     followerCount;
@@ -52,6 +53,7 @@ class StoreModel {
     required this.cityCode,
     required this.cityName,
     this.whatsapp,
+    this.address,
     this.storeNumber,
     this.storeSlug,
     required this.followerCount,
@@ -132,6 +134,7 @@ class StoreModel {
       cityCode:      cityCode,
       cityName:      cityName,
       whatsapp:      map['whatsapp']     as String?,
+      address:       map['location']     as String?,
       storeNumber:   map['store_number'] as String?,
       storeSlug:     map['store_slug']   as String?,
       followerCount: map['follower_count'] as int? ?? 0,
@@ -146,8 +149,8 @@ class StoreModel {
   }
 
   // ── copyWith ──────────────────────────────────────────────────
-  // lat/lng deliberately excluded — location is set once via the
-  // dedicated GPS capture flow, not the general-purpose edit form.
+  // address/lat/lng are not overridable here: they are saved through
+  // StoreService.updateStore, which returns a freshly loaded model.
 
   StoreModel copyWith({
     String?  name,
@@ -176,6 +179,7 @@ class StoreModel {
       cityCode:      cityCode      ?? this.cityCode,
       cityName:      cityName      ?? this.cityName,
       whatsapp:      whatsapp      ?? this.whatsapp,
+      address:       address,
       storeNumber:   storeNumber,
       storeSlug:     storeSlug,
       followerCount: followerCount ?? this.followerCount,

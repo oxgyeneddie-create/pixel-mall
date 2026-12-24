@@ -6,17 +6,22 @@
 // updateStore, deleteImage) and adds no new backend.
 //
 // Editable:   cover photo, logo, name, description, WhatsApp number,
-//             and whether the centre is visible to customers.
+//             address, map pin, whether the centre is visible, and for
+//             Stays the property type and amenities.
 //             Workshops have no cover photo, only the profile photo (logo).
 // Read-only:  kind of service, city and centre number. The page style
 //             depends on the kind, and the centre number is built from the
 //             city, so neither can change after the centre is open.
+//
+// The centre is re-read on open, so a caller holding an old copy cannot show
+// old values.
 //
 // Save order (keeps storage and the row consistent):
 //   1. upload any newly picked images
 //   2. one update of the row with everything that changed
 //   3. on success, delete the replaced images (non-fatal)
 //      on failure, delete the images just uploaded
+//   4. Stays only: save type and amenities (service_details)
 //
 // Pops with true once something was saved, so Profile reloads.
 
@@ -26,10 +31,14 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../../models/stay_models.dart';
 import '../../models/store_model.dart';
+import '../../services/location_service.dart';
+import '../../services/stay_service.dart';
 import '../../services/store_service.dart';
 import '../../utils/pm_theme.dart';
 import '../../utils/photo_crop.dart';
+import '../../utils/service_kind.dart';
 import '../../utils/workshop_kind.dart';
 
 class EditServiceCentreScreen extends StatefulWidget {
@@ -54,26 +63,112 @@ class _EditServiceCentreScreenState extends State<EditServiceCentreScreen> {
   late final TextEditingController _nameCon;
   late final TextEditingController _descCon;
   late final TextEditingController _whatsappCon;
+  late final TextEditingController _addressCon;
+
+  late StoreModel _centre;
+
+  /// A newly captured pin, not yet saved.
+  double? _lat;
+  double? _lng;
+  bool _locating = false;
+
+  /// Stays only. Null until loaded, so a failed load can never overwrite
+  /// the saved details with blanks.
+  StayDetails? _details;
+  StayType? _stayType;
+  Set<String> _amenities = {};
+  bool _detailsFailed = false;
+  bool _savedSomething = false;
 
   File? _coverFile;
   File? _logoFile;
   late bool _isActive;
   bool _saving = false;
 
-  StoreModel get _centre => widget.centre;
-
   bool get _isWorkshop => isWorkshopCategory(_centre.categoryName);
+  bool get _isStays =>
+      serviceKindFor(_centre.categoryName) == ServiceKind.stays;
 
   @override
   void initState() {
     super.initState();
+    _centre = widget.centre;
     _nameCon = TextEditingController(text: _centre.name);
     _descCon = TextEditingController(text: _centre.description);
     _whatsappCon = TextEditingController(text: _centre.whatsapp ?? '');
+    _addressCon = TextEditingController(text: _centre.address ?? '');
     _isActive = _centre.isActive;
-    for (final c in [_nameCon, _descCon, _whatsappCon]) {
+    for (final c in [_nameCon, _descCon, _whatsappCon, _addressCon]) {
       c.addListener(_refresh);
     }
+    unawaited(_reload());
+    if (_isStays) unawaited(_loadDetails());
+  }
+
+  /// Swaps in the latest row without touching anything already edited.
+  Future<void> _reload() async {
+    try {
+      final fresh = await StoreService.instance.fetchStoreById(_centre.id);
+      if (!mounted || _saving) return;
+      void sync(TextEditingController c, String before, String after) {
+        if (c.text == before) c.text = after;
+      }
+
+      sync(_nameCon, _centre.name, fresh.name);
+      sync(_descCon, _centre.description, fresh.description);
+      sync(_whatsappCon, _centre.whatsapp ?? '', fresh.whatsapp ?? '');
+      sync(_addressCon, _centre.address ?? '', fresh.address ?? '');
+      setState(() {
+        if (_isActive == _centre.isActive) _isActive = fresh.isActive;
+        _centre = fresh;
+      });
+    } catch (e, st) {
+      debugPrint('EditServiceCentre: reload failed: $e\n$st');
+      _snack("Couldn't refresh your details. Check your connection.",
+          isError: true);
+    }
+  }
+
+  Future<void> _loadDetails() async {
+    setState(() => _detailsFailed = false);
+    try {
+      final d = await StayService.instance.fetchDetails(_centre.id);
+      if (!mounted) return;
+      setState(() {
+        _details = d;
+        _stayType = d.type;
+        _amenities = {...d.amenities};
+      });
+    } catch (e, st) {
+      debugPrint('EditServiceCentre: property details failed: $e\n$st');
+      if (mounted) setState(() => _detailsFailed = true);
+    }
+  }
+
+  Future<void> _useMyLocation() async {
+    if (_locating) return;
+    setState(() => _locating = true);
+    final result = await LocationService.instance.getCurrentSnapshot();
+    if (!mounted) return;
+    setState(() {
+      _locating = false;
+      if (result.isSuccess) {
+        _lat = result.position!.latitude;
+        _lng = result.position!.longitude;
+      }
+    });
+    if (result.isSuccess) return;
+    _snack(
+      switch (result.status) {
+        LocationStatus.serviceDisabled =>
+          'Turn on location on your phone, then try again.',
+        LocationStatus.permissionDeniedForever =>
+          'Location is blocked. Allow it in your phone settings.',
+        LocationStatus.permissionDenied => 'Location permission was declined.',
+        _ => "Couldn't get your location. Please try again.",
+      },
+      isError: true,
+    );
   }
 
   @override
@@ -81,6 +176,7 @@ class _EditServiceCentreScreenState extends State<EditServiceCentreScreen> {
     _nameCon.dispose();
     _descCon.dispose();
     _whatsappCon.dispose();
+    _addressCon.dispose();
     super.dispose();
   }
 
@@ -96,13 +192,26 @@ class _EditServiceCentreScreenState extends State<EditServiceCentreScreen> {
       _whatsappCon.text.trim() != (_centre.whatsapp ?? '').trim();
   bool get _activeChanged => _isActive != _centre.isActive;
 
-  bool get _dirty =>
+  bool get _addressChanged =>
+      _addressCon.text.trim() != (_centre.address ?? '').trim();
+  bool get _pinChanged => _lat != null && _lng != null;
+  bool get _detailsChanged {
+    final d = _details;
+    if (d == null) return false;
+    return _stayType != d.type || !setEquals(_amenities, d.amenities.toSet());
+  }
+
+  bool get _rowDirty =>
       _nameChanged ||
       _descChanged ||
       _whatsappChanged ||
       _activeChanged ||
+      _addressChanged ||
+      _pinChanged ||
       _coverFile != null ||
       _logoFile != null;
+
+  bool get _dirty => _rowDirty || _detailsChanged;
 
   // ── Image picking ─────────────────────────────────────────────
 
@@ -139,49 +248,87 @@ class _EditServiceCentreScreenState extends State<EditServiceCentreScreen> {
     String? newLogoUrl;
 
     setState(() => _saving = true);
-    try {
-      if (_coverFile != null) {
-        newCoverUrl = await service.uploadImage(
-          storeId: _centre.id,
-          bucket: _coverBucket,
-          file: _coverFile!,
-        );
-      }
-      if (_logoFile != null) {
-        newLogoUrl = await service.uploadImage(
-          storeId: _centre.id,
-          bucket: _logoBucket,
-          file: _logoFile!,
-        );
-      }
+    if (_rowDirty) {
+      try {
+        if (_coverFile != null) {
+          newCoverUrl = await service.uploadImage(
+            storeId: _centre.id,
+            bucket: _coverBucket,
+            file: _coverFile!,
+          );
+        }
+        if (_logoFile != null) {
+          newLogoUrl = await service.uploadImage(
+            storeId: _centre.id,
+            bucket: _logoBucket,
+            file: _logoFile!,
+          );
+        }
 
-      await service.updateStore(
-        storeId: _centre.id,
-        name: _nameChanged ? _nameCon.text : null,
-        description: _descChanged ? _descCon.text : null,
-        whatsapp: _whatsappChanged ? _whatsappCon.text : null,
-        coverUrl: newCoverUrl,
-        logoUrl: newLogoUrl,
-        isActive: _activeChanged ? _isActive : null,
-      );
-    } on StoreException catch (e, st) {
-      debugPrint('EditServiceCentre: save failed: ${e.message}\n$st');
-      await _discardUploads(newCoverUrl, newLogoUrl);
-      if (mounted) setState(() => _saving = false);
-      _snack(e.message, isError: true);
-      return;
-    } catch (e, st) {
-      debugPrint('EditServiceCentre: save failed: $e\n$st');
-      await _discardUploads(newCoverUrl, newLogoUrl);
-      if (mounted) setState(() => _saving = false);
-      _snack("Couldn't save your changes. Please try again.", isError: true);
-      return;
+        final updated = await service.updateStore(
+          storeId: _centre.id,
+          name: _nameChanged ? _nameCon.text : null,
+          description: _descChanged ? _descCon.text : null,
+          whatsapp: _whatsappChanged ? _whatsappCon.text : null,
+          location: _addressChanged ? _addressCon.text : null,
+          lat: _lat,
+          lng: _lng,
+          coverUrl: newCoverUrl,
+          logoUrl: newLogoUrl,
+          isActive: _activeChanged ? _isActive : null,
+        );
+
+        // The row now points at the new images; the old files are garbage.
+        // deleteImage never throws, so this cannot undo a successful save.
+        if (newCoverUrl != null) {
+          _removeReplaced(_coverBucket, _centre.coverUrl);
+        }
+        if (newLogoUrl != null) _removeReplaced(_logoBucket, _centre.logoUrl);
+
+        _savedSomething = true;
+        _centre = updated;
+        _coverFile = null;
+        _logoFile = null;
+        _lat = null;
+        _lng = null;
+      } on StoreException catch (e, st) {
+        debugPrint('EditServiceCentre: save failed: ${e.message}\n$st');
+        await _discardUploads(newCoverUrl, newLogoUrl);
+        if (mounted) setState(() => _saving = false);
+        _snack(e.message, isError: true);
+        return;
+      } catch (e, st) {
+        debugPrint('EditServiceCentre: save failed: $e\n$st');
+        await _discardUploads(newCoverUrl, newLogoUrl);
+        if (mounted) setState(() => _saving = false);
+        _snack("Couldn't save your changes. Please try again.", isError: true);
+        return;
+      }
     }
 
-    // The row now points at the new images; the replaced files are garbage.
-    // deleteImage never throws, so this cannot undo a successful save.
-    if (newCoverUrl != null) _removeReplaced(_coverBucket, _centre.coverUrl);
-    if (newLogoUrl != null) _removeReplaced(_logoBucket, _centre.logoUrl);
+    if (_detailsChanged) {
+      try {
+        await StayService.instance.saveDetails(
+          _centre.id,
+          StayDetails(
+            type: _stayType,
+            amenities: [
+              for (final a in kStayAmenities)
+                if (_amenities.contains(a)) a,
+            ],
+          ),
+        );
+        _savedSomething = true;
+      } catch (e, st) {
+        debugPrint('EditServiceCentre: property details not saved: $e\n$st');
+        if (mounted) setState(() => _saving = false);
+        _snack(
+          "Property type and amenities weren't saved. Tap Save to retry.",
+          isError: true,
+        );
+        return;
+      }
+    }
 
     if (!mounted) return;
     Navigator.pop(context, true);
@@ -231,7 +378,7 @@ class _EditServiceCentreScreenState extends State<EditServiceCentreScreen> {
         ],
       ),
     );
-    if (discard == true && mounted) Navigator.pop(context);
+    if (discard == true && mounted) Navigator.pop(context, _savedSomething);
   }
 
   void _snack(String message, {bool isError = false}) {
@@ -313,6 +460,8 @@ class _EditServiceCentreScreenState extends State<EditServiceCentreScreen> {
                   ],
                 ),
               ),
+              _section('Location', _locationFields()),
+              if (_isStays) _section('Property', _propertyFields()),
               _section('Visibility', _visibilityRow()),
               _section('Fixed details', _fixedDetails()),
               const SizedBox(height: PMSpacing.lg),
@@ -552,6 +701,106 @@ class _EditServiceCentreScreenState extends State<EditServiceCentreScreen> {
           ),
         ),
       ],
+    );
+  }
+
+  Widget _locationFields() {
+    final hasPin = _pinChanged || _centre.hasLocation;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _field(
+          controller: _addressCon,
+          label: 'Address or landmark',
+          maxLength: 120,
+        ),
+        const SizedBox(height: PMSpacing.sm),
+        TextButton.icon(
+          onPressed: _saving || _locating ? null : _useMyLocation,
+          style: TextButton.styleFrom(
+            padding: EdgeInsets.zero,
+            foregroundColor: PMColors.primary,
+          ),
+          icon: _locating
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: PMColors.primary,
+                  ),
+                )
+              : const Icon(Icons.my_location, size: 18),
+          label: Text(
+            hasPin ? 'Move pin to where I am now' : 'Set pin where I am now',
+          ),
+        ),
+        Text(
+          _pinChanged
+              ? 'New pin captured. Save changes to keep it.'
+              : 'Stand at your centre when you tap. Directions use this pin.',
+          style: PMTextStyles.caption,
+        ),
+      ],
+    );
+  }
+
+  Widget _propertyFields() {
+    if (_details == null) {
+      return _detailsFailed
+          ? TextButton(
+              onPressed: _loadDetails,
+              child: const Text("Couldn't load property details. Retry"),
+            )
+          : const LinearProgressIndicator(
+              minHeight: 2,
+              color: PMColors.primary,
+            );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text('Type', style: PMTextStyles.bodyMedium),
+        const SizedBox(height: PMSpacing.sm),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final t in StayType.values)
+              _chip(t.label, _stayType == t, () => _stayType = t),
+          ],
+        ),
+        const SizedBox(height: PMSpacing.md),
+        const Text('Amenities', style: PMTextStyles.bodyMedium),
+        const SizedBox(height: PMSpacing.sm),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final a in kStayAmenities)
+              _chip(a, _amenities.contains(a), () {
+                if (!_amenities.remove(a)) _amenities.add(a);
+              }),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _chip(String label, bool selected, VoidCallback change) {
+    return FilterChip(
+      label: Text(label),
+      selected: selected,
+      showCheckmark: false,
+      onSelected: _saving ? null : (_) => setState(change),
+      labelStyle: PMTextStyles.bodyMedium.copyWith(
+        fontSize: 13,
+        color: selected ? Colors.white : PMColors.textPrimary,
+      ),
+      backgroundColor: PMColors.cardLight,
+      selectedColor: PMColors.primary,
+      side: BorderSide.none,
+      shape: const StadiumBorder(),
     );
   }
 

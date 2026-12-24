@@ -268,6 +268,8 @@ class StoreService {
     String? description,
     String? whatsapp,
     String? location,
+    double? lat,
+    double? lng,
     String? coverUrl,
     String? logoUrl,
     bool?   isActive,
@@ -276,7 +278,15 @@ class StoreService {
     if (name        != null) patch['name']        = name.trim();
     if (description != null) patch['description'] = description.trim();
     if (whatsapp    != null) patch['whatsapp']    = whatsapp.trim();
-    if (location    != null) patch['location']    = location;
+    // An empty address clears the column.
+    if (location    != null) {
+      patch['location'] = location.trim().isEmpty ? null : location.trim();
+    }
+    // The pin only moves as a pair.
+    if (lat != null && lng != null) {
+      patch['lat'] = lat;
+      patch['lng'] = lng;
+    }
     if (coverUrl    != null) patch['cover_url']   = coverUrl;
     if (logoUrl     != null) patch['logo_url']    = logoUrl;
     if (isActive    != null) patch['is_active']   = isActive;

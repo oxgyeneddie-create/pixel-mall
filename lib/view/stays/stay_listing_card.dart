@@ -13,6 +13,7 @@ import '../../models/stay_models.dart';
 import '../../utils/currency_format.dart';
 import '../../utils/stay_theme.dart';
 import 'stay_widgets.dart';
+import '../../utils/photo_shape.dart';
 
 class StayListingCard extends StatelessWidget {
   const StayListingCard({
@@ -43,7 +44,7 @@ class StayListingCard extends StatelessWidget {
         color: p.surface,
         clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(kPhotoRadius),
           side: BorderSide(color: p.border),
         ),
         child: InkWell(
