@@ -22,10 +22,18 @@ class ProductImageCarousel extends StatefulWidget {
     super.key,
     required this.images,
     required this.isDark,
+    this.fill = false,
+    this.dotsBottom = 12,
   });
 
   final List<String> images;
   final bool isDark;
+
+  /// Crop each photo to fill the frame instead of showing it whole.
+  final bool fill;
+
+  /// Lifts the page dots clear of anything laid over the bottom.
+  final double dotsBottom;
 
   @override
   State<ProductImageCarousel> createState() => _ProductImageCarouselState();
@@ -59,11 +67,19 @@ class _ProductImageCarouselState extends State<ProductImageCarousel> {
           controller: _controller,
           itemCount: widget.images.length,
           onPageChanged: (i) => setState(() => _index = i),
-          itemBuilder: (_, i) => _BlurBackedPhoto(url: widget.images[i]),
+          itemBuilder: (_, i) => widget.fill
+              ? CachedNetworkImage(
+                  imageUrl: widget.images[i],
+                  fit: BoxFit.cover,
+                  memCacheWidth: 1080,
+                  errorWidget: (_, __, ___) =>
+                      const Center(child: Icon(Icons.broken_image_outlined)),
+                )
+              : _BlurBackedPhoto(url: widget.images[i]),
         ),
         if (widget.images.length > 1)
           Positioned(
-            bottom: 12,
+            bottom: widget.dotsBottom,
             left: 0,
             right: 0,
             child: Row(

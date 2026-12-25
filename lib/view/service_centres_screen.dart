@@ -14,7 +14,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/theme/app_theme.dart';
 import '../utils/service_kind.dart';
-import '../widgets/market/fnb_centre_card.dart';
+import '../widgets/market/kulya_browse.dart';
 import '../widgets/market/service_centre_card.dart';
 import '../widgets/service/art_header.dart';
 import '../widgets/service/list_your_service.dart';
@@ -29,7 +29,8 @@ final serviceCentresProvider =
     final rows = await Supabase.instance.client
         .from('stores')
         .select('id, name, store_slug, logo_url, cover_url, rating, '
-            'review_count, location, starting_price')
+            'review_count, location, starting_price, lat, lng, '
+            'service_details, menu_items(section, is_available)')
         .eq('store_type', 'service')
         .eq('category_id', categoryId)
         .eq('is_active', true)
@@ -112,23 +113,10 @@ class ServiceCentresScreen extends ConsumerWidget {
             ),
           );
         }
-        // Kulya: tall cards, two to a row.
         if (isKulya) {
-          return SliverPadding(
-            padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
-            sliver: SliverGrid.builder(
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2,
-                mainAxisSpacing: 10,
-                crossAxisSpacing: 10,
-                childAspectRatio: 0.74,
-              ),
-              itemCount: centres.length,
-              itemBuilder: (context, i) => FnbCentreCard(
-                centre: centres[i],
-                onTap: () => _open(context, centres[i]['id'] as String),
-              ),
-            ),
+          return KulyaBrowse(
+            centres: centres,
+            onOpen: (id) => _open(context, id),
           );
         }
         return SliverPadding(

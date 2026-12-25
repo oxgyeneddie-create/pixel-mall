@@ -19,6 +19,7 @@ import '../../models/menu_item.dart';
 import '../../services/fnb_basket.dart';
 import '../../utils/currency_format.dart';
 import '../../utils/deal_time.dart';
+import '../../utils/photo_shape.dart';
 import '../../widgets/product/product_image_carousel.dart';
 import '../../widgets/store/fnb_meal_reviews.dart';
 import '../../widgets/store/fnb_price_text.dart';
@@ -126,17 +127,25 @@ class _FnbDishScreenState extends ConsumerState<FnbDishScreen> {
           ),
           if (_item.hasImage)
             SliverToBoxAdapter(
-              child: SizedBox(
-                height: 320,
-                child: ProductImageCarousel(
-                  images: _item.imageUrls,
-                  isDark: isDark,
+              child: AspectRatio(
+                aspectRatio: 1,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    ProductImageCarousel(
+                      images: _item.imageUrls,
+                      isDark: isDark,
+                      fill: true,
+                      dotsBottom: kPhotoRadius + 8,
+                    ),
+                    SheetLip(color: bg),
+                  ],
                 ),
               ),
             ),
           SliverToBoxAdapter(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [

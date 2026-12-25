@@ -1,8 +1,8 @@
 // lib/widgets/market/fnb_centre_card.dart
 //
-// Card for one Food & Beverages centre, shown two to a row: the cover photo
+// Card for one Food & Beverages centre, shown three to a row: the cover photo
 // softly blurred behind, the centre's picture in a white frame, then name,
-// rating, location and starting price.
+// rating and starting price.
 //
 // Takes the raw row from serviceCentresProvider. With no cover the DP is
 // used for the blurred background, and the other way round.
@@ -54,13 +54,11 @@ class FnbCentreCard extends StatelessWidget {
     final name = raw.isEmpty ? 'Service centre' : raw;
     final logo = _url(centre['logo_url']);
     final cover = _url(centre['cover_url']);
-    final location = (centre['location'] as String?)?.trim() ?? '';
     final rating = (centre['rating'] as num?)?.toDouble() ?? 0;
     final reviews = (centre['review_count'] as num?)?.toInt() ?? 0;
     final price = centre['starting_price'] as num?;
-    final stars = reviews == 0
-        ? 'No reviews yet'
-        : '${rating.toStringAsFixed(1)} ($reviews)';
+    final stars =
+        reviews == 0 ? 'No reviews' : '${rating.toStringAsFixed(1)} ($reviews)';
     final from = price != null && price > 0 ? 'From ${formatUgx(price)}' : null;
 
     return MediaQuery.withClampedTextScaling(
@@ -70,7 +68,6 @@ class FnbCentreCard extends StatelessWidget {
         label: [
           name,
           stars,
-          if (location.isNotEmpty) location,
           if (from != null) from,
         ].join(', '),
         excludeSemantics: true,
@@ -79,7 +76,7 @@ class FnbCentreCard extends StatelessWidget {
           behavior: HitTestBehavior.opaque,
           child: RepaintBoundary(
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(18),
               child: Stack(
                 fit: StackFit.expand,
                 children: [
@@ -94,7 +91,7 @@ class FnbCentreCard extends StatelessWidget {
                   // Keeps the white text readable on a bright photo.
                   const ColoredBox(color: Color(0x73000000)),
                   Padding(
-                    padding: const EdgeInsets.all(10),
+                    padding: const EdgeInsets.all(7),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
@@ -103,25 +100,26 @@ class FnbCentreCard extends StatelessWidget {
                             position: DecorationPosition.foreground,
                             decoration: BoxDecoration(
                               border: Border.all(color: Colors.white, width: 2),
+                              borderRadius: BorderRadius.circular(13),
                             ),
-                            child: _photo(logo ?? cover, cacheWidth: 400),
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(13),
+                              child: _photo(logo ?? cover, cacheWidth: 300),
+                            ),
                           ),
                         ),
-                        const SizedBox(height: 8),
-                        _line(name, size: 15, weight: FontWeight.w800),
-                        const SizedBox(height: 3),
+                        const SizedBox(height: 6),
+                        _line(name, size: 12, weight: FontWeight.w800),
+                        const SizedBox(height: 2),
                         _line(
                           stars,
+                          size: 10,
                           icon: Icons.star_rounded,
                           iconColor: const Color(0xFFFFC107),
                         ),
-                        if (location.isNotEmpty) ...[
-                          const SizedBox(height: 2),
-                          _line(location, icon: Icons.location_on_outlined),
-                        ],
                         if (from != null) ...[
-                          const SizedBox(height: 4),
-                          _line(from, size: 13, weight: FontWeight.w800),
+                          const SizedBox(height: 2),
+                          _line(from, size: 11, weight: FontWeight.w800),
                         ],
                       ],
                     ),
@@ -146,7 +144,7 @@ class FnbCentreCard extends StatelessWidget {
     return Row(
       children: [
         if (icon != null) ...[
-          Icon(icon, size: 14, color: iconColor),
+          Icon(icon, size: 12, color: iconColor),
           const SizedBox(width: 3),
         ],
         Expanded(

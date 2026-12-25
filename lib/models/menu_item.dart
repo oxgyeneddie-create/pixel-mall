@@ -197,6 +197,7 @@ const List<String> kMenuSections = [
   'Sides',
   'Drinks',
   'Desserts',
+  'Groceries',
 ];
 
 /// A menu split into its sections, in reading order.
