@@ -17,6 +17,7 @@ import '../utils/service_kind.dart';
 import '../widgets/market/fnb_centre_card.dart';
 import '../widgets/market/service_centre_card.dart';
 import '../widgets/service/art_header.dart';
+import '../widgets/service/list_your_service.dart';
 import 'store_public_page.dart';
 
 /// Active service centres of one category: featured first, then best
@@ -99,9 +100,16 @@ class ServiceCentresScreen extends ConsumerWidget {
       ),
       data: (centres) {
         if (centres.isEmpty) {
-          return _Message(
-            text: 'No service centres in $categoryName yet',
-            color: textSecond,
+          // Not a full-screen filler, so the invite below stays in view.
+          return SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 48, 20, 24),
+              child: Text(
+                'No service centres in $categoryName yet',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 15, color: textSecond),
+              ),
+            ),
           );
         }
         // Kulya: tall cards, two to a row.
@@ -166,6 +174,21 @@ class ServiceCentresScreen extends ConsumerWidget {
             if (isKulya)
               const ArtHeaderSliver(title: 'Kulya', art: ArtHeader.kulya),
             content,
+            SliverToBoxAdapter(
+              child: ListYourService(
+                categoryName: categoryName,
+                title: isKulya
+                    ? 'Run a restaurant?'
+                    : 'Offer this service?',
+                message: isKulya
+                    ? 'Register it and take orders from customers in the app.'
+                    : 'Register your business so customers can find you.',
+                button: isKulya
+                    ? 'Register your restaurant'
+                    : 'Register your service',
+                onCreated: () => _refresh(ref),
+              ),
+            ),
           ],
         ),
       ),

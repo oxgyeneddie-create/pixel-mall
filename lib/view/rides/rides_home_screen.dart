@@ -28,6 +28,7 @@ import '../../models/directory_models.dart';
 import '../../services/directory_service.dart';
 import '../../services/location_service.dart';
 import '../../utils/stay_theme.dart';
+import '../../widgets/service/list_your_service.dart';
 import '../../widgets/service/art_header.dart';
 import '../../widgets/service/directory_widgets.dart';
 import '../../widgets/service/ride_card.dart';
@@ -190,8 +191,7 @@ class _RidesHomeScreenState extends ConsumerState<RidesHomeScreen> {
                       SliverToBoxAdapter(
                         child: DirectoryMessage(
                           text: all.isEmpty
-                              ? 'No riders yet. Offer rides? Open a Rides '
-                                  'centre from your Profile.'
+                              ? 'No riders yet.'
                               : 'No riders match. Try another type or search.',
                         ),
                       ),
@@ -215,6 +215,16 @@ class _RidesHomeScreenState extends ConsumerState<RidesHomeScreen> {
                     ),
                   ];
                 },
+              ),
+              SliverToBoxAdapter(
+                child: ListYourService(
+                  categoryName: 'transport',
+                  title: 'Ride or deliver?',
+                  message: 'Register your boda, taxi or delivery service so '
+                      'customers can reach you.',
+                  button: 'Register as a rider',
+                  onCreated: _refresh,
+                ),
               ),
             ],
           ),

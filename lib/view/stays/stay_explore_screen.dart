@@ -13,6 +13,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../models/stay_models.dart';
 import '../../services/stay_service.dart';
 import '../../utils/stay_theme.dart';
+import '../../widgets/service/list_your_service.dart';
 import '../store_public_page.dart';
 import 'stay_listing_card.dart';
 
@@ -133,8 +134,18 @@ class _StayExploreScreenState extends ConsumerState<StayExploreScreen> {
                       return _scrollableMessage(
                         p,
                         all.isEmpty
-                            ? 'No stays yet. Check back soon.'
-                            : 'No stays match your search.',
+                            ? 'No stays yet.'
+                            : _search.text.trim().isEmpty && _group != null
+                                ? 'Nothing listed under ${_group!.label} yet.'
+                                : 'No stays match your search.',
+                        footer: ListYourService(
+                          categoryName: 'real estate',
+                          title: 'Own a property?',
+                          message: 'Register it and be among the first '
+                              'guests see here.',
+                          button: 'Register your property',
+                          onCreated: () => ref.invalidate(stayListingsProvider),
+                        ),
                       );
                     }
                     return ListView.separated(
@@ -214,10 +225,11 @@ class _StayExploreScreenState extends ConsumerState<StayExploreScreen> {
     String text, {
     String? action,
     VoidCallback? onAction,
+    Widget? footer,
   }) =>
       ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(32),
+        padding: const EdgeInsets.symmetric(vertical: 32),
         children: [
           const SizedBox(height: 40),
           Text(
@@ -230,6 +242,7 @@ class _StayExploreScreenState extends ConsumerState<StayExploreScreen> {
               onPressed: onAction,
               child: Text(action, style: TextStyle(color: p.accent)),
             ),
+          if (footer != null) footer,
         ],
       );
 }

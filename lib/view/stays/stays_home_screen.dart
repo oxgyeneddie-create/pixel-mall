@@ -19,6 +19,7 @@ import 'package:flutter/material.dart';
 import '../../models/stay_models.dart';
 import '../../utils/stay_assets.dart';
 import '../../utils/stay_theme.dart';
+import '../../widgets/service/list_your_service.dart';
 import 'my_stay_bookings_screen.dart';
 import 'stay_explore_screen.dart';
 import 'stay_widgets.dart';
@@ -130,6 +131,13 @@ class _StaysHomeScreenState extends State<StaysHomeScreen> {
               onAction: _explore,
             ),
             _discovery(p),
+            const ListYourService(
+              categoryName: 'real estate',
+              title: 'Property owner registration',
+              message: 'Register your property and let guests across Uganda '
+                  'find and book it.',
+              button: 'Register your property',
+            ),
           ],
         ),
       ),

@@ -1,0 +1,70 @@
+// lib/widgets/service/list_your_service.dart
+//
+// The "register yours" invite shown on the service screens. It sits flat on
+// the page (a rule, words, one button). Tapping it opens the usual
+// sign-up for that kind of service, so the same account checks apply.
+
+import 'package:flutter/material.dart';
+
+import '../../utils/stay_theme.dart';
+import '../../view/profile/service_category_picker_screen.dart';
+
+class ListYourService extends StatelessWidget {
+  const ListYourService({
+    super.key,
+    required this.categoryName,
+    required this.title,
+    required this.message,
+    required this.button,
+    this.onCreated,
+  });
+
+  /// The start of the category name is enough, e.g. 'real estate'.
+  final String categoryName;
+  final String title;
+  final String message;
+  final String button;
+
+  /// Called after a centre was created, so the list can reload.
+  final VoidCallback? onCreated;
+
+  Future<void> _open(BuildContext context) async {
+    final created = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) =>
+            ServiceCategoryPickerScreen(initialCategoryName: categoryName),
+      ),
+    );
+    if (created == true && context.mounted) onCreated?.call();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = StayPalette.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Divider(height: 1, thickness: 1, color: p.border),
+          const SizedBox(height: 20),
+          Text(title, style: p.h2.copyWith(fontSize: 20)),
+          const SizedBox(height: 6),
+          Text(message, style: p.meta.copyWith(fontSize: 14)),
+          const SizedBox(height: 14),
+          FilledButton(
+            onPressed: () => _open(context),
+            style: FilledButton.styleFrom(
+              backgroundColor: p.accent,
+              foregroundColor: p.onAccent,
+              minimumSize: const Size(0, 48),
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              shape: const StadiumBorder(),
+            ),
+            child: Text(button),
+          ),
+        ],
+      ),
+    );
+  }
+}

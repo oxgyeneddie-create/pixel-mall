@@ -27,6 +27,7 @@ import '../../services/location_service.dart';
 import '../../utils/stay_theme.dart';
 import '../../widgets/service/art_header.dart';
 import '../../widgets/service/directory_widgets.dart';
+import '../../widgets/service/list_your_service.dart';
 import '../../widgets/service/school_row.dart';
 import '../store_public_page.dart';
 
@@ -228,8 +229,7 @@ class _EducationHomeScreenState extends ConsumerState<EducationHomeScreen> {
                       SliverToBoxAdapter(
                         child: DirectoryMessage(
                           text: all.isEmpty
-                              ? 'No schools yet. Run a school? Open an '
-                                  'Education centre from your Profile.'
+                              ? 'No schools yet.'
                               : 'No schools match. Try another level or '
                                   'search.',
                         ),
@@ -255,47 +255,21 @@ class _EducationHomeScreenState extends ConsumerState<EducationHomeScreen> {
                         );
                       },
                     ),
-                    const SliverToBoxAdapter(child: _MissingSchoolNote()),
                   ];
                 },
+              ),
+              SliverToBoxAdapter(
+                child: ListYourService(
+                  categoryName: 'educat',
+                  title: 'Is your school missing?',
+                  message: 'Register it so parents can find it and enquire.',
+                  button: 'Register your school',
+                  onCreated: _refresh,
+                ),
               ),
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-/// Under the list: tells a school owner where to put their school on the app.
-class _MissingSchoolNote extends StatelessWidget {
-  const _MissingSchoolNote();
-
-  @override
-  Widget build(BuildContext context) {
-    final p = StayPalette.of(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 40),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(Icons.add_business_outlined, size: 20, color: p.muted),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Is your school missing?', style: p.bodyBold),
-                const SizedBox(height: 2),
-                Text(
-                  'Open an Education centre from your Profile and it will '
-                  'show up here.',
-                  style: p.meta,
-                ),
-              ],
-            ),
-          ),
-        ],
       ),
     );
   }

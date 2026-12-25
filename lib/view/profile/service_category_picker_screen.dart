@@ -30,7 +30,11 @@ import 'provider_type_screen.dart';
 import 'service_centre_setup_screen.dart';
 
 class ServiceCategoryPickerScreen extends StatefulWidget {
-  const ServiceCategoryPickerScreen({super.key});
+  const ServiceCategoryPickerScreen({super.key, this.initialCategoryName});
+
+  /// When set (the start of a category name), that kind is chosen as soon as
+  /// the list loads, as if the person had tapped it.
+  final String? initialCategoryName;
 
   @override
   State<ServiceCategoryPickerScreen> createState() =>
@@ -65,6 +69,14 @@ class _ServiceCategoryPickerScreenState
         _categories = rows;
         _loading = false;
       });
+      final wanted = widget.initialCategoryName?.trim().toLowerCase();
+      if (wanted == null || wanted.isEmpty) return;
+      for (final row in rows) {
+        if ((row['name'] as String).trim().toLowerCase().startsWith(wanted)) {
+          await _choose(row);
+          return;
+        }
+      }
     } catch (e, st) {
       debugPrint('ServiceCategoryPicker: load failed: $e\n$st');
       if (!mounted) return;
