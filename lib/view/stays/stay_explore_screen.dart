@@ -119,49 +119,75 @@ class _StayExploreScreenState extends ConsumerState<StayExploreScreen> {
                     onAction: () => ref.invalidate(stayListingsProvider),
                   ),
                   data: (all) {
-                    final shown = [
-                      for (final l in all)
-                        if (StayFilter.matches(
-                          l,
-                          group: _group,
-                          town: _town,
-                          query: _search.text,
-                          cityNames: cityNames,
-                        ))
-                          l,
-                    ];
-                    if (shown.isEmpty) {
-                      return _scrollableMessage(
-                        p,
-                        all.isEmpty
-                            ? 'No stays yet.'
-                            : _search.text.trim().isEmpty && _group != null
-                                ? 'Nothing listed under ${_group!.label} yet.'
-                                : 'No stays match your search.',
-                        footer: ListYourService(
+                    List<StayListing> pick(StayGroup? group) => [
+                          for (final l in all)
+                            if (StayFilter.matches(
+                              l,
+                              group: group,
+                              town: _town,
+                              query: _search.text,
+                              cityNames: cityNames,
+                            ))
+                              l,
+                        ];
+                    final shown = pick(_group);
+                    // Tour places offers hotels underneath, to sleep nearby.
+                    final hotels = _group == StayGroup.tours
+                        ? pick(StayGroup.hotels)
+                        : const <StayListing>[];
+
+                    Widget card(StayListing l) => Padding(
+                          padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
+                          child: StayListingCard(
+                            listing: l,
+                            onTap: () => Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) =>
+                                    StorePublicPage(storeId: l.storeId),
+                              ),
+                            ),
+                          ),
+                        );
+
+                    return ListView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.only(top: 8),
+                      children: [
+                        if (shown.isEmpty)
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(32, 40, 32, 16),
+                            child: Text(
+                              _search.text.trim().isNotEmpty
+                                  ? 'No stays match your search.'
+                                  : _group != null
+                                      ? 'Nothing listed under ${_group!.label} yet.'
+                                      : 'No stays here yet.',
+                              style: p.meta.copyWith(fontSize: 15),
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
+                        for (final l in shown) card(l),
+                        if (hotels.isNotEmpty) ...[
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+                            child: Text(
+                              'Hotels to stay at',
+                              style: p.h2.copyWith(fontSize: 20),
+                            ),
+                          ),
+                          for (final l in hotels) card(l),
+                        ],
+                        ListYourService(
                           categoryName: 'real estate',
+                          stayType: _typeFor(_group),
                           title: 'Own a property?',
-                          message: 'Register it and be among the first '
-                              'guests see here.',
-                          button: 'Register your property',
+                          message: 'Register it so guests can find it here.',
+                          button: _group == null
+                              ? 'Register your property'
+                              : 'Register under ${_group!.label}',
                           onCreated: () => ref.invalidate(stayListingsProvider),
                         ),
-                      );
-                    }
-                    return ListView.separated(
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
-                      itemCount: shown.length,
-                      separatorBuilder: (_, __) => const SizedBox(height: 14),
-                      itemBuilder: (_, i) => StayListingCard(
-                        listing: shown[i],
-                        onTap: () => Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) =>
-                                StorePublicPage(storeId: shown[i].storeId),
-                          ),
-                        ),
-                      ),
+                      ],
                     );
                   },
                 ),
@@ -172,6 +198,17 @@ class _StayExploreScreenState extends ConsumerState<StayExploreScreen> {
       ),
     );
   }
+
+  /// The sign-up type that matches a chip; All leaves the choice open.
+  static StayType? _typeFor(StayGroup? group) => switch (group) {
+        null => null,
+        StayGroup.hotels => StayType.hotel,
+        StayGroup.beaches => StayType.beach,
+        StayGroup.spas => StayType.spa,
+        StayGroup.rentals => StayType.rental,
+        StayGroup.clubs => StayType.club,
+        StayGroup.tours => StayType.tour,
+      };
 
   Widget _chips(StayPalette p) {
     final options = <(String, StayGroup?)>[
@@ -225,7 +262,6 @@ class _StayExploreScreenState extends ConsumerState<StayExploreScreen> {
     String text, {
     String? action,
     VoidCallback? onAction,
-    Widget? footer,
   }) =>
       ListView(
         physics: const AlwaysScrollableScrollPhysics(),
@@ -242,7 +278,6 @@ class _StayExploreScreenState extends ConsumerState<StayExploreScreen> {
               onPressed: onAction,
               child: Text(action, style: TextStyle(color: p.accent)),
             ),
-          if (footer != null) footer,
         ],
       );
 }

@@ -232,7 +232,7 @@ class _StaysHomeScreenState extends State<StaysHomeScreen> {
                   child: Material(
                     color: Colors.transparent,
                     child: InkWell(
-                      onTap: _explore,
+                      onTap: () => _explore(group: StayGroup.tours),
                       child: const SizedBox.expand(),
                     ),
                   ),

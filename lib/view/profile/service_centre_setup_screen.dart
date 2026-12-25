@@ -47,7 +47,11 @@ class ServiceCentreSetupScreen extends StatefulWidget {
     required this.serviceCategoryId,
     required this.serviceCategoryName,
     this.providerType = ProviderType.organization,
+    this.initialStayType,
   });
+
+  /// Ticked already when the person came from a Stays chip.
+  final StayType? initialStayType;
 
   final String serviceCategoryId;
   final String serviceCategoryName;
@@ -80,7 +84,7 @@ class _ServiceCentreSetupScreenState extends State<ServiceCentreSetupScreen> {
   // Step 1
   File? _cover;
   File? _logo;
-  StayType? _stayType;
+  late StayType? _stayType = widget.initialStayType;
 
   // Rides and Education: the extra fields on step 1 (see kind_fields.dart).
   final _kindFields = KindFieldsController();

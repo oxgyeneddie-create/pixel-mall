@@ -28,9 +28,18 @@ import '../../widgets/talent/talent_cards.dart'
     show TalentCategoryVisuals, kCategoryCardWidth, kCategoryCardImageHeight;
 import 'provider_type_screen.dart';
 import 'service_centre_setup_screen.dart';
+import '../../models/stay_models.dart';
+import '../store_public_page.dart';
 
 class ServiceCategoryPickerScreen extends StatefulWidget {
-  const ServiceCategoryPickerScreen({super.key, this.initialCategoryName});
+  const ServiceCategoryPickerScreen({
+    super.key,
+    this.initialCategoryName,
+    this.initialStayType,
+  });
+
+  /// Preselects the property type on the Stays sign-up.
+  final StayType? initialStayType;
 
   /// When set (the start of a category name), that kind is chosen as soon as
   /// the list loads, as if the person had tapped it.
@@ -101,11 +110,15 @@ class _ServiceCategoryPickerScreenState
     // Which types has this person already opened for this kind?
     setState(() => _checking = true);
     var taken = <ProviderType>{};
+    String? ownedId;
     try {
       final user = await DatabaseService.instance.fetchCurrentUser();
       if (user == null) throw const StoreException('Please sign in to continue.');
       final centres =
           await StoreService.instance.fetchMyServiceCentres(ownerId: user.id);
+      for (final c in centres) {
+        if (c.categoryId == categoryId) ownedId = c.id;
+      }
       taken = {
         for (final c in centres)
           if (c.categoryId == categoryId) providerTypeFrom(c.providerType),
@@ -123,13 +136,16 @@ class _ServiceCategoryPickerScreenState
     final ProviderType type;
     if (organizationOnly(kindName)) {
       if (taken.contains(ProviderType.organization)) {
-        _snack('You already have a $kindName centre.');
+        await _alreadyOpen('You already have a $kindName centre.', ownedId);
         return;
       }
       type = ProviderType.organization;
     } else if (taken.length >= ProviderType.values.length) {
-      _snack('You already have an individual and an organization centre '
-          'for $kindName.');
+      await _alreadyOpen(
+        'You already have an individual and an organization centre for '
+        '$kindName.',
+        ownedId,
+      );
       return;
     } else {
       final picked = await Navigator.push<ProviderType>(
@@ -149,10 +165,38 @@ class _ServiceCategoryPickerScreenState
           serviceCategoryId: categoryId,
           serviceCategoryName: kindName,
           providerType: type,
+          initialStayType: widget.initialStayType,
         ),
       ),
     );
     if (created == true && mounted) Navigator.pop(context, true);
+  }
+
+  /// Shown in the middle of the screen so it cannot be missed.
+  Future<void> _alreadyOpen(String message, String? storeId) async {
+    final open = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: PMColors.background,
+        title: const Text('Already registered', style: ServiceType.centreName),
+        content: Text(message, style: ServiceType.body),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Close'),
+          ),
+          if (storeId != null)
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text('Open my page'),
+            ),
+        ],
+      ),
+    );
+    if (open != true || storeId == null || !mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => StorePublicPage(storeId: storeId)),
+    );
   }
 
   Widget _body() {

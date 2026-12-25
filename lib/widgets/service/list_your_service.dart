@@ -6,6 +6,7 @@
 
 import 'package:flutter/material.dart';
 
+import '../../models/stay_models.dart';
 import '../../utils/stay_theme.dart';
 import '../../view/profile/service_category_picker_screen.dart';
 
@@ -17,7 +18,11 @@ class ListYourService extends StatelessWidget {
     required this.message,
     required this.button,
     this.onCreated,
+    this.stayType,
   });
+
+  /// Stays only: the property type to tick on the sign-up.
+  final StayType? stayType;
 
   /// The start of the category name is enough, e.g. 'real estate'.
   final String categoryName;
@@ -31,8 +36,10 @@ class ListYourService extends StatelessWidget {
   Future<void> _open(BuildContext context) async {
     final created = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
-        builder: (_) =>
-            ServiceCategoryPickerScreen(initialCategoryName: categoryName),
+        builder: (_) => ServiceCategoryPickerScreen(
+          initialCategoryName: categoryName,
+          initialStayType: stayType,
+        ),
       ),
     );
     if (created == true && context.mounted) onCreated?.call();
