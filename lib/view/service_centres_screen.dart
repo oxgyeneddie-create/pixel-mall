@@ -148,6 +148,13 @@ class ServiceCentresScreen extends ConsumerWidget {
     return Scaffold(
       backgroundColor: bg,
       appBar: isKulya ? null : AppBar(
+        actions: [
+          ListYourService.button(
+            categoryName: categoryName,
+            button: 'Register',
+            onCreated: () => _refresh(ref),
+          ),
+        ],
         backgroundColor: bg,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
@@ -172,23 +179,16 @@ class ServiceCentresScreen extends ConsumerWidget {
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
             if (isKulya)
-              const ArtHeaderSliver(title: 'Kulya', art: ArtHeader.kulya),
-            content,
-            SliverToBoxAdapter(
-              child: ListYourService(
-                categoryName: categoryName,
-                title: isKulya
-                    ? 'Run a restaurant?'
-                    : 'Offer this service?',
-                message: isKulya
-                    ? 'Register it and take orders from customers in the app.'
-                    : 'Register your business so customers can find you.',
-                button: isKulya
-                    ? 'Register your restaurant'
-                    : 'Register your service',
-                onCreated: () => _refresh(ref),
+              ArtHeaderSliver(
+                title: 'Kulya',
+                art: ArtHeader.kulya,
+                action: ListYourService.button(
+                  categoryName: categoryName,
+                  button: 'Register restaurant',
+                  onCreated: () => _refresh(ref),
+                ),
               ),
-            ),
+            content,
           ],
         ),
       ),

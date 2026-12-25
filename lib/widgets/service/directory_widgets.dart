@@ -285,12 +285,14 @@ class DirectoryCard extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        Icon(Icons.star_rounded, size: 18, color: p.accent),
-                        const SizedBox(width: 4),
-                        Text(
-                          rated ? listing.rating.toStringAsFixed(1) : 'New',
-                          style: p.bodyBold.copyWith(fontSize: 14),
-                        ),
+                        if (rated || listing.isNew) ...[
+                          Icon(Icons.star_rounded, size: 18, color: p.accent),
+                          const SizedBox(width: 4),
+                          Text(
+                            rated ? listing.rating.toStringAsFixed(1) : 'New',
+                            style: p.bodyBold.copyWith(fontSize: 14),
+                          ),
+                        ],
                         if (listing.reviewCount > 0) ...[
                           const SizedBox(width: 6),
                           Text(

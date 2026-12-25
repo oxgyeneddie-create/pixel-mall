@@ -37,7 +37,7 @@ class DirectoryService {
 
   static const String _listColumns =
       'id, name, cover_url, logo_url, location, city_code, rating, '
-      'review_count, provider_type, service_details, lat, lng, '
+      'review_count, created_at, provider_type, service_details, lat, lng, '
       'categories!category_id!inner(name)';
 
   SupabaseClient get _db => Supabase.instance.client;

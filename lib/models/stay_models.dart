@@ -4,6 +4,8 @@
 // details kept in stores.service_details -> "stay" (property type and
 // amenities).
 
+import '../utils/new_badge.dart';
+
 int _asInt(dynamic v) {
   if (v is num) return v.toInt();
   if (v is String) return num.tryParse(v)?.toInt() ?? 0;
@@ -137,6 +139,7 @@ class StayDetails {
 
 class StayListing {
   const StayListing({
+    this.createdAt,
     required this.storeId,
     required this.name,
     required this.location,
@@ -153,6 +156,9 @@ class StayListing {
   final String storeId;
   final String name;
   final String location;
+  final DateTime? createdAt;
+
+  bool get isNew => isStillNew(createdAt);
   final double rating;
   final int reviewCount;
   final StayDetails details;
@@ -198,6 +204,7 @@ class StayListing {
     final loc = m['location'];
     final city = m['city_code'];
     return StayListing(
+      createdAt: DateTime.tryParse(m['created_at'] as String? ?? ''),
       storeId: m['id'] as String,
       name: (m['name'] as String?)?.trim() ?? 'Stay',
       location: loc is String && loc.trim().isNotEmpty

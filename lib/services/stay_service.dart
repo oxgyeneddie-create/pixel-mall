@@ -68,7 +68,7 @@ class StayService {
           .from('stores')
           .select(
             'id, name, cover_url, logo_url, location, city_code, rating, '
-            'review_count, service_details, '
+            'review_count, created_at, service_details, '
             'categories!category_id!inner(name), '
             'stay_room_types(price_per_night, price_period, is_active)',
           )

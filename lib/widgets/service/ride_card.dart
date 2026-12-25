@@ -244,12 +244,14 @@ class RideCard extends StatelessWidget {
                         Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.star_rounded, size: 18, color: p.accent),
-                            const SizedBox(width: 3),
-                            Text(
-                              rated ? listing.rating.toStringAsFixed(1) : 'New',
-                              style: p.bodyBold.copyWith(fontSize: 14),
-                            ),
+                            if (rated || listing.isNew) ...[
+                              Icon(Icons.star_rounded, size: 18, color: p.accent),
+                              const SizedBox(width: 3),
+                              Text(
+                                rated ? listing.rating.toStringAsFixed(1) : 'New',
+                                style: p.bodyBold.copyWith(fontSize: 14),
+                              ),
+                            ],
                           ],
                         ),
                       ],

@@ -32,7 +32,15 @@ class ArtHeader {
 }
 
 class ArtHeaderSliver extends StatelessWidget {
-  const ArtHeaderSliver({super.key, required this.title, required this.art});
+  const ArtHeaderSliver({
+    super.key,
+    required this.title,
+    required this.art,
+    this.action,
+  });
+
+  /// Sits top right, on the picture and on the collapsed bar.
+  final Widget? action;
 
   final String title;
   final ArtHeader art;
@@ -58,6 +66,7 @@ class ArtHeaderSliver extends StatelessWidget {
         icon: Icon(Icons.arrow_back, color: ink),
         onPressed: () => Navigator.of(context).maybePop(),
       ),
+      actions: [if (action != null) action!],
       flexibleSpace: LayoutBuilder(
         builder: (context, box) {
           // 1 when fully open, 0 when collapsed.

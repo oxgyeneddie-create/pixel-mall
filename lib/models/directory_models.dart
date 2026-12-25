@@ -14,6 +14,7 @@
 // Every reader here tolerates a missing or malformed block and falls back to
 // an empty one, so a centre opened before this feature still loads.
 
+import '../utils/new_badge.dart';
 import 'package:flutter/material.dart';
 
 // ── Rides ───────────────────────────────────────────────────────
@@ -190,6 +191,7 @@ class EducationDetails {
 
 class DirectoryListing {
   const DirectoryListing({
+    this.createdAt,
     required this.storeId,
     required this.name,
     required this.location,
@@ -207,6 +209,9 @@ class DirectoryListing {
   final String storeId;
   final String name;
   final String location;
+  final DateTime? createdAt;
+
+  bool get isNew => isStillNew(createdAt);
   final double rating;
   final int reviewCount;
 
@@ -240,6 +245,7 @@ class DirectoryListing {
     final city = m['city_code'];
     final details = m['service_details'];
     return DirectoryListing(
+      createdAt: DateTime.tryParse(m['created_at'] as String? ?? ''),
       storeId: m['id'] as String,
       name: (m['name'] as String?)?.trim() ?? 'Service centre',
       location: loc is String && loc.trim().isNotEmpty

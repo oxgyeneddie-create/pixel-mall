@@ -18,6 +18,7 @@ import '../../models/stay_models.dart';
 import '../../models/store_model.dart';
 import '../../services/stay_service.dart';
 import '../../utils/currency_format.dart';
+import '../../utils/new_badge.dart';
 import '../../utils/stay_theme.dart';
 import 'stay_book_screen.dart';
 import 'stay_photo_pager.dart';
@@ -143,12 +144,14 @@ class _StayDetailScreenState extends ConsumerState<StayDetailScreen> {
           const SizedBox(height: 8),
           Row(
             children: [
-              Icon(Icons.star_rounded, size: 20, color: p.accent),
-              const SizedBox(width: 4),
-              Text(
-                rated ? store.rating.toStringAsFixed(1) : 'New',
-                style: p.bodyBold,
-              ),
+              if (rated || isStillNew(store.createdAt)) ...[
+                Icon(Icons.star_rounded, size: 20, color: p.accent),
+                const SizedBox(width: 4),
+                Text(
+                  rated ? store.rating.toStringAsFixed(1) : 'New',
+                  style: p.bodyBold,
+                ),
+              ],
               if (store.reviewCount > 0) ...[
                 const SizedBox(width: 6),
                 Text('(${store.reviewCount} reviews)', style: p.meta),

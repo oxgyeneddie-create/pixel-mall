@@ -119,9 +119,14 @@ class _RidesHomeScreenState extends ConsumerState<RidesHomeScreen> {
           child: CustomScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
             slivers: [
-              const ArtHeaderSliver(
+              ArtHeaderSliver(
                 title: 'Rides',
                 art: ArtHeader.rides,
+                action: ListYourService.button(
+                  categoryName: 'transport',
+                  button: 'Register as rider',
+                  onCreated: _refresh,
+                ),
               ),
               SliverToBoxAdapter(
                 child: DirectorySearch(
@@ -215,16 +220,6 @@ class _RidesHomeScreenState extends ConsumerState<RidesHomeScreen> {
                     ),
                   ];
                 },
-              ),
-              SliverToBoxAdapter(
-                child: ListYourService(
-                  categoryName: 'transport',
-                  title: 'Ride or deliver?',
-                  message: 'Register your boda, taxi or delivery service so '
-                      'customers can reach you.',
-                  button: 'Register as a rider',
-                  onCreated: _refresh,
-                ),
               ),
             ],
           ),

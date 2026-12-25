@@ -19,7 +19,20 @@ class ListYourService extends StatelessWidget {
     required this.button,
     this.onCreated,
     this.stayType,
-  });
+  }) : compact = false;
+
+  /// Just the button, for a cover picture or a top bar.
+  const ListYourService.button({
+    super.key,
+    required this.categoryName,
+    required this.button,
+    this.onCreated,
+  })  : title = '',
+        message = '',
+        stayType = null,
+        compact = true;
+
+  final bool compact;
 
   /// Stays only: the property type to tick on the sign-up.
   final StayType? stayType;
@@ -48,6 +61,25 @@ class ListYourService extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = StayPalette.of(context);
+    if (compact) {
+      // Fixed walnut: the cover pictures are light in both themes.
+      return Padding(
+        padding: const EdgeInsets.only(right: 12),
+        child: Center(
+          child: FilledButton(
+            onPressed: () => _open(context),
+            style: FilledButton.styleFrom(
+              backgroundColor: StayPalette.light.accent,
+              foregroundColor: StayPalette.light.onAccent,
+              minimumSize: const Size(0, 40),
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              shape: const StadiumBorder(),
+            ),
+            child: Text(button),
+          ),
+        ),
+      );
+    }
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
       child: Column(

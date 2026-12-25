@@ -157,9 +157,14 @@ class _EducationHomeScreenState extends ConsumerState<EducationHomeScreen> {
           child: CustomScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
             slivers: [
-              const ArtHeaderSliver(
+              ArtHeaderSliver(
                 title: 'Education',
                 art: ArtHeader.education,
+                action: ListYourService.button(
+                  categoryName: 'educat',
+                  button: 'Register school',
+                  onCreated: _refresh,
+                ),
               ),
               SliverToBoxAdapter(
                 child: DirectorySearch(
@@ -257,15 +262,6 @@ class _EducationHomeScreenState extends ConsumerState<EducationHomeScreen> {
                     ),
                   ];
                 },
-              ),
-              SliverToBoxAdapter(
-                child: ListYourService(
-                  categoryName: 'educat',
-                  title: 'Is your school missing?',
-                  message: 'Register it so parents can find it and enquire.',
-                  button: 'Register your school',
-                  onCreated: _refresh,
-                ),
               ),
             ],
           ),

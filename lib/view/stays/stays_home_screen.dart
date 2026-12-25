@@ -12,7 +12,7 @@
 //
 // This screen makes no database request. Its photos are the fixed files in
 // the stay-assets bucket (see stay_assets.dart); the stays themselves load
-// on Explore all. The person icon opens My bookings.
+// on Explore all. My bookings is the row at the bottom.
 
 import 'package:flutter/material.dart';
 
@@ -131,13 +131,7 @@ class _StaysHomeScreenState extends State<StaysHomeScreen> {
               onAction: _explore,
             ),
             _discovery(p),
-            const ListYourService(
-              categoryName: 'real estate',
-              title: 'Property owner registration',
-              message: 'Register your property and let guests across Uganda '
-                  'find and book it.',
-              button: 'Register your property',
-            ),
+            _bookingsRow(p),
           ],
         ),
       ),
@@ -145,7 +139,7 @@ class _StaysHomeScreenState extends State<StaysHomeScreen> {
   }
 
   Widget _header(StayPalette p) => Padding(
-        padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
+        padding: const EdgeInsets.fromLTRB(8, 8, 0, 0),
         child: Row(
           children: [
             IconButton(
@@ -154,12 +148,32 @@ class _StaysHomeScreenState extends State<StaysHomeScreen> {
               onPressed: () => Navigator.of(context).maybePop(),
             ),
             const Spacer(),
-            IconButton(
-              tooltip: 'My bookings',
-              icon: Icon(Icons.person_outline, color: p.text),
-              onPressed: () => Navigator.of(context).push(
+            const ListYourService.button(
+              categoryName: 'real estate',
+              button: 'Register property',
+            ),
+          ],
+        ),
+      );
+
+  Widget _bookingsRow(StayPalette p) => Padding(
+        padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
+        child: Column(
+          children: [
+            Divider(height: 1, thickness: 1, color: p.border),
+            InkWell(
+              onTap: () => Navigator.of(context).push(
                 MaterialPageRoute(
                   builder: (_) => const MyStayBookingsScreen(),
+                ),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 18),
+                child: Row(
+                  children: [
+                    Expanded(child: Text('My bookings', style: p.bodyBold)),
+                    Icon(Icons.chevron_right, color: p.muted),
+                  ],
                 ),
               ),
             ),

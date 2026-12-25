@@ -161,6 +161,10 @@ class _RatingLine extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = StayPalette.of(context);
 
+    if (listing.rating <= 0 && !listing.isNew) {
+      return const SizedBox.shrink();
+    }
+
     if (listing.rating <= 0) {
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
