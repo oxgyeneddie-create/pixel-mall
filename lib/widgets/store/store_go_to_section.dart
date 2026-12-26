@@ -15,6 +15,7 @@ import 'package:maplibre_gl/maplibre_gl.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/store_model.dart';
 import '../../utils/directions_launcher.dart';
+import '../../utils/map_style.dart';
 
 class StoreGoToSection extends StatelessWidget {
   const StoreGoToSection({
@@ -147,18 +148,21 @@ class StoreMapScreen extends StatefulWidget {
 class _StoreMapScreenState extends State<StoreMapScreen> {
   MapLibreMapController? _controller;
 
-  // addSymbol must wait for the style (see store_info_sections.dart).
+  // addCircle must wait for the style (see store_info_sections.dart).
   final _styleReady = Completer<void>();
 
   Future<void> _addPin() async {
     await _styleReady.future;
     final ctrl = _controller;
     if (ctrl == null || !mounted) return;
-    await ctrl.addSymbol(
-      SymbolOptions(
+    // A drawn circle needs no sprite sheet, so it shows on any map style.
+    await ctrl.addCircle(
+      CircleOptions(
         geometry: LatLng(widget.store.lat!, widget.store.lng!),
-        iconImage: 'marker-15',
-        iconSize: 1.8,
+        circleRadius: 9,
+        circleColor: '#6B4226',
+        circleStrokeColor: '#FFFFFF',
+        circleStrokeWidth: 3,
       ),
     );
   }
@@ -219,9 +223,7 @@ class _StoreMapScreenState extends State<StoreMapScreen> {
         ),
       ),
       body: MapLibreMap(
-        // Dev-only tiles, same as the other map in the app. Swap for the
-        // production style before launch.
-        styleString: 'https://demotiles.maplibre.org/style.json',
+        styleString: kMapStyle,
         initialCameraPosition: CameraPosition(
           target: LatLng(store.lat!, store.lng!),
           zoom: 15,

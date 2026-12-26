@@ -14,6 +14,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/store_model.dart';
 import '../../utils/directions_launcher.dart';
+import '../../utils/map_style.dart';
 
 /// Description clamped to 3 lines, with More / Less only when it overflows.
 class StoreExpandableText extends StatefulWidget {
@@ -291,10 +292,6 @@ class _MapPreview extends StatefulWidget {
 }
 
 class _MapPreviewState extends State<_MapPreview> {
-  // OpenFreeMap: free street-level vector tiles, no API key. The old demo
-  // style (demotiles.maplibre.org) has no streets, so the card looked empty.
-  static const _style = 'https://tiles.openfreemap.org/styles/liberty';
-
   @override
   Widget build(BuildContext context) {
     return Column(
@@ -311,7 +308,7 @@ class _MapPreviewState extends State<_MapPreview> {
                   // Preview-only: suppresses pan/zoom gestures so
                   // scrolling the page doesn't accidentally move the map.
                   child: MapLibreMap(
-                    styleString: _style,
+                    styleString: kMapStyle,
                     initialCameraPosition: CameraPosition(
                       target: LatLng(widget.lat, widget.lng),
                       zoom: 16,
@@ -320,6 +317,16 @@ class _MapPreviewState extends State<_MapPreview> {
                     rotateGesturesEnabled: false,
                     scrollGesturesEnabled: false,
                     tiltGesturesEnabled: false,
+                  ),
+                ),
+                // Map data credit. The licence requires it, and the built-in
+                // info button cannot be tapped under IgnorePointer.
+                const Positioned(
+                  left: 6,
+                  bottom: 4,
+                  child: Text(
+                    '© OpenStreetMap · OpenMapTiles',
+                    style: TextStyle(fontSize: 9, color: Color(0xFF3C3C43)),
                   ),
                 ),
                 // The camera is centred on the pin and cannot move, so a

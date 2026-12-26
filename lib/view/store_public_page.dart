@@ -20,12 +20,9 @@
 // Not in this file: in-app chat (the Message action shows "coming soon"),
 // share button (needs the share_plus package), a "See all" products page.
 
-import 'dart:async';
-
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:maplibre_gl/maplibre_gl.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../core/theme/app_theme.dart';
@@ -43,6 +40,7 @@ import '../utils/service_kind.dart';
 import 'service_centre_page.dart';
 import 'stays/stay_page.dart';
 import '../widgets/store/store_hours_section.dart';
+import '../widgets/store/store_info_sections.dart';
 
 // ─────────────────────────────────────────
 //  PROVIDERS
@@ -264,7 +262,7 @@ class _StoreBody extends ConsumerWidget {
               child: StoreReviewsSection(storeId: store.id, isDark: isDark),
             ),
             SliverToBoxAdapter(
-              child: _LocationSection(
+              child: StoreLocationSection(
                 store: store,
                 cityName: cityName,
                 isDark: isDark,
@@ -1027,193 +1025,6 @@ class _MessageBar extends StatelessWidget {
           ],
         ],
       ),
-    );
-  }
-}
-
-// ─────────────────────────────────────────
-//  LOCATION SECTION
-// ─────────────────────────────────────────
-
-class _LocationSection extends StatelessWidget {
-  const _LocationSection({
-    required this.store,
-    required this.cityName,
-    required this.isDark,
-  });
-
-  final StoreModel store;
-  final String cityName;
-  final bool isDark;
-
-  @override
-  Widget build(BuildContext context) {
-    final textPrimary =
-        isDark ? PixelColors.darkTextPrimary : PixelColors.lightTextPrimary;
-    final textSecond =
-        isDark ? PixelColors.darkTextSecond : PixelColors.lightTextSecond;
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 28, 16, 0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Location',
-            style: TextStyle(
-              fontSize: 17,
-              fontWeight: FontWeight.w700,
-              letterSpacing: -0.2,
-              color: textPrimary,
-            ),
-          ),
-          const SizedBox(height: 12),
-          if (store.hasLocation)
-            _MapPreview(lat: store.lat!, lng: store.lng!, isDark: isDark)
-          else
-            // Seller hasn't set a pin — show city text instead of
-            // a blank or broken map widget.
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color:
-                    isDark ? PixelColors.darkSurface : PixelColors.lightSurface,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color:
-                      isDark ? PixelColors.darkBorder : PixelColors.lightBorder,
-                ),
-              ),
-              child: Row(
-                children: [
-                  Icon(Icons.location_on_outlined, size: 18, color: textSecond),
-                  const SizedBox(width: 8),
-                  Text(
-                    cityName,
-                    style: TextStyle(fontSize: 14, color: textSecond),
-                  ),
-                ],
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-// ─────────────────────────────────────────
-//  MAP PREVIEW (unchanged)
-// ─────────────────────────────────────────
-
-class _MapPreview extends StatefulWidget {
-  const _MapPreview({
-    required this.lat,
-    required this.lng,
-    required this.isDark,
-  });
-
-  final double lat;
-  final double lng;
-  final bool isDark;
-
-  @override
-  State<_MapPreview> createState() => _MapPreviewState();
-}
-
-class _MapPreviewState extends State<_MapPreview> {
-  MapLibreMapController? _controller;
-
-  // addSymbol must be called AFTER onStyleLoadedCallback fires —
-  // NOT in onMapCreated. Calling it before style loads throws in
-  // maplibre_gl v0.26+. We use a Completer to bridge the two
-  // callbacks safely regardless of which fires first.
-  final _styleReady = Completer<void>();
-
-  void _onMapCreated(MapLibreMapController controller) {
-    _controller = controller;
-    // Style may already be loaded by the time this fires.
-    // The completer handles both orderings.
-  }
-
-  void _onStyleLoaded() {
-    if (!_styleReady.isCompleted) _styleReady.complete();
-    _addPin();
-  }
-
-  Future<void> _addPin() async {
-    await _styleReady.future;
-    final ctrl = _controller;
-    if (ctrl == null || !mounted) return;
-    await ctrl.addSymbol(
-      SymbolOptions(
-        geometry: LatLng(widget.lat, widget.lng),
-        iconImage: 'marker-15',
-        // 'marker-15' ships with the MapLibre demo sprite sheet.
-        // Swap for a custom branded pin before production by
-        // calling ctrl.addImage() first, then referencing it here.
-        iconSize: 1.5,
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(12),
-          child: SizedBox(
-            height: 160,
-            child: IgnorePointer(
-              // Preview-only: suppresses pan/zoom gestures so
-              // scrolling the page doesn't accidentally move the map.
-              // Remove IgnorePointer if interactive pan is ever wanted.
-              child: MapLibreMap(
-                styleString: 'https://demotiles.maplibre.org/style.json',
-                // ⚠️  Dev-only tiles. Swap before production:
-                // Stadia Maps / MapTiler / your own self-hosted style.
-                initialCameraPosition: CameraPosition(
-                  target: LatLng(widget.lat, widget.lng),
-                  zoom: 15,
-                ),
-                onMapCreated: _onMapCreated,
-                onStyleLoadedCallback: _onStyleLoaded,
-                // Disable all user interaction — this is a preview,
-                // not a navigation surface.
-                zoomGesturesEnabled: false,
-                rotateGesturesEnabled: false,
-                scrollGesturesEnabled: false,
-                tiltGesturesEnabled: false,
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(height: 12),
-        SizedBox(
-          width: double.infinity,
-          height: 44,
-          child: ElevatedButton.icon(
-            onPressed: () => DirectionsLauncher.openDirections(
-              lat: widget.lat,
-              lng: widget.lng,
-            ),
-            icon: const Icon(Icons.directions_outlined, size: 18),
-            label: const Text(
-              'Get Directions',
-              style: TextStyle(fontWeight: FontWeight.w600),
-            ),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: PixelColors.orange,
-              foregroundColor: Colors.white,
-              elevation: 0,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
-              ),
-            ),
-          ),
-        ),
-      ],
     );
   }
 }
