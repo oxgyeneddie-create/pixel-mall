@@ -73,7 +73,7 @@ class LocationService {
   /// Always returns a [LocationResult] rather than throwing, so
   /// callers can branch on [LocationStatus] and fall back to
   /// manual city selection without a try/catch at every call site.
-  Future<LocationResult> getCurrentSnapshot() async {
+  Future<LocationResult> getCurrentSnapshot({bool precise = false}) async {
     try {
       final serviceEnabled = await Geolocator.isLocationServiceEnabled();
       if (!serviceEnabled) {
@@ -105,11 +105,10 @@ class LocationService {
       }
 
       final position = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.medium,
-          // Medium is enough for "which city / how far" sorting.
-          // High/best accuracy costs battery for no real benefit
-          // at marketplace-radius distances.
+        // Pinning a shop needs the real doorstep (precise). Sorting by
+        // distance does not, and medium saves battery.
+        locationSettings: LocationSettings(
+          accuracy: precise ? LocationAccuracy.high : LocationAccuracy.medium,
         ),
       ).timeout(const Duration(seconds: 15));
 

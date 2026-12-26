@@ -136,7 +136,7 @@ class _CreateStoreScreenState extends State<CreateStoreScreen> {
   // Runs in parallel with form loading and typing; never shown to the user,
   // never blocks submission either way.
   Future<void> _captureLocationSilently() async {
-    final result = await LocationService.instance.getCurrentSnapshot();
+    final result = await LocationService.instance.getCurrentSnapshot(precise: true);
     if (!mounted || !result.isSuccess) return;
     setState(() {
       _lat = result.position!.latitude;

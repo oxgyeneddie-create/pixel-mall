@@ -148,7 +148,7 @@ class _EditServiceCentreScreenState extends State<EditServiceCentreScreen> {
   Future<void> _useMyLocation() async {
     if (_locating) return;
     setState(() => _locating = true);
-    final result = await LocationService.instance.getCurrentSnapshot();
+    final result = await LocationService.instance.getCurrentSnapshot(precise: true);
     if (!mounted) return;
     setState(() {
       _locating = false;

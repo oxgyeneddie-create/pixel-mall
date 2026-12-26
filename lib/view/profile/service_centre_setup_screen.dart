@@ -187,7 +187,7 @@ class _ServiceCentreSetupScreenState extends State<ServiceCentreSetupScreen> {
       _locating = true;
       _locationNote = null;
     });
-    final result = await LocationService.instance.getCurrentSnapshot();
+    final result = await LocationService.instance.getCurrentSnapshot(precise: true);
     if (!mounted) return;
     setState(() {
       _locating = false;
