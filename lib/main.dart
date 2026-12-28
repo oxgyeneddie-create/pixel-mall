@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'services/auth_service.dart';
 import 'utils/haptics.dart';
 import 'utils/pm_theme.dart';
 import 'view/profile_view.dart';
@@ -28,6 +29,9 @@ Future<void> main() async {
     url: _supabaseUrl,
     anonKey: _supabaseAnon,
   );
+
+  // Ends the session here if the person turned "Remember me" off.
+  await AuthService.instance.applyRememberMe();
 
   await AppHaptics.load();
 

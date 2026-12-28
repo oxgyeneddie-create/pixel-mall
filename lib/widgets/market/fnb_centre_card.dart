@@ -57,8 +57,9 @@ class FnbCentreCard extends StatelessWidget {
     final rating = (centre['rating'] as num?)?.toDouble() ?? 0;
     final reviews = (centre['review_count'] as num?)?.toInt() ?? 0;
     final price = centre['starting_price'] as num?;
-    final stars =
-        reviews == 0 ? 'No reviews' : '${rating.toStringAsFixed(1)} ($reviews)';
+    final stars = reviews == 0
+        ? 'No reviews'
+        : '${rating.toStringAsFixed(1)} ($reviews)';
     final from = price != null && price > 0 ? 'From ${formatUgx(price)}' : null;
 
     return MediaQuery.withClampedTextScaling(

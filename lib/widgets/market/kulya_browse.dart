@@ -104,7 +104,8 @@ class _KulyaBrowseState extends State<KulyaBrowse> {
         isDark ? PixelColors.darkTextPrimary : PixelColors.lightTextPrimary;
     final quiet =
         isDark ? PixelColors.darkTextSecond : PixelColors.lightTextSecond;
-    final surface = isDark ? PixelColors.darkSurface : PixelColors.lightSurface;
+    final surface =
+        isDark ? PixelColors.darkSurface : PixelColors.lightSurface;
 
     final filter = _filter;
     final shown = filter == null
