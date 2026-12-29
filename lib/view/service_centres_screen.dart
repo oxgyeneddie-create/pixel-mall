@@ -18,6 +18,7 @@ import '../widgets/market/kulya_browse.dart';
 import '../widgets/market/service_centre_card.dart';
 import '../widgets/service/art_header.dart';
 import '../widgets/service/list_your_service.dart';
+import '../widgets/service/near_you_row.dart';
 import 'store_public_page.dart';
 
 /// Active service centres of one category: featured first, then best
@@ -56,6 +57,7 @@ class ServiceCentresScreen extends ConsumerWidget {
 
   Future<void> _refresh(WidgetRef ref) async {
     ref.invalidate(serviceCentresProvider(categoryId));
+    ref.invalidate(nearYouProvider);
     try {
       await ref.read(serviceCentresProvider(categoryId).future);
     } catch (_) {
@@ -185,6 +187,12 @@ class ServiceCentresScreen extends ConsumerWidget {
                   onCreated: () => _refresh(ref),
                 ),
               ),
+            SliverToBoxAdapter(
+              child: NearYouRow(
+                noun: isKulya ? 'restaurants' : 'providers',
+                categoryId: categoryId,
+              ),
+            ),
             content,
           ],
         ),

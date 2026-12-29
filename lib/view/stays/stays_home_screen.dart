@@ -10,7 +10,7 @@
 //                          town; "More areas" opens a plain text list)
 //   Discovery             (Hotels, Beaches, Spa, Rentals, Clubs, Tour places)
 //
-// This screen makes no database request. Its photos are the fixed files in
+// Only the Near you row reads the database. The photos are the fixed files in
 // the stay-assets bucket (see stay_assets.dart); the stays themselves load
 // on Explore all. My bookings is the row at the bottom.
 
@@ -20,6 +20,7 @@ import '../../models/stay_models.dart';
 import '../../utils/stay_assets.dart';
 import '../../utils/stay_theme.dart';
 import '../../widgets/service/list_your_service.dart';
+import '../../widgets/service/near_you_row.dart';
 import 'my_stay_bookings_screen.dart';
 import 'stay_explore_screen.dart';
 import 'stay_widgets.dart';
@@ -117,6 +118,7 @@ class _StaysHomeScreenState extends State<StaysHomeScreen> {
             _header(p),
             _searchField(p),
             _hero(p),
+            const NearYouRow(noun: 'stays', category: 'real estate%'),
             _sectionTitle(
               p,
               'Popular destinations',

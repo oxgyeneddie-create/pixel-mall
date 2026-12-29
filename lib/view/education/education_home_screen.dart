@@ -28,6 +28,7 @@ import '../../utils/stay_theme.dart';
 import '../../widgets/service/art_header.dart';
 import '../../widgets/service/directory_widgets.dart';
 import '../../widgets/service/list_your_service.dart';
+import '../../widgets/service/near_you_row.dart';
 import '../../widgets/service/school_row.dart';
 import '../store_public_page.dart';
 
@@ -127,6 +128,7 @@ class _EducationHomeScreenState extends ConsumerState<EducationHomeScreen> {
 
   Future<void> _refresh() async {
     ref.invalidate(schoolsProvider);
+    ref.invalidate(nearYouProvider);
     try {
       await ref.read(schoolsProvider.future);
     } catch (_) {
@@ -172,6 +174,9 @@ class _EducationHomeScreenState extends ConsumerState<EducationHomeScreen> {
                   controller: _search,
                   onChanged: (_) => setState(() {}),
                 ),
+              ),
+              const SliverToBoxAdapter(
+                child: NearYouRow(noun: 'schools', category: 'educat%'),
               ),
               SliverToBoxAdapter(
                 child: DirectoryChipRow(

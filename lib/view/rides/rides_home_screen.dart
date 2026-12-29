@@ -29,6 +29,7 @@ import '../../services/directory_service.dart';
 import '../../services/location_service.dart';
 import '../../utils/stay_theme.dart';
 import '../../widgets/service/list_your_service.dart';
+import '../../widgets/service/near_you_row.dart';
 import '../../widgets/service/art_header.dart';
 import '../../widgets/service/directory_widgets.dart';
 import '../../widgets/service/ride_card.dart';
@@ -89,6 +90,7 @@ class _RidesHomeScreenState extends ConsumerState<RidesHomeScreen> {
 
   Future<void> _refresh() async {
     ref.invalidate(ridesProvider);
+    ref.invalidate(nearYouProvider);
     try {
       await ref.read(ridesProvider.future);
     } catch (_) {
@@ -134,6 +136,9 @@ class _RidesHomeScreenState extends ConsumerState<RidesHomeScreen> {
                   controller: _search,
                   onChanged: (_) => setState(() {}),
                 ),
+              ),
+              const SliverToBoxAdapter(
+                child: NearYouRow(noun: 'riders', category: 'transport%'),
               ),
               SliverToBoxAdapter(
                 child: DirectoryChipRow(
