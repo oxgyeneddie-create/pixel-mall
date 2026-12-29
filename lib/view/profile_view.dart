@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'profile/my_properties_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_sign_in/google_sign_in.dart';
@@ -320,6 +321,12 @@ class _ProfileViewState extends State<ProfileView> {
                       showOpenStore: !user.hasStore,
                     ),
                   ),
+                ),
+                PMFlatRow(
+                  icon: Icons.apartment_outlined,
+                  label: 'My properties',
+                  subtitle: 'Hotels, rentals, venues and more',
+                  onTap: () => _goThenReload(const MyPropertiesScreen()),
                 ),
                 PMFlatRow(
                   icon: Icons.work_outline,

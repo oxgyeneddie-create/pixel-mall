@@ -57,7 +57,8 @@ const String _serviceColumns = '''
 /// newest-first merge with jobs.
 const String _serviceCentreColumns = 'id, name, store_slug, logo_url, '
     'cover_url, rating, review_count, location, starting_price, '
-    'category_id, created_at';
+    'category_id, created_at, lat, lng, service_details, '
+    'menu_items(section, is_available)';
 
 /// What a person row and the person detail screen show. The CV file
 /// (users.cv_url) is deliberately not read here.

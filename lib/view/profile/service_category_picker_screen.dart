@@ -18,7 +18,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
-import '../../services/database_service.dart';
 import '../../services/store_service.dart';
 import '../../utils/pm_theme.dart';
 import '../../utils/provider_type.dart';
@@ -29,7 +28,6 @@ import '../../widgets/talent/talent_cards.dart'
 import 'provider_type_screen.dart';
 import 'service_centre_setup_screen.dart';
 import '../../models/stay_models.dart';
-import '../store_public_page.dart';
 
 class ServiceCategoryPickerScreen extends StatefulWidget {
   const ServiceCategoryPickerScreen({
@@ -58,7 +56,7 @@ class _ServiceCategoryPickerScreenState
   List<Map<String, dynamic>> _categories = [];
   bool _loading = true;
   bool _failed = false;
-  bool _checking = false;
+  final bool _checking = false;
 
   @override
   void initState() {
@@ -107,52 +105,15 @@ class _ServiceCategoryPickerScreenState
     final categoryId = category['id'] as String;
     final kindName = category['name'] as String;
 
-    // Which types has this person already opened for this kind?
-    setState(() => _checking = true);
-    var taken = <ProviderType>{};
-    String? ownedId;
-    try {
-      final user = await DatabaseService.instance.fetchCurrentUser();
-      if (user == null)
-        throw const StoreException('Please sign in to continue.');
-      final centres =
-          await StoreService.instance.fetchMyServiceCentres(ownerId: user.id);
-      for (final c in centres) {
-        if (c.categoryId == categoryId) ownedId = c.id;
-      }
-      taken = {
-        for (final c in centres)
-          if (c.categoryId == categoryId) providerTypeFrom(c.providerType),
-      };
-    } catch (e, st) {
-      debugPrint('ServiceCategoryPicker: slot check failed: $e\n$st');
-      if (!mounted) return;
-      setState(() => _checking = false);
-      _snack("Couldn't check your centres. Please try again.");
-      return;
-    }
-    if (!mounted) return;
-    setState(() => _checking = false);
-
+    // No limit: a person can open as many properties as they own.
     final ProviderType type;
     if (organizationOnly(kindName)) {
-      if (taken.contains(ProviderType.organization)) {
-        await _alreadyOpen('You already have a $kindName centre.', ownedId);
-        return;
-      }
       type = ProviderType.organization;
-    } else if (taken.length >= ProviderType.values.length) {
-      await _alreadyOpen(
-        'You already have an individual and an organization centre for '
-        '$kindName.',
-        ownedId,
-      );
-      return;
     } else {
       final picked = await Navigator.push<ProviderType>(
         context,
         MaterialPageRoute(
-          builder: (_) => ProviderTypeScreen(kindName: kindName, taken: taken),
+          builder: (_) => ProviderTypeScreen(kindName: kindName, taken: const {}),
         ),
       );
       if (picked == null || !mounted) return;
@@ -171,33 +132,6 @@ class _ServiceCategoryPickerScreenState
       ),
     );
     if (created == true && mounted) Navigator.pop(context, true);
-  }
-
-  /// Shown in the middle of the screen so it cannot be missed.
-  Future<void> _alreadyOpen(String message, String? storeId) async {
-    final open = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: PMColors.background,
-        title: const Text('Already registered', style: ServiceType.centreName),
-        content: Text(message, style: ServiceType.body),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Close'),
-          ),
-          if (storeId != null)
-            FilledButton(
-              onPressed: () => Navigator.pop(dialogContext, true),
-              child: const Text('Open my page'),
-            ),
-        ],
-      ),
-    );
-    if (open != true || storeId == null || !mounted) return;
-    await Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => StorePublicPage(storeId: storeId)),
-    );
   }
 
   Widget _body() {

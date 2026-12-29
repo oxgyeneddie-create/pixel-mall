@@ -35,6 +35,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/theme/app_theme.dart';
+import '../widgets/service/eat_and_drink_button.dart';
 import '../models/store_model.dart';
 import '../services/fnb_basket.dart';
 import '../services/store_page_service.dart';
@@ -373,11 +374,14 @@ class ServiceCentrePage extends ConsumerWidget {
           showMap: spec.showMap,
         );
       case ServiceSection.reviews:
-        return StoreReviewsSection(
-          storeId: store.id,
-          isDark: isDark,
-          topPadding: gap,
-        );
+        return Column(children: [
+          EatAndDrinkButton(storeId: store.id),
+          StoreReviewsSection(
+            storeId: store.id,
+            isDark: isDark,
+            topPadding: gap,
+          ),
+        ]);
     }
   }
 

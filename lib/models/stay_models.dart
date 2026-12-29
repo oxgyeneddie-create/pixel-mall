@@ -54,7 +54,7 @@ enum StayType {
   // Camps are accommodation, so they are listed under the Hotels chip.
   camp('camp', 'Camp', StayGroup.hotels),
   spa('spa', 'Spa', StayGroup.spas),
-  club('club', 'Club', StayGroup.clubs),
+  club('club', 'Venue or bar', StayGroup.clubs),
   tour('tour', 'Tour place', StayGroup.tours);
 
   const StayType(this.key, this.label, this.group);
@@ -80,7 +80,7 @@ enum StayGroup {
   beaches('beaches', 'Beaches'),
   spas('spa', 'Spa'),
   rentals('rentals', 'Rentals'),
-  clubs('clubs', 'Clubs'),
+  clubs('clubs', 'Venues'),
   tours('tours', 'Tour places');
 
   const StayGroup(this.key, this.label);
