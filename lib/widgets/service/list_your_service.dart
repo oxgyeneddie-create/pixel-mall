@@ -19,7 +19,8 @@ class ListYourService extends StatelessWidget {
     required this.button,
     this.onCreated,
     this.stayType,
-  }) : compact = false;
+  })  : compact = false,
+        icon = null;
 
   /// Just the button, for a cover picture or a top bar.
   const ListYourService.button({
@@ -27,12 +28,16 @@ class ListYourService extends StatelessWidget {
     required this.categoryName,
     required this.button,
     this.onCreated,
+    this.icon,
   })  : title = '',
         message = '',
         stayType = null,
         compact = true;
 
   final bool compact;
+
+  /// Compact button only.
+  final IconData? icon;
 
   /// Stays only: the property type to tick on the sign-up.
   final StayType? stayType;
@@ -75,7 +80,13 @@ class ListYourService extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 16),
               shape: const StadiumBorder(),
             ),
-            child: Text(button),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              if (icon != null) ...[
+                Icon(icon, size: 18),
+                const SizedBox(width: 8),
+              ],
+              Text(button),
+            ]),
           ),
         ),
       );

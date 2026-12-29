@@ -30,7 +30,7 @@ final serviceCentresProvider =
         .from('stores')
         .select('id, name, store_slug, logo_url, cover_url, rating, '
             'review_count, location, starting_price, lat, lng, '
-            'service_details, menu_items(section, is_available)')
+            'service_details, menu_items(name, section, is_available)')
         .eq('store_type', 'service')
         .eq('category_id', categoryId)
         .eq('is_active', true)
@@ -72,7 +72,7 @@ class ServiceCentresScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bg =
+    var bg =
         isDark ? PixelColors.darkBackground : PixelColors.lightBackground;
     final textPrimary =
         isDark ? PixelColors.darkTextPrimary : PixelColors.lightTextPrimary;
@@ -133,6 +133,9 @@ class ServiceCentresScreen extends ConsumerWidget {
       },
     );
 
+    // Kulya sits on a lighter cream so its white cards read cleanly.
+    if (isKulya && !isDark) bg = const Color(0xFFFBF8F2);
+
     return Scaffold(
       backgroundColor: bg,
       appBar: isKulya
@@ -166,6 +169,7 @@ class ServiceCentresScreen extends ConsumerWidget {
             isKulya ? MediaQuery.paddingOf(context).top + kToolbarHeight : 0,
         onRefresh: () => _refresh(ref),
         child: CustomScrollView(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
             if (isKulya)
@@ -173,9 +177,11 @@ class ServiceCentresScreen extends ConsumerWidget {
                 title: 'Kulya',
                 art: ArtHeader.kulya,
                 sheetColor: bg,
+                artInset: 28,
                 action: ListYourService.button(
                   categoryName: categoryName,
                   button: 'Register restaurant',
+                  icon: Icons.storefront_outlined,
                   onCreated: () => _refresh(ref),
                 ),
               ),

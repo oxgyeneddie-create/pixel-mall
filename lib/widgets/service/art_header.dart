@@ -39,7 +39,11 @@ class ArtHeaderSliver extends StatelessWidget {
     required this.art,
     this.action,
     this.sheetColor,
+    this.artInset = 0,
   });
+
+  /// Pushes the picture down so it clears the [action] button.
+  final double artInset;
 
   /// Sits top right, on the picture and on the collapsed bar.
   final Widget? action;
@@ -55,7 +59,7 @@ class ArtHeaderSliver extends StatelessWidget {
     final p = StayPalette.of(context);
     final media = MediaQuery.of(context);
     // Full picture on phones; capped so it never swallows a tablet.
-    final height = math.min(media.size.width * 0.75, 340.0);
+    final height = math.min(media.size.width * 0.75, 340.0) + artInset;
     final collapsed = media.padding.top + kToolbarHeight + kPhotoRadius;
     // The art backgrounds are all light, so ink stays dark in both themes.
     final ink = StayPalette.light.text;
@@ -70,6 +74,13 @@ class ArtHeaderSliver extends StatelessWidget {
           decoration: BoxDecoration(
             color: sheetColor ?? p.bg,
             borderRadius: kPhotoTop,
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x14000000),
+                blurRadius: 10,
+                offset: Offset(0, -3),
+              ),
+            ],
           ),
         ),
       ),
@@ -95,7 +106,7 @@ class ArtHeaderSliver extends StatelessWidget {
             fit: StackFit.expand,
             children: [
               Positioned(
-                top: media.padding.top,
+                top: media.padding.top + artInset,
                 left: 0,
                 right: 0,
                 // The curve only laps the picture's plain lower margin.

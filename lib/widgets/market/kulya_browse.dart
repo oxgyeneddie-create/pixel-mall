@@ -1,6 +1,7 @@
 // lib/widgets/market/kulya_browse.dart
 //
 // Kulya's body: filters, promo banner, "Near you" row, "Popular" list.
+// Search and sort run on the phone over the loaded rows: no extra requests.
 // Cards show the profile photo only: no cover photos, no blur.
 // Takes rows from serviceCentresProvider, already ordered featured then rated.
 
@@ -19,12 +20,13 @@ import '../../services/location_service.dart';
 import '../service/ride_card.dart';
 
 enum _Filter {
-  dineIn('Dine in'),
-  takeaway('Takeaway'),
-  drinks('Drinks & beverages');
+  dineIn('Dine in', Icons.restaurant),
+  takeaway('Takeaway', Icons.shopping_bag_outlined),
+  drinks('Drinks & beverages', Icons.local_bar_outlined);
 
-  const _Filter(this.label);
+  const _Filter(this.label, this.icon);
   final String label;
+  final IconData icon;
 
   bool matches(Map<String, dynamic> centre) => switch (this) {
         dineIn => FnbOptions.fromDetails(centre['service_details']).dineIn,
@@ -35,6 +37,15 @@ enum _Filter {
             return section.contains('drink') || section.contains('beverage');
           }),
       };
+}
+
+enum _Sort {
+  recommended('Recommended'),
+  rating('Top rated'),
+  nearest('Nearest first');
+
+  const _Sort(this.label);
+  final String label;
 }
 
 /// A sliver.
@@ -50,8 +61,11 @@ class KulyaBrowse extends StatefulWidget {
 
 class _KulyaBrowseState extends State<KulyaBrowse> {
   static const int _nearMax = 10;
+  final _search = TextEditingController();
   _Filter? _filter;
+  _Sort _sort = _Sort.recommended;
   Position? _me;
+  LocationStatus? _status;
   bool _locating = true;
 
   @override
@@ -60,88 +74,149 @@ class _KulyaBrowseState extends State<KulyaBrowse> {
     _locate();
   }
 
-  Future<void> _locate() async {
-    try {
-      final result = await LocationService.instance.getCurrentSnapshot();
-      if (mounted && result.isSuccess) _me = result.position;
-    } catch (e, st) {
-      debugPrint('KulyaBrowse._locate failed: $e\n$st');
-    }
-    if (mounted) setState(() => _locating = false);
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
   }
 
-  List<(Map<String, dynamic>, double)> _near(List<Map<String, dynamic>> all) {
-    final me = _me;
-    if (me == null) return const [];
-    final found = <(Map<String, dynamic>, double)>[];
-    for (final c in all) {
-      final lat = (c['lat'] as num?)?.toDouble();
-      final lng = (c['lng'] as num?)?.toDouble();
-      if (lat == null || lng == null) continue;
-      final metres = Geolocator.distanceBetween(
-          me.latitude, me.longitude, lat, lng);
-      found.add((c, metres / 1000));
+  Future<void> _locate() async {
+    if (!_locating) setState(() => _locating = true);
+    final result = await LocationService.instance.getCurrentSnapshot();
+    if (!mounted) return;
+    setState(() {
+      _status = result.status;
+      _me = result.position;
+      _locating = false;
+    });
+  }
+
+  /// Asks again, and opens settings when asking can no longer work.
+  Future<void> _setLocation() async {
+    await _locate();
+    try {
+      if (_status == LocationStatus.serviceDisabled) {
+        await Geolocator.openLocationSettings();
+      } else if (_status == LocationStatus.permissionDeniedForever) {
+        await Geolocator.openAppSettings();
+      }
+    } catch (e, st) {
+      debugPrint('KulyaBrowse._setLocation failed: $e\n$st');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text('Open your phone settings and allow location.')));
+      }
     }
-    found.sort((a, b) => a.$2.compareTo(b.$2));
-    return found.take(_nearMax).toList();
+  }
+
+  double? _km(Map<String, dynamic> c) {
+    final me = _me;
+    final lat = (c['lat'] as num?)?.toDouble();
+    final lng = (c['lng'] as num?)?.toDouble();
+    if (me == null || lat == null || lng == null) return null;
+    return Geolocator.distanceBetween(me.latitude, me.longitude, lat, lng) /
+        1000;
+  }
+
+  bool _matchesQuery(Map<String, dynamic> c, String query) {
+    if (query.isEmpty) return true;
+    final dishes = ((c['menu_items'] as List?) ?? const [])
+        .whereType<Map>()
+        .where((m) => m['is_available'] != false)
+        .map((m) => m['name']);
+    return [c['name'], c['location'], ...dishes]
+        .any((v) => v is String && v.toLowerCase().contains(query));
+  }
+
+  Future<void> _pickSort() async {
+    FocusScope.of(context).unfocus();
+    final picked = await showModalBottomSheet<_Sort>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheet) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          for (final s in _Sort.values)
+            if (s != _Sort.nearest || _me != null)
+              ListTile(
+                title: Text(s.label),
+                trailing: s == _sort ? const Icon(Icons.check) : null,
+                onTap: () => Navigator.pop(sheet, s),
+              ),
+        ]),
+      ),
+    );
+    if (picked != null && mounted) setState(() => _sort = picked);
   }
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final ink =
-        dark ? PixelColors.darkTextPrimary : PixelColors.lightTextPrimary;
-    final quiet =
-        dark ? PixelColors.darkTextSecond : PixelColors.lightTextSecond;
-    final filter = _filter;
-    final shown = filter == null
-        ? widget.centres
-        : widget.centres.where(filter.matches).toList();
-    final near = _near(shown);
+    final c = _Colors.of(context);
+    final query = _search.text.trim().toLowerCase();
+    final shown = widget.centres
+        .where((e) => _filter?.matches(e) ?? true)
+        .where((e) => _matchesQuery(e, query))
+        .toList();
+
+    final near = shown.where((e) => _km(e) != null).toList()
+      ..sort((a, b) => _km(a)!.compareTo(_km(b)!));
+
+    if (_sort == _Sort.rating) {
+      double r(Map<String, dynamic> m) => (m['rating'] as num?)?.toDouble() ?? 0;
+      shown.sort((a, b) => r(b).compareTo(r(a)));
+    } else if (_sort == _Sort.nearest) {
+      shown.sort((a, b) => (_km(a) ?? double.infinity)
+          .compareTo(_km(b) ?? double.infinity));
+    }
+
+    Widget card(Map<String, dynamic> centre) {
+      final km = _km(centre);
+      return _PlaceCard(
+        centre: centre,
+        distance: km == null ? null : RideCard.distanceLabel(km),
+        onTap: () => widget.onOpen(centre['id'] as String),
+      );
+    }
 
     Widget title(String text) => SliverPadding(
-          padding: const EdgeInsets.fromLTRB(16, 18, 16, 10),
+          padding: const EdgeInsets.fromLTRB(16, 20, 16, 12),
           sliver: SliverToBoxAdapter(
             child: Text(text,
                 style: TextStyle(
-                    fontSize: 18, fontWeight: FontWeight.w800, color: ink)),
+                    fontSize: 19, fontWeight: FontWeight.w800, color: c.ink)),
           ),
         );
 
-    Widget note(String text, {VoidCallback? retry}) => SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Row(children: [
-              Expanded(
-                  child: Text(text,
-                      style: TextStyle(fontSize: 13, color: quiet))),
-              if (retry != null)
-                TextButton(onPressed: retry, child: const Text('Try again')),
-            ]),
-          ),
-        );
+    final border = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(14),
+      borderSide: BorderSide(color: c.border),
+    );
 
     return SliverMainAxisGroup(
       slivers: [
         SliverToBoxAdapter(
           child: SingleChildScrollView(
             scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
             child: Row(children: [
               for (final f in _Filter.values)
                 Padding(
-                  padding: const EdgeInsets.only(right: 8),
+                  padding: const EdgeInsets.only(right: 10),
                   child: ChoiceChip(
+                    avatar: Icon(f.icon, size: 18, color: c.ink),
                     label: Text(f.label),
-                    selected: filter == f,
+                    selected: _filter == f,
                     showCheckmark: false,
-                    selectedColor: PixelColors.primary,
-                    side: BorderSide.none,
+                    backgroundColor: c.card,
+                    selectedColor: c.tint,
+                    side: BorderSide(
+                        color: _filter == f ? PixelColors.primary : c.border),
                     shape: const StadiumBorder(),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 8, vertical: 10),
                     labelStyle: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
-                        color: filter == f ? Colors.white : ink),
+                        color: c.ink),
                     onSelected: (on) =>
                         setState(() => _filter = on ? f : null),
                   ),
@@ -149,61 +224,85 @@ class _KulyaBrowseState extends State<KulyaBrowse> {
             ]),
           ),
         ),
-        const SliverToBoxAdapter(child: _PromoBanner()),
+        SliverPadding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          sliver: SliverToBoxAdapter(
+            child: TextField(
+              controller: _search,
+              onChanged: (_) => setState(() {}),
+              onTapOutside: (_) => FocusScope.of(context).unfocus(),
+              textInputAction: TextInputAction.search,
+              decoration: InputDecoration(
+                hintText: 'Search dishes or restaurants...',
+                filled: true,
+                fillColor: c.card,
+                prefixIcon: Icon(Icons.search, color: c.quiet),
+                suffixIcon: IconButton(
+                  tooltip: 'Sort',
+                  icon: Icon(Icons.tune, color: c.quiet),
+                  onPressed: _pickSort,
+                ),
+                border: border,
+                enabledBorder: border,
+              ),
+            ),
+          ),
+        ),
+        const SliverPadding(
+          padding: EdgeInsets.only(top: 12),
+          sliver: SliverToBoxAdapter(child: _PromoBanner()),
+        ),
         title('Near you'),
-        if (_locating)
-          note('Finding you…')
-        else if (_me == null)
-          note('Turn on location to see places near you.', retry: () {
-            setState(() => _locating = true);
-            _locate();
-          })
-        else if (near.isEmpty)
-          note('No places with a map pin here yet.')
+        if (near.isEmpty)
+          SliverPadding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            sliver: SliverToBoxAdapter(
+              child: _NearNote(
+                colors: c,
+                text: _locating
+                    ? 'Finding you…'
+                    : _me == null
+                        ? 'Turn on location to see places near you.'
+                        : 'No places with a map pin here yet.',
+                onSetLocation: !_locating && _me == null ? _setLocation : null,
+              ),
+            ),
+          )
         else
           SliverToBoxAdapter(
             child: SizedBox(
-              height: 112,
+              height: _PlaceCard.height,
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.symmetric(horizontal: 16),
-                itemCount: near.length,
+                itemCount: near.length.clamp(0, _nearMax),
                 separatorBuilder: (_, __) => const SizedBox(width: 12),
-                itemBuilder: (_, i) {
-                  final (centre, km) = near[i];
-                  return SizedBox(
-                    width: 272,
-                    child: _PlaceCard(
-                      centre: centre,
-                      distance: RideCard.distanceLabel(km),
-                      background: Colors.black,
-                      ink: Colors.white,
-                      onTap: () => widget.onOpen(centre['id'] as String),
-                    ),
-                  );
-                },
+                itemBuilder: (_, i) =>
+                    SizedBox(width: 300, child: card(near[i])),
               ),
             ),
           ),
         title('Popular'),
         if (shown.isEmpty)
-          note(filter == null
-              ? 'No places to eat here yet. Be the first to open one.'
-              : 'Nobody here offers ${filter.label.toLowerCase()} yet.'),
+          SliverPadding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            sliver: SliverToBoxAdapter(
+              child: Text(
+                query.isNotEmpty
+                    ? 'Nothing matches "${_search.text.trim()}".'
+                    : _filter == null
+                        ? 'No places to eat here yet. Be the first to open one.'
+                        : 'Nobody here offers ${_filter!.label.toLowerCase()} yet.',
+                style: TextStyle(fontSize: 13, color: c.quiet),
+              ),
+            ),
+          ),
         SliverPadding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
           sliver: SliverList.separated(
             itemCount: shown.length,
             separatorBuilder: (_, __) => const SizedBox(height: 12),
-            itemBuilder: (_, i) => SizedBox(
-              height: 112,
-              child: _PlaceCard(
-                centre: shown[i],
-                ink: ink,
-                background: Colors.transparent,
-                onTap: () => widget.onOpen(shown[i]['id'] as String),
-              ),
-            ),
+            itemBuilder: (_, i) => card(shown[i]),
           ),
         ),
       ],
@@ -211,28 +310,94 @@ class _KulyaBrowseState extends State<KulyaBrowse> {
   }
 }
 
-/// Photo on the left, name, town and stars on the right.
+class _Colors {
+  const _Colors(this.card, this.border, this.tint, this.ink, this.quiet);
+
+  final Color card, border, tint, ink, quiet;
+
+  static _Colors of(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark
+          ? const _Colors(
+              PixelColors.darkSurface,
+              PixelColors.darkBorder,
+              Color(0xFF3A2A1E),
+              PixelColors.darkTextPrimary,
+              PixelColors.darkTextSecond)
+          : const _Colors(
+              PixelColors.lightSurface,
+              PixelColors.lightBorder,
+              Color(0xFFF3EBE2),
+              PixelColors.lightTextPrimary,
+              PixelColors.lightTextSecond);
+}
+
+class _NearNote extends StatelessWidget {
+  const _NearNote({required this.colors, required this.text, this.onSetLocation});
+
+  final _Colors colors;
+  final String text;
+  final VoidCallback? onSetLocation;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: colors.tint,
+        border: Border.all(color: colors.border),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Icon(Icons.location_on_outlined, color: colors.quiet),
+        const SizedBox(width: 12),
+        Expanded(
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(text, style: TextStyle(fontSize: 13, color: colors.quiet)),
+            if (onSetLocation != null)
+              TextButton.icon(
+                onPressed: onSetLocation,
+                style: TextButton.styleFrom(
+                    foregroundColor: colors.ink, padding: EdgeInsets.zero),
+                iconAlignment: IconAlignment.end,
+                icon: const Icon(Icons.arrow_forward, size: 18),
+                label: const Text('Set your location'),
+              ),
+          ]),
+        ),
+      ]),
+    );
+  }
+}
+
+/// Photo on the left; name, menu sections, town and real rating beside it.
 class _PlaceCard extends StatelessWidget {
-  const _PlaceCard({
-    required this.centre,
-    required this.ink,
-    required this.background,
-    required this.onTap,
-    this.distance,
-  });
+  const _PlaceCard({required this.centre, required this.onTap, this.distance});
+
+  static const double height = 124;
+  static const double _photo = 98;
 
   final Map<String, dynamic> centre;
-  final Color ink;
-  final Color background;
   final VoidCallback onTap;
   final String? distance;
 
   @override
   Widget build(BuildContext context) {
+    final c = _Colors.of(context);
     final name = (centre['name'] as String?)?.trim() ?? '';
     final town = (centre['location'] as String?)?.trim() ?? '';
     final url = (centre['logo_url'] as String?)?.trim() ?? '';
-    final rating = (centre['rating'] as num?)?.round() ?? 0;
+    final rating = (centre['rating'] as num?)?.toDouble() ?? 0;
+    final reviews = (centre['review_count'] as num?)?.toInt() ?? 0;
+    // No cuisine column exists, so the menu's own sections say what's cooking.
+    final sections = ((centre['menu_items'] as List?) ?? const [])
+        .whereType<Map>()
+        .map((m) => (m['section'] as String?)?.trim() ?? '')
+        .where((s) => s.isNotEmpty)
+        .toSet()
+        .take(2)
+        .join(' • ');
+    final meta = TextStyle(fontSize: 13, color: c.quiet);
     const empty = ColoredBox(
       color: PixelColors.primary,
       child: Icon(Icons.restaurant_outlined, color: Colors.white70),
@@ -240,72 +405,93 @@ class _PlaceCard extends StatelessWidget {
 
     return MediaQuery.withNoTextScaling(
       child: Material(
-        color: background,
+        color: c.card,
         clipBehavior: Clip.antiAlias,
-        borderRadius: BorderRadius.circular(14),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: c.border),
+        ),
         child: InkWell(
           onTap: onTap,
-          child: Row(children: [
-            SizedBox.square(
-              dimension: 112,
-              child: url.isEmpty
-                  ? empty
-                  : CachedNetworkImage(
-                      imageUrl: url,
-                      fit: BoxFit.cover,
-                      memCacheWidth: 336,
-                      errorWidget: (_, __, ___) => empty,
-                    ),
-            ),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.all(10),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    if (distance != null)
-                      Text('Pixel_Mall',
-                          style: TextStyle(fontSize: 9, color: ink)),
-                    Text(name.isEmpty ? 'Restaurant' : name,
-                        maxLines: 2,
-                        textAlign: TextAlign.center,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                            fontSize: 17,
-                            height: 1.15,
-                            fontWeight: FontWeight.w800,
-                            color: ink)),
-                    if (town.isNotEmpty)
-                      Row(
-                          mainAxisAlignment: MainAxisAlignment.end,
-                          children: [
-                            Icon(Icons.location_on_outlined,
-                                size: 14, color: ink),
-                            Flexible(
-                              child: Text(town,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(fontSize: 12, color: ink)),
-                            ),
-                          ]),
-                    const SizedBox(height: 6),
-                    Row(children: [
-                      Expanded(
-                        child: Text(distance ?? '',
+          child: SizedBox(
+            height: height,
+            child: Padding(
+              padding: const EdgeInsets.all((height - _photo) / 2),
+              child: Row(children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(10),
+                  child: SizedBox.square(
+                    dimension: _photo,
+                    child: url.isEmpty
+                        ? empty
+                        : CachedNetworkImage(
+                            imageUrl: url,
+                            fit: BoxFit.cover,
+                            memCacheWidth: 300,
+                            errorWidget: (_, __, ___) => empty,
+                          ),
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(name.isEmpty ? 'Restaurant' : name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w800,
+                              color: c.ink)),
+                      if (sections.isNotEmpty)
+                        Text(sections,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                                fontSize: 11, color: Color(0xFF1FA7C4))),
-                      ),
-                      for (var i = 0; i < 5; i++)
-                        Icon(i < rating ? Icons.star : Icons.star_border,
-                            size: 14, color: const Color(0xFFFFB300)),
-                    ]),
-                  ],
+                            style: meta),
+                      if (town.isNotEmpty || distance != null) ...[
+                        const SizedBox(height: 6),
+                        Row(children: [
+                          Icon(Icons.location_on_outlined,
+                              size: 15, color: c.quiet),
+                          const SizedBox(width: 4),
+                          Flexible(
+                            child: Text(
+                                [
+                                  if (town.isNotEmpty) town,
+                                  if (distance != null) distance!,
+                                ].join(' · '),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: meta),
+                          ),
+                        ]),
+                      ],
+                      const SizedBox(height: 6),
+                      Row(children: [
+                        const Icon(Icons.star_rounded,
+                            size: 17, color: Color(0xFFFFB300)),
+                        const SizedBox(width: 4),
+                        if (reviews == 0)
+                          Text('No reviews yet', style: meta)
+                        else ...[
+                          Text(rating.toStringAsFixed(1),
+                              style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w800,
+                                  color: c.ink)),
+                          Text(
+                              ' ($reviews ${reviews == 1 ? 'review' : 'reviews'})',
+                              style: meta),
+                        ],
+                      ]),
+                    ],
+                  ),
                 ),
-              ),
+              ]),
             ),
-          ]),
+          ),
         ),
       ),
     );
