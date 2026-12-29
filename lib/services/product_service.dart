@@ -18,6 +18,7 @@
 import 'dart:io';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/product_model.dart';
+import 'store_service.dart';
 
 class ProductService {
   ProductService._();
@@ -111,8 +112,20 @@ class ProductService {
     });
   }
 
+  /// Deletes the row first, then its photos, so a refused delete never
+  /// leaves a live product with broken pictures.
   Future<void> deleteProduct(String productId) async {
-    await _client.from('products').delete().eq('id', productId);
+    final rows = await _client
+        .from('products')
+        .delete()
+        .eq('id', productId)
+        .select('images');
+    for (final row in rows) {
+      for (final url in (row['images'] as List?) ?? const []) {
+        await StoreService.instance
+            .deleteImage(bucket: 'product-images', publicUrl: url as String);
+      }
+    }
   }
 
   Future<void> setActive(String productId, bool isActive) async {

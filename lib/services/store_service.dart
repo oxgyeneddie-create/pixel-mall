@@ -3,6 +3,7 @@
 // All store-related database operations for Pixel Mall.
 // Matches the exact API contract used by create_store_screen.dart.
 
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'dart:io';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -352,9 +353,14 @@ class StoreService {
       final path = publicUrl.substring(idx + marker.length);
       if (path.isEmpty) return false;
 
-      await _db.storage.from(bucket).remove([path]);
-      return true;
-    } catch (_) {
+      final removed = await _db.storage.from(bucket).remove([path]);
+      // A missing storage policy does not throw: it just removes nothing.
+      if (removed.isEmpty) {
+        debugPrint('deleteImage: nothing removed from $bucket/$path');
+      }
+      return removed.isNotEmpty;
+    } catch (e, st) {
+      debugPrint('deleteImage failed for $bucket: $e\n$st');
       // Non-fatal: an orphaned file is preferable to crashing the
       // calling flow over a cleanup step.
       return false;
