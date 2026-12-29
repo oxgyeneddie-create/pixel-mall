@@ -141,12 +141,16 @@ class _RoomTypeEditorScreenState extends State<RoomTypeEditorScreen> {
 
     setState(() => _saving = true);
     final uploaded = <String>[];
+    // Once the row write has been sent, a dropped connection can't tell us
+    // whether it landed, so those uploads must not be deleted blindly.
+    var writeSent = false;
     try {
       for (final photo in _added) {
         uploaded.add(
           await StayService.instance.uploadImage(widget.storeId, photo.file),
         );
       }
+      writeSent = true;
       await StayService.instance.saveRoomType(
         id: widget.room?.id,
         storeId: widget.storeId,
@@ -169,6 +173,19 @@ class _RoomTypeEditorScreenState extends State<RoomTypeEditorScreen> {
       if (!mounted) return;
       setState(() => _saving = false);
       showStaySnack(context, e.message);
+    } catch (e, st) {
+      // Offline, timeout, unreadable file: none of these are StayException,
+      // and without this the spinner never stops.
+      debugPrint('RoomTypeEditor: save failed: $e\n$st');
+      if (!writeSent) await StayService.instance.removeImages(uploaded);
+      if (!mounted) return;
+      setState(() => _saving = false);
+      showStaySnack(
+        context,
+        writeSent
+            ? 'Connection dropped. Check your rooms before saving again.'
+            : "Couldn't upload. Check your connection and try again.",
+      );
     }
   }
 
@@ -208,6 +225,11 @@ class _RoomTypeEditorScreenState extends State<RoomTypeEditorScreen> {
       if (!mounted) return;
       setState(() => _saving = false);
       showStaySnack(context, e.message);
+    } catch (e, st) {
+      debugPrint('RoomTypeEditor: delete failed: $e\n$st');
+      if (!mounted) return;
+      setState(() => _saving = false);
+      showStaySnack(context, "Couldn't delete. Check your connection.");
     }
   }
 
