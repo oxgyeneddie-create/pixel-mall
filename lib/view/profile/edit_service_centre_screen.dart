@@ -64,6 +64,7 @@ class _EditServiceCentreScreenState extends State<EditServiceCentreScreen> {
   late final TextEditingController _descCon;
   late final TextEditingController _whatsappCon;
   late final TextEditingController _addressCon;
+  final _videoCon = TextEditingController();
 
   late StoreModel _centre;
 
@@ -138,6 +139,7 @@ class _EditServiceCentreScreenState extends State<EditServiceCentreScreen> {
         _details = d;
         _stayType = d.type;
         _amenities = {...d.amenities};
+        _videoCon.text = d.video;
       });
     } catch (e, st) {
       debugPrint('EditServiceCentre: property details failed: $e\n$st');
@@ -177,6 +179,7 @@ class _EditServiceCentreScreenState extends State<EditServiceCentreScreen> {
     _descCon.dispose();
     _whatsappCon.dispose();
     _addressCon.dispose();
+    _videoCon.dispose();
     super.dispose();
   }
 
@@ -198,7 +201,9 @@ class _EditServiceCentreScreenState extends State<EditServiceCentreScreen> {
   bool get _detailsChanged {
     final d = _details;
     if (d == null) return false;
-    return _stayType != d.type || !setEquals(_amenities, d.amenities.toSet());
+    return _stayType != d.type ||
+        _videoCon.text.trim() != d.video ||
+        !setEquals(_amenities, d.amenities.toSet());
   }
 
   bool get _rowDirty =>
@@ -312,6 +317,7 @@ class _EditServiceCentreScreenState extends State<EditServiceCentreScreen> {
           _centre.id,
           StayDetails(
             type: _stayType,
+            video: _videoCon.text.trim(),
             amenities: [
               for (final a in kStayAmenities)
                 if (_amenities.contains(a)) a,
@@ -783,6 +789,16 @@ class _EditServiceCentreScreenState extends State<EditServiceCentreScreen> {
                 if (!_amenities.remove(a)) _amenities.add(a);
               }),
           ],
+        ),
+        const SizedBox(height: PMSpacing.md),
+        TextField(
+          controller: _videoCon,
+          keyboardType: TextInputType.url,
+          onChanged: (_) => setState(() {}),
+          decoration: const InputDecoration(
+            labelText: 'Video tour link (YouTube, TikTok)',
+            hintText: 'https://',
+          ),
         ),
       ],
     );

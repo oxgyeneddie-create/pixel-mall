@@ -113,10 +113,13 @@ const List<String> kStayAmenities = [
 ];
 
 class StayDetails {
-  const StayDetails({this.type, this.amenities = const []});
+  const StayDetails({this.type, this.amenities = const [], this.video = ''});
 
   final StayType? type;
   final List<String> amenities;
+
+  /// Link to a video tour hosted elsewhere, so it costs no storage.
+  final String video;
 
   static const empty = StayDetails();
 
@@ -128,12 +131,14 @@ class StayDetails {
     return StayDetails(
       type: StayType.fromKey(stay['type'] as String?),
       amenities: known,
+      video: stay['video'] is String ? stay['video'] as String : '',
     );
   }
 
   Map<String, dynamic> toJson() => {
         if (type != null) 'type': type!.key,
         'amenities': amenities,
+        if (video.isNotEmpty) 'video': video,
       };
 }
 

@@ -13,6 +13,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../models/stay_models.dart';
 import '../../models/store_model.dart';
@@ -20,6 +21,8 @@ import '../../services/stay_service.dart';
 import '../../utils/currency_format.dart';
 import '../../utils/new_badge.dart';
 import '../../utils/stay_theme.dart';
+import '../../widgets/service/eat_and_drink_button.dart';
+import 'stay_extras.dart';
 import 'stay_book_screen.dart';
 import 'stay_photo_pager.dart';
 import 'stay_room_screen.dart';
@@ -99,6 +102,11 @@ class _StayDetailScreenState extends ConsumerState<StayDetailScreen> {
                   ),
                   Positioned(
                     top: MediaQuery.of(context).padding.top + 8,
+                    right: 12,
+                    child: SaveHeart(storeId: store.id),
+                  ),
+                  Positioned(
+                    top: MediaQuery.of(context).padding.top + 8,
                     left: 12,
                     child: Material(
                       color: p.surface,
@@ -118,6 +126,24 @@ class _StayDetailScreenState extends ConsumerState<StayDetailScreen> {
         ],
       ),
     );
+  }
+
+  Future<void> _openVideo(String link) async {
+    final messenger = ScaffoldMessenger.of(context);
+    var ok = false;
+    try {
+      final uri = Uri.parse(link);
+      if (uri.scheme == 'https' || uri.scheme == 'http') {
+        ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      }
+    } catch (e, st) {
+      debugPrint('StayDetail video failed: $e\n$st');
+    }
+    if (!ok) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text("Couldn't open that video link.")),
+      );
+    }
   }
 
   Widget _sheet(
@@ -194,6 +220,14 @@ class _StayDetailScreenState extends ConsumerState<StayDetailScreen> {
               ],
             ),
           ],
+          if (details.video.isNotEmpty)
+            TextButton.icon(
+              onPressed: () => _openVideo(details.video),
+              icon: Icon(Icons.play_circle_outline, color: p.accent),
+              label: Text('Watch video tour',
+                  style: p.bodyBold.copyWith(color: p.accent)),
+            ),
+          EatAndDrinkButton(storeId: store.id),
           if (about.isNotEmpty) ...[
             const SizedBox(height: 22),
             Text('About this place', style: p.h2),

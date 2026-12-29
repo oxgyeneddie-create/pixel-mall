@@ -184,10 +184,13 @@ class _StayOwnerScreenState extends ConsumerState<StayOwnerScreen> {
     );
     if (saved != true) return;
     try {
+      // This sheet doesn't edit the video link, so carry it over.
+      final current = await StayService.instance.fetchDetails(widget.store.id);
       await StayService.instance.saveDetails(
         widget.store.id,
         StayDetails(
           type: type,
+          video: current.video,
           amenities: [
             for (final a in kStayAmenities)
               if (amenities.contains(a)) a

@@ -23,6 +23,7 @@ import '../../widgets/service/list_your_service.dart';
 import '../../widgets/service/near_you_row.dart';
 import 'my_stay_bookings_screen.dart';
 import 'stay_explore_screen.dart';
+import 'stay_extras.dart';
 import 'stay_widgets.dart';
 
 const double _destinationWidth = 112;
@@ -134,6 +135,8 @@ class _StaysHomeScreenState extends State<StaysHomeScreen> {
             ),
             _discovery(p),
             _bookingsRow(p),
+            _linkRow(p, 'Saved places', const SavedStaysScreen()),
+            _linkRow(p, 'Search on map', const StayMapScreen()),
           ],
         ),
       ),
@@ -180,6 +183,20 @@ class _StaysHomeScreenState extends State<StaysHomeScreen> {
               ),
             ),
           ],
+        ),
+      );
+
+  Widget _linkRow(StayPalette p, String label, Widget screen) => InkWell(
+        onTap: () => Navigator.of(context)
+            .push(MaterialPageRoute(builder: (_) => screen)),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+          child: Row(
+            children: [
+              Expanded(child: Text(label, style: p.bodyBold)),
+              Icon(Icons.chevron_right, color: p.muted),
+            ],
+          ),
         ),
       );
 
