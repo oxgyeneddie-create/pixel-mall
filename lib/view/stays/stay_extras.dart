@@ -1,6 +1,8 @@
 // lib/view/stays/stay_extras.dart
 //
-// Saved places (heart + list) and map search for Stays.
+// Saved places (heart + list), map search and the settings button, shared by
+// every service. A service is picked by [category] (name pattern such as
+// 'transport%') or [categoryId].
 // Saved places need sql/stays_saved.sql.
 
 import 'package:flutter/material.dart';
@@ -8,9 +10,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../services/database_service.dart';
 import '../../utils/map_style.dart';
 import '../../utils/stay_theme.dart';
+import '../profile/order_history_screen.dart';
 import '../store_public_page.dart';
+import 'my_stay_bookings_screen.dart';
 
 SupabaseClient get _db => Supabase.instance.client;
 
@@ -28,6 +33,100 @@ final savedIdsProvider = FutureProvider.autoDispose<Set<String>>((ref) async {
 
 void _openStore(BuildContext context, String id) => Navigator.of(context)
     .push(MaterialPageRoute(builder: (_) => StorePublicPage(storeId: id)));
+
+bool _matches(Map? store, String? category, String? categoryId) {
+  if (store == null) return false;
+  if (categoryId != null) return store['category_id'] == categoryId;
+  if (category == null) return true;
+  final name = '${(store['categories'] as Map?)?['name'] ?? ''}';
+  return name.toLowerCase().startsWith(category.replaceAll('%', ''));
+}
+
+/// Opens a sheet with the person's own lists for this service.
+class ServiceMenuButton extends StatelessWidget {
+  const ServiceMenuButton({super.key, this.category, this.categoryId, this.orders = false});
+
+  final String? category;
+  final String? categoryId;
+
+  /// Kulya: also offer the food order history.
+  final bool orders;
+
+  Future<void> _open(BuildContext context) async {
+    final p = StayPalette.of(context);
+    final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    void go(Widget screen) =>
+        navigator.push(MaterialPageRoute(builder: (_) => screen));
+
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: p.bg,
+      showDragHandle: true,
+      builder: (sheet) {
+        Widget row(String id, IconData icon, String label) => ListTile(
+              leading: Icon(icon, color: p.text),
+              title: Text(label, style: p.body),
+              onTap: () => Navigator.of(sheet).pop(id),
+            );
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (category == 'real estate%')
+                row('bookings', Icons.event_available_outlined, 'My bookings'),
+              if (orders) row('orders', Icons.receipt_long_outlined, 'My orders'),
+              row('saved', Icons.favorite_border, 'Saved places'),
+            ],
+          ),
+        );
+      },
+    );
+    switch (choice) {
+      case 'bookings':
+        go(const MyStayBookingsScreen());
+      case 'saved':
+        go(SavedPlacesScreen(category: category, categoryId: categoryId));
+      case 'orders':
+        try {
+          final user = await DatabaseService.instance.fetchCurrentUser();
+          if (user == null) throw StateError('signed out');
+          go(OrderHistoryScreen(userId: user.id));
+        } catch (e, st) {
+          debugPrint('ServiceMenuButton orders failed: $e\n$st');
+          messenger.showSnackBar(const SnackBar(
+              content: Text("Couldn't open your orders. Are you signed in?")));
+        }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+        tooltip: 'Settings',
+        icon: Icon(Icons.settings_outlined, color: StayPalette.of(context).text),
+        onPressed: () => _open(context),
+      );
+}
+
+/// The map icon that sits inside a search bar.
+class MapSearchButton extends StatelessWidget {
+  const MapSearchButton({super.key, this.category, this.categoryId});
+
+  final String? category;
+  final String? categoryId;
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+        tooltip: 'Search on map',
+        icon: Icon(Icons.map_outlined, color: StayPalette.of(context).muted),
+        onPressed: () => Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) =>
+                ServiceMapScreen(category: category, categoryId: categoryId),
+          ),
+        ),
+      );
+}
 
 class SaveHeart extends ConsumerStatefulWidget {
   const SaveHeart({super.key, required this.storeId});
@@ -88,25 +187,29 @@ class _SaveHeartState extends ConsumerState<SaveHeart> {
   }
 }
 
-class SavedStaysScreen extends StatefulWidget {
-  const SavedStaysScreen({super.key});
+class SavedPlacesScreen extends StatefulWidget {
+  const SavedPlacesScreen({super.key, this.category, this.categoryId});
+
+  final String? category;
+  final String? categoryId;
 
   @override
-  State<SavedStaysScreen> createState() => _SavedStaysScreenState();
+  State<SavedPlacesScreen> createState() => _SavedPlacesScreenState();
 }
 
-class _SavedStaysScreenState extends State<SavedStaysScreen> {
+class _SavedPlacesScreenState extends State<SavedPlacesScreen> {
   late Future<List<Map<String, dynamic>>> _rows = _load();
 
   Future<List<Map<String, dynamic>>> _load() async {
     try {
       return await _db
           .from('saved_places')
-          .select('store_id, stores(name, location)')
+          .select('store_id, stores(name, location, category_id, '
+              'categories!category_id(name))')
           .order('created_at', ascending: false)
           .limit(200);
     } catch (e, st) {
-      debugPrint('SavedStaysScreen load failed: $e\n$st');
+      debugPrint('SavedPlacesScreen load failed: $e\n$st');
       rethrow;
     }
   }
@@ -114,6 +217,18 @@ class _SavedStaysScreenState extends State<SavedStaysScreen> {
   void _reload() => setState(() {
         _rows = _load();
       });
+
+  Future<void> _remove(String storeId) async {
+    try {
+      await _db.from('saved_places').delete().eq('store_id', storeId);
+      if (mounted) _reload();
+    } catch (e, st) {
+      debugPrint('SavedPlaces remove failed: $e\n$st');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("Couldn't remove it. Try again.")));
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -141,7 +256,8 @@ class _SavedStaysScreenState extends State<SavedStaysScreen> {
           }
           final rows = [
             for (final r in snap.data!)
-              if (r['stores'] != null) r,
+              if (_matches(r['stores'] as Map?, widget.category, widget.categoryId))
+                r,
           ];
           if (rows.isEmpty) {
             return Center(child: Text('Nothing saved yet.', style: p.meta));
@@ -154,7 +270,11 @@ class _SavedStaysScreenState extends State<SavedStaysScreen> {
               return ListTile(
                 title: Text('${store['name']}', style: p.bodyBold),
                 subtitle: Text('${store['location'] ?? ''}', style: p.meta),
-                trailing: Icon(Icons.chevron_right, color: p.muted),
+                trailing: IconButton(
+                  tooltip: 'Remove',
+                  icon: Icon(Icons.delete_outline, color: p.muted),
+                  onPressed: () => _remove(rows[i]['store_id'] as String),
+                ),
                 onTap: () async {
                   await Navigator.of(context).push(
                     MaterialPageRoute(
@@ -174,15 +294,18 @@ class _SavedStaysScreenState extends State<SavedStaysScreen> {
   }
 }
 
-/// Every pinned Stays property on one map. Search jumps to the first match.
-class StayMapScreen extends StatefulWidget {
-  const StayMapScreen({super.key});
+/// Every pinned place of one service on a map. Search jumps to the first match.
+class ServiceMapScreen extends StatefulWidget {
+  const ServiceMapScreen({super.key, this.category, this.categoryId});
+
+  final String? category;
+  final String? categoryId;
 
   @override
-  State<StayMapScreen> createState() => _StayMapScreenState();
+  State<ServiceMapScreen> createState() => _ServiceMapScreenState();
 }
 
-class _StayMapScreenState extends State<StayMapScreen> {
+class _ServiceMapScreenState extends State<ServiceMapScreen> {
   MapLibreMapController? _map;
   List<Map<String, dynamic>> _places = [];
 
@@ -194,16 +317,21 @@ class _StayMapScreenState extends State<StayMapScreen> {
   // Runs once the style is ready, so circles can be drawn.
   Future<void> _load() async {
     try {
-      final rows = await _db
+      var query = _db
           .from('stores')
           .select('id, name, location, lat, lng, '
               'categories!category_id!inner(name)')
           .eq('store_type', 'service')
           .eq('is_active', true)
-          .ilike('categories.name', 'real estate%')
           .not('lat', 'is', null)
-          .not('lng', 'is', null)
-          .limit(200);
+          .not('lng', 'is', null);
+      if (widget.categoryId != null) {
+        query = query.eq('category_id', widget.categoryId!);
+      }
+      if (widget.category != null) {
+        query = query.ilike('categories.name', widget.category!);
+      }
+      final rows = await query.limit(200);
       if (!mounted) return;
       _places = rows;
       for (final r in rows) {
@@ -218,9 +346,9 @@ class _StayMapScreenState extends State<StayMapScreen> {
           {'id': r['id'], 'name': r['name']},
         );
       }
-      if (rows.isEmpty) _say('No properties are on the map yet.');
+      if (rows.isEmpty) _say('No places are on the map yet.');
     } catch (e, st) {
-      debugPrint('StayMapScreen load failed: $e\n$st');
+      debugPrint('ServiceMapScreen load failed: $e\n$st');
       _say("Couldn't load the map pins. Go back and try again.");
     }
   }
@@ -237,7 +365,7 @@ class _StayMapScreenState extends State<StayMapScreen> {
         return;
       }
     }
-    _say('No property matches "$text".');
+    _say('No place matches "$text".');
   }
 
   void _tapped(Circle circle) {

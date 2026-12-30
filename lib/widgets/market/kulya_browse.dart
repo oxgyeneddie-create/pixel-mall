@@ -10,6 +10,7 @@ import 'dart:async';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter/material.dart';
+import '../../view/stays/stay_extras.dart';
 import 'package:geolocator/geolocator.dart';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -227,7 +228,7 @@ class _KulyaBrowseState extends State<KulyaBrowse> {
         SliverPadding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           sliver: SliverToBoxAdapter(
-            child: TextField(
+            child: Row(children: [Expanded(child: TextField(
               controller: _search,
               onChanged: (_) => setState(() {}),
               onTapOutside: (_) => FocusScope.of(context).unfocus(),
@@ -237,15 +238,23 @@ class _KulyaBrowseState extends State<KulyaBrowse> {
                 filled: true,
                 fillColor: c.card,
                 prefixIcon: Icon(Icons.search, color: c.quiet),
-                suffixIcon: IconButton(
-                  tooltip: 'Sort',
-                  icon: Icon(Icons.tune, color: c.quiet),
-                  onPressed: _pickSort,
+                suffixIcon: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const MapSearchButton(category: 'food%'),
+                    IconButton(
+                      tooltip: 'Sort',
+                      icon: Icon(Icons.tune, color: c.quiet),
+                      onPressed: _pickSort,
+                    ),
+                  ],
                 ),
                 border: border,
                 enabledBorder: border,
               ),
-            ),
+            )),
+              const ServiceMenuButton(category: 'food%', orders: true),
+            ]),
           ),
         ),
         const SliverPadding(

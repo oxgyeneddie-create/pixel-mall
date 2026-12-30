@@ -40,6 +40,7 @@ class _MyPropertiesScreenState extends State<MyPropertiesScreen> {
               'categories!category_id(name)')
           .eq('owner_id', user.id)
           .eq('store_type', 'service')
+          .eq('is_active', true)
           .order('name');
       final businesses = await _db
           .from('businesses')
@@ -102,6 +103,47 @@ class _MyPropertiesScreenState extends State<MyPropertiesScreen> {
         _db.from('businesses').insert({'owner_id': _userId, 'name': name}));
   }
 
+  Future<bool> _confirm(String title, String message) async =>
+      await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(
+          title: Text(title),
+          content: Text(message),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(c), child: const Text('Cancel')),
+            TextButton(
+                onPressed: () => Navigator.pop(c, true),
+                child: const Text('Delete')),
+          ],
+        ),
+      ) ??
+      false;
+
+  Future<void> _deleteBusiness(_Row b) async {
+    if (!await _confirm('Delete ${b['name']}?',
+        'Its properties stay, on their own.')) {
+      return;
+    }
+    await _save(() async {
+      await _db
+          .from('stores')
+          .update({'business_id': null}).eq('business_id', b['id']);
+      final gone =
+          await _db.from('businesses').delete().eq('id', b['id']).select('id');
+      if (gone.isEmpty) throw StateError('business not deleted');
+    });
+  }
+
+  Future<void> _deletePlace(_Row place) async {
+    if (!await _confirm('Delete ${place['name']}?',
+        'It disappears from the app. Booking records are kept.')) {
+      return;
+    }
+    await _save(() =>
+        _db.from('stores').update({'is_active': false}).eq('id', place['id']));
+  }
+
   bool _isKulya(_Row p) => ((p['categories']?['name'] as String?) ?? '')
       .toLowerCase()
       .startsWith('food');
@@ -139,6 +181,13 @@ class _MyPropertiesScreenState extends State<MyPropertiesScreen> {
               title: const Text('Unlink Eat & drink'),
               onTap: () => set(sheet, 'kulya_id', null),
             ),
+          ListTile(
+            title: const Text('Delete property'),
+            onTap: () {
+              Navigator.pop(sheet);
+              _deletePlace(place);
+            },
+          ),
         ]),
       ),
     );
@@ -166,10 +215,21 @@ class _MyPropertiesScreenState extends State<MyPropertiesScreen> {
     return [
       if (mine.isNotEmpty || businessId != null)
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 20, 16, 4),
-          child: Text(title,
-              style:
-                  const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+          padding: const EdgeInsets.fromLTRB(16, 20, 4, 4),
+          child: Row(children: [
+            Expanded(
+              child: Text(title,
+                  style: const TextStyle(
+                      fontSize: 16, fontWeight: FontWeight.w800)),
+            ),
+            if (businessId != null)
+              IconButton(
+                tooltip: 'Delete business',
+                icon: const Icon(Icons.delete_outline),
+                onPressed: () => _deleteBusiness(
+                    _businesses.firstWhere((b) => b['id'] == businessId)),
+              ),
+          ]),
         ),
       for (final p in mine) ...[_tile(p), const Divider(height: 1)],
     ];

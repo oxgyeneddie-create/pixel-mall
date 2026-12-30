@@ -147,6 +147,7 @@ class StayDetails {
 class StayListing {
   const StayListing({
     this.createdAt,
+    this.businessName = '',
     required this.storeId,
     required this.name,
     required this.location,
@@ -164,6 +165,9 @@ class StayListing {
   final String name;
   final String location;
   final DateTime? createdAt;
+
+  /// The business this property belongs to, or empty.
+  final String businessName;
 
   bool get isNew => isStillNew(createdAt);
   final double rating;
@@ -211,6 +215,7 @@ class StayListing {
     final loc = m['location'];
     final city = m['city_code'];
     return StayListing(
+      businessName: (m['business_name'] as String?) ?? '',
       createdAt: DateTime.tryParse(m['created_at'] as String? ?? ''),
       storeId: m['id'] as String,
       name: (m['name'] as String?)?.trim() ?? 'Stay',
@@ -251,6 +256,7 @@ abstract final class StayFilter {
     if (q.isEmpty) return true;
     return l.name.toLowerCase().contains(q) ||
         l.location.toLowerCase().contains(q) ||
+        l.businessName.toLowerCase().contains(q) ||
         (l.details.type?.label.toLowerCase().contains(q) ?? false);
   }
 }

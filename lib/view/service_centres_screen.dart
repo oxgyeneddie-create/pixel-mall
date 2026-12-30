@@ -19,6 +19,7 @@ import '../widgets/market/service_centre_card.dart';
 import '../widgets/service/art_header.dart';
 import '../widgets/service/list_your_service.dart';
 import '../widgets/service/near_you_row.dart';
+import 'stays/stay_extras.dart';
 import 'store_public_page.dart';
 
 /// Active service centres of one category: featured first, then best
@@ -144,6 +145,8 @@ class ServiceCentresScreen extends ConsumerWidget {
           ? null
           : AppBar(
               actions: [
+                MapSearchButton(categoryId: categoryId),
+                ServiceMenuButton(categoryId: categoryId),
                 ListYourService.button(
                   categoryName: categoryName,
                   button: 'Register',

@@ -62,13 +62,33 @@ class StayService {
   /// Active Stays centres that have at least one active room type, best
   /// rated first. The filter on categories.name keeps other service kinds
   /// out (same name match the rest of the app uses).
+  /// Names are a bonus for search, so a failure here must not empty the list.
+  Future<Map<Object?, String>> _businessNames(
+      List<Map<String, dynamic>> rows) async {
+    final ids = {
+      for (final r in rows)
+        if (r['business_id'] != null) r['business_id'] as Object,
+    };
+    if (ids.isEmpty) return {};
+    try {
+      final found = await _db
+          .from('businesses')
+          .select('id, name')
+          .inFilter('id', ids.toList());
+      return {for (final b in found) b['id']: b['name'] as String};
+    } catch (e, st) {
+      debugPrint('StayService business names failed: $e\n$st');
+      return {};
+    }
+  }
+
   Future<List<StayListing>> fetchListings() async {
     try {
       final rows = await _db
           .from('stores')
           .select(
             'id, name, cover_url, logo_url, location, city_code, rating, '
-            'review_count, created_at, service_details, '
+            'review_count, created_at, service_details, business_id, '
             'categories!category_id!inner(name), '
             'stay_room_types(price_per_night, price_period, is_active)',
           )
@@ -77,10 +97,15 @@ class StayService {
           .ilike('categories.name', 'real estate%')
           .order('rating', ascending: false)
           .limit(_maxListings);
+      // Places without a priced room are listed too; the card says so.
+      final businesses = await _businessNames(rows);
       return [
         for (final row in rows)
-          StayListing.fromMap(Map<String, dynamic>.from(row)),
-      ].where((l) => l.fromPrice != null).toList();
+          StayListing.fromMap({
+            ...row,
+            'business_name': businesses[row['business_id']],
+          }),
+      ];
     } on PostgrestException catch (e, st) {
       debugPrint('StayService.fetchListings failed: $e\n$st');
       throw StayException(_translate(e));

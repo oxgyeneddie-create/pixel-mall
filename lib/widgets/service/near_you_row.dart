@@ -14,6 +14,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../models/stay_models.dart';
 import '../../services/location_service.dart';
 import '../../utils/stay_theme.dart';
 import '../../view/store_public_page.dart';
@@ -23,7 +24,13 @@ const double _radiusKm = 25;
 /// Pick one: [category] is a name pattern ('real estate%'), [categoryId] an id.
 typedef NearKind = ({String? category, String? categoryId});
 
-typedef _Place = ({String id, String name, String? photo, double km});
+typedef _Place = ({
+  String id,
+  String name,
+  String? photo,
+  String? type,
+  double km,
+});
 
 /// Null means location is off or not allowed yet.
 final nearYouProvider = FutureProvider.autoDispose
@@ -39,7 +46,7 @@ final nearYouProvider = FutureProvider.autoDispose
     var query = Supabase.instance.client
         .from('stores')
         .select('id, name, logo_url, cover_url, lat, lng, '
-            'categories!category_id!inner(name)')
+            'service_details, categories!category_id!inner(name)')
         .eq('store_type', 'service')
         .eq('is_active', true)
         .not('lat', 'is', null)
@@ -69,6 +76,9 @@ final nearYouProvider = FutureProvider.autoDispose
             ? logo
             : row['cover_url'] as String?,
         km: km,
+        type: StayDetails.fromServiceDetails(row['service_details'])
+            .type
+            ?.label,
       ));
     }
     places.sort((a, b) => a.km.compareTo(b.km));
@@ -141,7 +151,7 @@ class NearYouRow extends ConsumerWidget {
               return note('No $noun within ${_radiusKm.round()} km yet.');
             }
             return SizedBox(
-              height: 112 + MediaQuery.textScalerOf(context).scale(52),
+              height: 112 + MediaQuery.textScalerOf(context).scale(68),
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -208,6 +218,13 @@ class NearYouRow extends ConsumerWidget {
               overflow: TextOverflow.ellipsis,
               style: p.bodyBold.copyWith(fontSize: 14),
             ),
+            if (place.type != null)
+              Text(
+                place.type!,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: p.meta.copyWith(color: p.accent),
+              ),
             Text(
               place.km < 1
                   ? '${(place.km * 1000).round()} m away'

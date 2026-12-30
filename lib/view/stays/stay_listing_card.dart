@@ -90,6 +90,17 @@ class StayListingCard extends StatelessWidget {
                                 color: Colors.white,
                               ),
                             ),
+                            if (listing.businessName.isNotEmpty)
+                              Text(
+                                'Part of ${listing.businessName}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontFamily: 'Inter',
+                                  fontSize: 12,
+                                  color: Colors.white70,
+                                ),
+                              ),
                             if (listing.location.isNotEmpty)
                               Padding(
                                 padding: const EdgeInsets.only(top: 2),
@@ -186,10 +197,12 @@ class StayListingCard extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
                             Text(
-                              formatUgx(listing.fromPrice ?? 0),
+                              listing.fromPrice == null
+                                  ? 'Ask for price'
+                                  : formatUgx(listing.fromPrice!),
                               style: p.h2.copyWith(fontSize: 18),
                             ),
-                            Text(
+                            if (listing.fromPrice != null) Text(
                               listing.fromMonthly ? 'per month' : 'per night',
                               style: p.meta,
                             ),

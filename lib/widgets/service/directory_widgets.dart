@@ -18,7 +18,13 @@ class DirectorySearch extends StatelessWidget {
     required this.hint,
     required this.controller,
     required this.onChanged,
+    this.suffix,
+    this.menu,
   });
+
+  /// Icon inside the field, and a button to its right.
+  final Widget? suffix;
+  final Widget? menu;
 
   final String hint;
   final TextEditingController controller;
@@ -29,7 +35,7 @@ class DirectorySearch extends StatelessWidget {
     final p = StayPalette.of(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
-      child: TextField(
+      child: Row(children: [Expanded(child: TextField(
         controller: controller,
         onChanged: onChanged,
         textInputAction: TextInputAction.search,
@@ -38,6 +44,7 @@ class DirectorySearch extends StatelessWidget {
           hintText: hint,
           hintStyle: p.body.copyWith(color: p.muted),
           prefixIcon: Icon(Icons.search, color: p.muted),
+          suffixIcon: suffix,
           filled: true,
           fillColor: p.chip,
           contentPadding: const EdgeInsets.symmetric(vertical: 14),
@@ -46,7 +53,9 @@ class DirectorySearch extends StatelessWidget {
             borderSide: BorderSide.none,
           ),
         ),
-      ),
+      )),
+        if (menu != null) menu!,
+      ]),
     );
   }
 }

@@ -35,6 +35,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/theme/app_theme.dart';
+import 'stays/stay_extras.dart';
 import '../widgets/service/eat_and_drink_button.dart';
 import '../models/store_model.dart';
 import '../services/fnb_basket.dart';
@@ -268,6 +269,12 @@ class ServiceCentrePage extends ConsumerWidget {
             onTap: () => Navigator.of(context).maybePop(),
           ),
         ),
+        if (!ownerFnb)
+          Positioned(
+            right: 12,
+            top: topPad + 8,
+            child: SaveHeart(storeId: store.id),
+          ),
         if (ownerFnb)
           Positioned(
             right: 12,

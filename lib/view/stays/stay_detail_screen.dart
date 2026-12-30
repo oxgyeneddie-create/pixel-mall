@@ -17,11 +17,14 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../models/stay_models.dart';
 import '../../models/store_model.dart';
+import '../../services/chat_service.dart';
 import '../../services/stay_service.dart';
 import '../../utils/currency_format.dart';
+import '../../utils/directions_launcher.dart';
 import '../../utils/new_badge.dart';
 import '../../utils/stay_theme.dart';
 import '../../widgets/service/eat_and_drink_button.dart';
+import '../chat/chat_screen.dart';
 import 'stay_extras.dart';
 import 'stay_book_screen.dart';
 import 'stay_photo_pager.dart';
@@ -128,6 +131,43 @@ class _StayDetailScreenState extends ConsumerState<StayDetailScreen> {
     );
   }
 
+  Future<void> _directions() async {
+    final messenger = ScaffoldMessenger.of(context);
+    var ok = false;
+    try {
+      ok = await DirectionsLauncher.openDirections(
+          lat: widget.store.lat!, lng: widget.store.lng!);
+    } catch (e, st) {
+      debugPrint('StayDetail directions failed: $e\n$st');
+    }
+    if (!ok) {
+      messenger.showSnackBar(
+          const SnackBar(content: Text("Couldn't open maps.")));
+    }
+  }
+
+  Future<void> _inquire() async {
+    final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final store = widget.store;
+    try {
+      final id = await ChatService.instance.startWithStore(store.id);
+      await navigator.push(MaterialPageRoute<void>(
+        builder: (_) => ChatScreen(
+          conversationId: id,
+          title: store.name,
+          avatarUrl: store.logoUrl,
+        ),
+      ));
+    } on ChatException catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(e.message)));
+    } catch (e, st) {
+      debugPrint('StayDetail inquiry failed: $e\n$st');
+      messenger.showSnackBar(
+          const SnackBar(content: Text("Couldn't open the chat.")));
+    }
+  }
+
   Future<void> _openVideo(String link) async {
     final messenger = ScaffoldMessenger.of(context);
     var ok = false;
@@ -227,6 +267,52 @@ class _StayDetailScreenState extends ConsumerState<StayDetailScreen> {
               label: Text('Watch video tour',
                   style: p.bodyBold.copyWith(color: p.accent)),
             ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            children: [
+              if (store.lat != null && store.lng != null)
+                OutlinedButton.icon(
+                  onPressed: _directions,
+                  icon: Icon(Icons.directions_outlined, color: p.accent),
+                  label: Text('Directions', style: TextStyle(color: p.accent)),
+                ),
+              OutlinedButton.icon(
+                onPressed: _inquire,
+                icon: Icon(Icons.chat_bubble_outline, color: p.accent),
+                label: Text('Inquire', style: TextStyle(color: p.accent)),
+              ),
+            ],
+          ),
+          if (details.type == StayType.tour &&
+              rooms.any((r) => r.imageUrls.isNotEmpty)) ...[
+            const SizedBox(height: 22),
+            Text('Photos', style: p.h2),
+            const SizedBox(height: 10),
+            SizedBox(
+              height: 140,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                children: [
+                  for (final url in rooms.expand((r) => r.imageUrls))
+                    Padding(
+                      padding: const EdgeInsets.only(right: 10),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(14),
+                        child: Image.network(
+                          url,
+                          width: 190,
+                          fit: BoxFit.cover,
+                          cacheWidth: 570,
+                          errorBuilder: (_, __, ___) =>
+                              const SizedBox(width: 190),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
           EatAndDrinkButton(storeId: store.id),
           if (about.isNotEmpty) ...[
             const SizedBox(height: 22),
@@ -253,7 +339,8 @@ class _StayDetailScreenState extends ConsumerState<StayDetailScreen> {
               ),
           ],
           const SizedBox(height: 22),
-          Text('Rooms', style: p.h2),
+          Text(details.type == StayType.tour ? 'Tour packages' : 'Rooms',
+              style: p.h2),
           const SizedBox(height: 10),
           roomsAsync.when(
             loading: () => Padding(
@@ -265,7 +352,7 @@ class _StayDetailScreenState extends ConsumerState<StayDetailScreen> {
               style: p.meta,
             ),
             data: (list) => list.isEmpty
-                ? Text('No rooms are listed yet.', style: p.meta)
+                ? Text('Nothing listed yet. Use Inquire to ask.', style: p.meta)
                 : Column(
                     children: [
                       for (var i = 0; i < list.length; i++) ...[
@@ -304,7 +391,7 @@ class _StayDetailScreenState extends ConsumerState<StayDetailScreen> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  fromPrice == null ? 'No rooms yet' : formatUgx(fromPrice),
+                  fromPrice == null ? 'Ask for price' : formatUgx(fromPrice),
                   style: p.h2.copyWith(fontSize: 19),
                 ),
                 if (fromPrice != null)
@@ -320,7 +407,11 @@ class _StayDetailScreenState extends ConsumerState<StayDetailScreen> {
             child: StayButton(
               label: rooms.isNotEmpty && rooms.every((r) => r.isMonthly)
                   ? 'View rooms'
-                  : 'Book Now',
+                  : ref.watch(stayDetailsProvider(widget.store.id))
+                              .valueOrNull?.type ==
+                          StayType.tour
+                      ? 'Reserve'
+                      : 'Book Now',
               onPressed: rooms.isEmpty
                   ? null
                   : () {

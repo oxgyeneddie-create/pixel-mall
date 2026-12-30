@@ -12,7 +12,7 @@
 //
 // Only the Near you row reads the database. The photos are the fixed files in
 // the stay-assets bucket (see stay_assets.dart); the stays themselves load
-// on Explore all. My bookings is the row at the bottom.
+// on Explore all. My bookings and Saved places are behind the settings button.
 
 import 'package:flutter/material.dart';
 
@@ -21,7 +21,6 @@ import '../../utils/stay_assets.dart';
 import '../../utils/stay_theme.dart';
 import '../../widgets/service/list_your_service.dart';
 import '../../widgets/service/near_you_row.dart';
-import 'my_stay_bookings_screen.dart';
 import 'stay_explore_screen.dart';
 import 'stay_extras.dart';
 import 'stay_widgets.dart';
@@ -134,9 +133,6 @@ class _StaysHomeScreenState extends State<StaysHomeScreen> {
               onAction: _explore,
             ),
             _discovery(p),
-            _bookingsRow(p),
-            _linkRow(p, 'Saved places', const SavedStaysScreen()),
-            _linkRow(p, 'Search on map', const StayMapScreen()),
           ],
         ),
       ),
@@ -161,45 +157,6 @@ class _StaysHomeScreenState extends State<StaysHomeScreen> {
         ),
       );
 
-  Widget _bookingsRow(StayPalette p) => Padding(
-        padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
-        child: Column(
-          children: [
-            Divider(height: 1, thickness: 1, color: p.border),
-            InkWell(
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => const MyStayBookingsScreen(),
-                ),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 18),
-                child: Row(
-                  children: [
-                    Expanded(child: Text('My bookings', style: p.bodyBold)),
-                    Icon(Icons.chevron_right, color: p.muted),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-      );
-
-  Widget _linkRow(StayPalette p, String label, Widget screen) => InkWell(
-        onTap: () => Navigator.of(context)
-            .push(MaterialPageRoute(builder: (_) => screen)),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
-          child: Row(
-            children: [
-              Expanded(child: Text(label, style: p.bodyBold)),
-              Icon(Icons.chevron_right, color: p.muted),
-            ],
-          ),
-        ),
-      );
-
   Widget _searchField(StayPalette p) => Padding(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
         child: Column(
@@ -212,7 +169,7 @@ class _StaysHomeScreenState extends State<StaysHomeScreen> {
               style: p.h2.copyWith(color: p.muted, fontWeight: FontWeight.w500),
             ),
             const SizedBox(height: 16),
-            TextField(
+            Row(children: [Expanded(child: TextField(
               controller: _search,
               textInputAction: TextInputAction.search,
               onSubmitted: (v) => _explore(query: v.trim()),
@@ -221,6 +178,7 @@ class _StaysHomeScreenState extends State<StaysHomeScreen> {
                 hintText: 'Find your stay',
                 hintStyle: p.body.copyWith(color: p.muted),
                 prefixIcon: Icon(Icons.search, color: p.muted),
+                suffixIcon: const MapSearchButton(category: 'real estate%'),
                 filled: true,
                 fillColor: p.chip,
                 contentPadding: const EdgeInsets.symmetric(vertical: 14),
@@ -229,7 +187,9 @@ class _StaysHomeScreenState extends State<StaysHomeScreen> {
                   borderSide: BorderSide.none,
                 ),
               ),
-            ),
+            )),
+              const ServiceMenuButton(category: 'real estate%'),
+            ]),
           ],
         ),
       );

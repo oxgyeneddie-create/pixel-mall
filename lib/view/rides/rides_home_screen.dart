@@ -33,6 +33,7 @@ import '../../widgets/service/near_you_row.dart';
 import '../../widgets/service/art_header.dart';
 import '../../widgets/service/directory_widgets.dart';
 import '../../widgets/service/ride_card.dart';
+import '../stays/stay_extras.dart';
 import '../store_public_page.dart';
 
 class RidesHomeScreen extends ConsumerStatefulWidget {
@@ -133,6 +134,8 @@ class _RidesHomeScreenState extends ConsumerState<RidesHomeScreen> {
               SliverToBoxAdapter(
                 child: DirectorySearch(
                   hint: 'Search by name, area or vehicle',
+                  suffix: const MapSearchButton(category: 'transport%'),
+                  menu: const ServiceMenuButton(category: 'transport%'),
                   controller: _search,
                   onChanged: (_) => setState(() {}),
                 ),

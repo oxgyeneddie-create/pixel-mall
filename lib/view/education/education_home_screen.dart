@@ -30,6 +30,7 @@ import '../../widgets/service/directory_widgets.dart';
 import '../../widgets/service/list_your_service.dart';
 import '../../widgets/service/near_you_row.dart';
 import '../../widgets/service/school_row.dart';
+import '../stays/stay_extras.dart';
 import '../store_public_page.dart';
 
 class EducationHomeScreen extends ConsumerStatefulWidget {
@@ -171,6 +172,8 @@ class _EducationHomeScreenState extends ConsumerState<EducationHomeScreen> {
               SliverToBoxAdapter(
                 child: DirectorySearch(
                   hint: 'Search by school name or place',
+                  suffix: const MapSearchButton(category: 'educat%'),
+                  menu: const ServiceMenuButton(category: 'educat%'),
                   controller: _search,
                   onChanged: (_) => setState(() {}),
                 ),
