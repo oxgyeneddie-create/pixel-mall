@@ -51,6 +51,8 @@ class _StayDetailScreenState extends ConsumerState<StayDetailScreen> {
           store: widget.store,
           rooms: rooms.where((r) => !r.isMonthly).toList(),
           initial: initial,
+          visit: isVisitType(
+              ref.read(stayDetailsProvider(widget.store.id)).valueOrNull?.type),
         ),
       ),
     );
@@ -284,7 +286,7 @@ class _StayDetailScreenState extends ConsumerState<StayDetailScreen> {
               ),
             ],
           ),
-          if (details.type == StayType.tour &&
+          if (isVisitType(details.type) &&
               rooms.any((r) => r.imageUrls.isNotEmpty)) ...[
             const SizedBox(height: 22),
             Text('Photos', style: p.h2),
@@ -338,9 +340,9 @@ class _StayDetailScreenState extends ConsumerState<StayDetailScreen> {
                 ),
               ),
           ],
+          if (!isVisitType(details.type)) ...[
           const SizedBox(height: 22),
-          Text(details.type == StayType.tour ? 'Tour packages' : 'Rooms',
-              style: p.h2),
+          Text('Rooms', style: p.h2),
           const SizedBox(height: 10),
           roomsAsync.when(
             loading: () => Padding(
@@ -366,6 +368,7 @@ class _StayDetailScreenState extends ConsumerState<StayDetailScreen> {
                     ],
                   ),
           ),
+          ],
         ],
       ),
     );
@@ -396,7 +399,14 @@ class _StayDetailScreenState extends ConsumerState<StayDetailScreen> {
                 ),
                 if (fromPrice != null)
                   Text(
-                    rooms.every((r) => r.isMonthly) ? 'per month' : 'per night',
+                    isVisitType(ref
+                            .watch(stayDetailsProvider(widget.store.id))
+                            .valueOrNull
+                            ?.type)
+                        ? 'per day'
+                        : rooms.every((r) => r.isMonthly)
+                            ? 'per month'
+                            : 'per night',
                     style: p.meta,
                   ),
               ],
@@ -407,9 +417,10 @@ class _StayDetailScreenState extends ConsumerState<StayDetailScreen> {
             child: StayButton(
               label: rooms.isNotEmpty && rooms.every((r) => r.isMonthly)
                   ? 'View rooms'
-                  : ref.watch(stayDetailsProvider(widget.store.id))
-                              .valueOrNull?.type ==
-                          StayType.tour
+                  : isVisitType(ref
+                          .watch(stayDetailsProvider(widget.store.id))
+                          .valueOrNull
+                          ?.type)
                       ? 'Reserve'
                       : 'Book Now',
               onPressed: rooms.isEmpty

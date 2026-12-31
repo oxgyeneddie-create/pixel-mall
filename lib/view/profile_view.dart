@@ -28,6 +28,7 @@ import 'profile/service_manager_screen.dart';
 import 'auth_screen.dart';
 import 'profile/create_store_screen.dart';
 import 'store_public_page.dart';
+import '../widgets/common/confirm_delete.dart';
 
 class ProfileView extends StatefulWidget {
   const ProfileView({super.key});
@@ -283,7 +284,13 @@ class _ProfileViewState extends State<ProfileView> {
           // Each service centre shows on Profile as its own store card.
           for (final centre in _serviceCentres)
             SliverToBoxAdapter(
-              child: MyStoreCard(
+              child: GestureDetector(
+                onLongPress: () async {
+                  if (await deleteProperty(context, centre.id, centre.name)) {
+                    _loadData();
+                  }
+                },
+                child: MyStoreCard(
                 store: centre,
                 onTap: () => _go(StorePublicPage(storeId: centre.id)),
                 // Food & Beverages centres have no button: tapping the card
@@ -296,7 +303,7 @@ class _ProfileViewState extends State<ProfileView> {
                     : () => _goThenReload(
                           EditServiceCentreScreen(centre: centre),
                         ),
-              ),
+              )),
             ),
 
           // ── Management: everything the user creates or edits

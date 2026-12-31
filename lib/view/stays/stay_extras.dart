@@ -13,6 +13,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../services/database_service.dart';
 import '../../utils/map_style.dart';
 import '../../utils/stay_theme.dart';
+import '../../widgets/common/confirm_delete.dart';
 import '../profile/order_history_screen.dart';
 import '../store_public_page.dart';
 import 'my_stay_bookings_screen.dart';
@@ -204,7 +205,7 @@ class _SavedPlacesScreenState extends State<SavedPlacesScreen> {
     try {
       return await _db
           .from('saved_places')
-          .select('store_id, stores(name, location, category_id, '
+          .select('store_id, stores(name, location, is_active, category_id, '
               'categories!category_id(name))')
           .order('created_at', ascending: false)
           .limit(200);
@@ -219,6 +220,10 @@ class _SavedPlacesScreenState extends State<SavedPlacesScreen> {
       });
 
   Future<void> _remove(String storeId) async {
+    if (!await confirmDelete(
+        context, 'this saved place', 'It only leaves your saved list.')) {
+      return;
+    }
     try {
       await _db.from('saved_places').delete().eq('store_id', storeId);
       if (mounted) _reload();
@@ -256,7 +261,8 @@ class _SavedPlacesScreenState extends State<SavedPlacesScreen> {
           }
           final rows = [
             for (final r in snap.data!)
-              if (_matches(r['stores'] as Map?, widget.category, widget.categoryId))
+              if ((r['stores'] as Map?)?['is_active'] == true &&
+                  _matches(r['stores'] as Map?, widget.category, widget.categoryId))
                 r,
           ];
           if (rows.isEmpty) {
@@ -275,6 +281,8 @@ class _SavedPlacesScreenState extends State<SavedPlacesScreen> {
                   icon: Icon(Icons.delete_outline, color: p.muted),
                   onPressed: () => _remove(rows[i]['store_id'] as String),
                 ),
+                onLongPress: () =>
+                    _remove(rows[i]['store_id'] as String),
                 onTap: () async {
                   await Navigator.of(context).push(
                     MaterialPageRoute(

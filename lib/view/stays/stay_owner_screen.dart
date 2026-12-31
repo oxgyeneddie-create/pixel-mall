@@ -25,6 +25,7 @@ import '../../services/stay_service.dart';
 import '../../utils/currency_format.dart';
 import '../../utils/stay_theme.dart';
 import '../profile/edit_service_centre_screen.dart';
+import '../../widgets/common/confirm_delete.dart';
 import 'room_type_editor_screen.dart';
 import 'stay_widgets.dart';
 
@@ -88,10 +89,26 @@ class _StayOwnerScreenState extends ConsumerState<StayOwnerScreen> {
     final saved = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         builder: (_) =>
-            RoomTypeEditorScreen(storeId: widget.store.id, room: room),
+            RoomTypeEditorScreen(
+          storeId: widget.store.id,
+          room: room,
+          visit: isVisitType(
+              ref.read(stayDetailsProvider(widget.store.id)).valueOrNull?.type),
+        ),
       ),
     );
     if (saved == true) _refreshRooms();
+  }
+
+  Future<void> _deleteRoom(StayRoomType room) async {
+    if (!await confirmDelete(context, room.name)) return;
+    try {
+      await StayService.instance.deleteRoomType(room);
+      _refreshRooms();
+    } on StayException catch (e) {
+      if (!mounted) return;
+      showStaySnack(context, e.message);
+    }
   }
 
   Future<void> _toggleRoom(StayRoomType room, bool active) async {
@@ -353,10 +370,13 @@ class _StayOwnerScreenState extends ConsumerState<StayOwnerScreen> {
                 const SizedBox(height: 12),
               ],
             const SizedBox(height: 20),
-            Text('Rooms', style: p.h1),
+            Text(isVisitType(details.type) ? 'Photos and price' : 'Rooms',
+                style: p.h1),
             const SizedBox(height: 12),
             for (final r in rooms) ...[
-              StayCard(
+              GestureDetector(
+                onLongPress: () => _deleteRoom(r),
+                child: StayCard(
                 onTap: () => _openEditor(r),
                 child: Row(
                   children: [
@@ -369,9 +389,11 @@ class _StayOwnerScreenState extends ConsumerState<StayOwnerScreen> {
                         children: [
                           Text(r.name, style: p.bodyBold),
                           Text(
-                            '${formatUgx(r.pricePerNight)} ${r.unit} · '
-                            '${r.roomsTotal} ${r.roomsTotal == 1 ? 'room' : 'rooms'}'
-                            ' · sleeps ${r.maxGuests}',
+                            isVisitType(details.type)
+                                ? '${formatUgx(r.pricePerNight)} per day'
+                                : '${formatUgx(r.pricePerNight)} ${r.unit} · '
+                                    '${r.roomsTotal} ${r.roomsTotal == 1 ? 'room' : 'rooms'}'
+                                    ' · sleeps ${r.maxGuests}',
                             style: p.meta,
                           ),
                         ],
@@ -384,22 +406,27 @@ class _StayOwnerScreenState extends ConsumerState<StayOwnerScreen> {
                     ),
                   ],
                 ),
-              ),
+              )),
               const SizedBox(height: 10),
             ],
             if (roomsAsync.hasValue && rooms.isEmpty)
               Padding(
                 padding: const EdgeInsets.only(bottom: 10),
                 child: Text(
-                  'Add your first room type so guests can book.',
+                  isVisitType(details.type)
+                      ? 'Add photos and a price so guests can book.'
+                      : 'Add your first room type so guests can book.',
                   style: p.meta.copyWith(fontSize: 15),
                 ),
               ),
-            StayButton(
-              label: 'Add a room type',
-              quiet: true,
-              onPressed: () => _openEditor(),
-            ),
+            if (!isVisitType(details.type) || rooms.isEmpty)
+              StayButton(
+                label: isVisitType(details.type)
+                    ? 'Add photos and price'
+                    : 'Add a room type',
+                quiet: true,
+                onPressed: () => _openEditor(),
+              ),
             const SizedBox(height: 24),
             Text('Property details', style: p.h1),
             const SizedBox(height: 12),

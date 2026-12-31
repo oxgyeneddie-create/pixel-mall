@@ -28,7 +28,11 @@ class StayBookScreen extends StatefulWidget {
     required this.store,
     required this.rooms,
     required this.initial,
+    this.visit = false,
   });
+
+  /// Tour place or venue: no room type or room count to choose.
+  final bool visit;
 
   final StoreModel store;
   final List<StayRoomType> rooms;
@@ -120,7 +124,7 @@ class _StayBookScreenState extends State<StayBookScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                _Stepper(
+                if (!widget.visit) _Stepper(
                   label: 'Rooms',
                   value: rooms,
                   min: 1,
@@ -196,7 +200,7 @@ class _StayBookScreenState extends State<StayBookScreen> {
         scrolledUnderElevation: 0,
         surfaceTintColor: Colors.transparent,
         centerTitle: true,
-        title: Text('Book Your Stay', style: p.h2),
+        title: Text(widget.visit ? 'Reserve' : 'Book Your Stay', style: p.h2),
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
@@ -233,7 +237,7 @@ class _StayBookScreenState extends State<StayBookScreen> {
             padding: EdgeInsets.zero,
             child: Column(
               children: [
-                _Row(
+                if (!widget.visit) _Row(
                   label: 'Room type',
                   value: _room.name,
                   onTap: widget.rooms.length > 1 ? _pickRoom : null,
@@ -253,7 +257,7 @@ class _StayBookScreenState extends State<StayBookScreen> {
                 ),
                 _Row(
                   label: 'Guests',
-                  value: '$_roomCount ${_roomCount == 1 ? 'room' : 'rooms'} · '
+                  value: '${widget.visit ? '' : '$_roomCount ${_roomCount == 1 ? 'room' : 'rooms'} · '}'
                       '$_adults ${_adults == 1 ? 'adult' : 'adults'}',
                   onTap: _pickGuests,
                 ),

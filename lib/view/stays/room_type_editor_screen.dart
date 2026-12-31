@@ -24,9 +24,12 @@ import '../../utils/stay_theme.dart';
 import 'stay_widgets.dart';
 
 class RoomTypeEditorScreen extends StatefulWidget {
-  const RoomTypeEditorScreen({super.key, required this.storeId, this.room});
+  const RoomTypeEditorScreen({super.key, required this.storeId, this.room, this.visit = false});
 
   final String storeId;
+
+  /// Tour place or venue: only photos, description and price.
+  final bool visit;
 
   /// Null creates a new room type.
   final StayRoomType? room;
@@ -44,14 +47,17 @@ class _NewPhoto {
 class _RoomTypeEditorScreenState extends State<RoomTypeEditorScreen> {
   static const int _maxPhotos = 8;
 
-  late final _name = TextEditingController(text: widget.room?.name ?? '');
+  late final _name = TextEditingController(
+      text: widget.room?.name ?? (widget.visit ? 'Visit' : ''));
   late final _description =
       TextEditingController(text: widget.room?.description ?? '');
   late final _price = TextEditingController(
     text: widget.room == null ? '' : '${widget.room!.pricePerNight}',
   );
   late final _rooms = TextEditingController(
-    text: widget.room == null ? '1' : '${widget.room!.roomsTotal}',
+    text: widget.room == null
+        ? (widget.visit ? '100' : '1')
+        : '${widget.room!.roomsTotal}',
   );
 
   late final _deposit = TextEditingController(
@@ -67,7 +73,7 @@ class _RoomTypeEditorScreenState extends State<RoomTypeEditorScreen> {
     'Double Room',
   ];
 
-  late int _maxGuests = widget.room?.maxGuests ?? 2;
+  late int _maxGuests = widget.room?.maxGuests ?? (widget.visit ? 20 : 2);
   late bool _active = widget.room?.isActive ?? true;
   late final List<String> _kept = [...?widget.room?.imageUrls];
   final List<String> _removed = [];
@@ -269,7 +275,13 @@ class _RoomTypeEditorScreenState extends State<RoomTypeEditorScreen> {
         elevation: 0,
         scrolledUnderElevation: 0,
         surfaceTintColor: Colors.transparent,
-        title: Text(editing ? 'Edit room type' : 'New room type', style: p.h2),
+        title: Text(
+            widget.visit
+                ? 'Photos and price'
+                : editing
+                    ? 'Edit room type'
+                    : 'New room type',
+            style: p.h2),
         actions: [
           if (editing)
             IconButton(
@@ -338,6 +350,7 @@ class _RoomTypeEditorScreenState extends State<RoomTypeEditorScreen> {
           const SizedBox(height: 8),
           Text('Everyone can browse these photos.', style: p.meta),
           const SizedBox(height: 14),
+          if (!widget.visit) ...[
           Wrap(
             spacing: 8,
             children: [
@@ -359,6 +372,7 @@ class _RoomTypeEditorScreenState extends State<RoomTypeEditorScreen> {
             decoration: _field(p, 'Name', hint: 'Deluxe Double'),
           ),
           const SizedBox(height: 4),
+          ],
           TextField(
             controller: _description,
             maxLength: 600,
@@ -367,6 +381,7 @@ class _RoomTypeEditorScreenState extends State<RoomTypeEditorScreen> {
             decoration: _field(p, 'Description (optional)'),
           ),
           const SizedBox(height: 4),
+          if (!widget.visit) ...[
           Wrap(
             spacing: 8,
             children: [
@@ -385,6 +400,7 @@ class _RoomTypeEditorScreenState extends State<RoomTypeEditorScreen> {
                 ),
             ],
           ),
+          ],
           const SizedBox(height: 12),
           Row(
             children: [
@@ -397,11 +413,16 @@ class _RoomTypeEditorScreenState extends State<RoomTypeEditorScreen> {
                   style: p.body,
                   decoration: _field(
                     p,
-                    _monthly ? 'Monthly rent' : 'Price per night',
+                    widget.visit
+                        ? 'Price per day'
+                        : _monthly
+                            ? 'Monthly rent'
+                            : 'Price per night',
                     suffix: 'UGX',
                   ),
                 ),
               ),
+          if (!widget.visit) ...[
               const SizedBox(width: 12),
               Expanded(
                 flex: 2,
@@ -413,6 +434,7 @@ class _RoomTypeEditorScreenState extends State<RoomTypeEditorScreen> {
                   decoration: _field(p, 'How many rooms'),
                 ),
               ),
+          ],
             ],
           ),
           if (_monthly) ...[
@@ -425,6 +447,7 @@ class _RoomTypeEditorScreenState extends State<RoomTypeEditorScreen> {
               decoration: _field(p, 'Deposit (optional)', suffix: 'UGX'),
             ),
           ],
+          if (!widget.visit) ...[
           const SizedBox(height: 16),
           Row(
             children: [
@@ -453,6 +476,7 @@ class _RoomTypeEditorScreenState extends State<RoomTypeEditorScreen> {
               ),
             ],
           ),
+          ],
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             value: _active,

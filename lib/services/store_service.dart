@@ -225,6 +225,7 @@ class StoreService {
           )
           .eq('owner_id', ownerId)
           .eq('store_type', 'service')
+          .isFilter('deleted_at', null)
           .order('created_at');
 
       return (rows as List)

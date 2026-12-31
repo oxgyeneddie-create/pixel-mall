@@ -44,6 +44,9 @@ String stayDateKey(DateTime d) => '${d.year.toString().padLeft(4, '0')}-'
 
 // ── Property type and amenities ───────────────────────────────────
 
+/// Tour places and venues: photos, dates, inquiry and booking, no rooms.
+bool isVisitType(StayType? t) => t == StayType.tour || t == StayType.club;
+
 /// What the owner picks when registering a property. Required.
 enum StayType {
   hotel('hotel', 'Hotel', StayGroup.hotels),

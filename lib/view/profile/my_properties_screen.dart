@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../services/database_service.dart';
+import '../../widgets/common/confirm_delete.dart';
 import '../store_public_page.dart';
 import 'service_category_picker_screen.dart';
 
@@ -40,7 +41,7 @@ class _MyPropertiesScreenState extends State<MyPropertiesScreen> {
               'categories!category_id(name)')
           .eq('owner_id', user.id)
           .eq('store_type', 'service')
-          .eq('is_active', true)
+          .isFilter('deleted_at', null)
           .order('name');
       final businesses = await _db
           .from('businesses')
@@ -103,26 +104,9 @@ class _MyPropertiesScreenState extends State<MyPropertiesScreen> {
         _db.from('businesses').insert({'owner_id': _userId, 'name': name}));
   }
 
-  Future<bool> _confirm(String title, String message) async =>
-      await showDialog<bool>(
-        context: context,
-        builder: (c) => AlertDialog(
-          title: Text(title),
-          content: Text(message),
-          actions: [
-            TextButton(
-                onPressed: () => Navigator.pop(c), child: const Text('Cancel')),
-            TextButton(
-                onPressed: () => Navigator.pop(c, true),
-                child: const Text('Delete')),
-          ],
-        ),
-      ) ??
-      false;
-
   Future<void> _deleteBusiness(_Row b) async {
-    if (!await _confirm('Delete ${b['name']}?',
-        'Its properties stay, on their own.')) {
+    if (!await confirmDelete(
+        context, b['name'] as String, 'Its properties stay, on their own.')) {
       return;
     }
     await _save(() async {
@@ -136,12 +120,9 @@ class _MyPropertiesScreenState extends State<MyPropertiesScreen> {
   }
 
   Future<void> _deletePlace(_Row place) async {
-    if (!await _confirm('Delete ${place['name']}?',
-        'It disappears from the app. Booking records are kept.')) {
-      return;
-    }
-    await _save(() =>
-        _db.from('stores').update({'is_active': false}).eq('id', place['id']));
+    final gone = await deleteProperty(
+        context, place['id'] as String, place['name'] as String? ?? 'property');
+    if (gone && mounted) await _load();
   }
 
   bool _isKulya(_Row p) => ((p['categories']?['name'] as String?) ?? '')
@@ -194,6 +175,7 @@ class _MyPropertiesScreenState extends State<MyPropertiesScreen> {
   }
 
   Widget _tile(_Row p) => ListTile(
+        onLongPress: () => _deletePlace(p),
         title: Text(p['name'] as String? ?? 'Property'),
         subtitle: Text([p['categories']?['name'], p['location']]
             .where((v) => v != null && '$v'.isNotEmpty)
@@ -216,7 +198,13 @@ class _MyPropertiesScreenState extends State<MyPropertiesScreen> {
       if (mine.isNotEmpty || businessId != null)
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 20, 4, 4),
-          child: Row(children: [
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onLongPress: businessId == null
+                ? null
+                : () => _deleteBusiness(
+                    _businesses.firstWhere((b) => b['id'] == businessId)),
+            child: Row(children: [
             Expanded(
               child: Text(title,
                   style: const TextStyle(
@@ -229,7 +217,7 @@ class _MyPropertiesScreenState extends State<MyPropertiesScreen> {
                 onPressed: () => _deleteBusiness(
                     _businesses.firstWhere((b) => b['id'] == businessId)),
               ),
-          ]),
+          ])),
         ),
       for (final p in mine) ...[_tile(p), const Divider(height: 1)],
     ];

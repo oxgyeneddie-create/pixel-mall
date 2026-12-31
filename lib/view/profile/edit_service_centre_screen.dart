@@ -30,6 +30,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import '../../widgets/common/confirm_delete.dart';
 
 import '../../models/stay_models.dart';
 import '../../models/store_model.dart';
@@ -471,6 +472,17 @@ class _EditServiceCentreScreenState extends State<EditServiceCentreScreen> {
               if (_isStays) _section('Property', _propertyFields()),
               _section('Visibility', _visibilityRow()),
               _section('Fixed details', _fixedDetails()),
+              TextButton.icon(
+                onPressed: () async {
+                  final navigator = Navigator.of(context);
+                  if (await deleteProperty(context, _centre.id, _centre.name)) {
+                    navigator.popUntil((r) => r.isFirst);
+                  }
+                },
+                icon: const Icon(Icons.delete_outline, color: PMColors.error),
+                label: const Text('Delete',
+                    style: TextStyle(color: PMColors.error)),
+              ),
               const SizedBox(height: PMSpacing.lg),
             ],
           ),
