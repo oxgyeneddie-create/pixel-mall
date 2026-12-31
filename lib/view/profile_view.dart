@@ -228,6 +228,7 @@ class _ProfileViewState extends State<ProfileView> {
           child: Scaffold(
             backgroundColor: PMColors.background,
             body: SafeArea(
+              bottom: false,
               child: _loading
                   ? _buildSkeleton()
                   : _error != null
@@ -253,7 +254,13 @@ class _ProfileViewState extends State<ProfileView> {
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
           // Space above the header, like the Market and Showroom tabs.
-          const SliverToBoxAdapter(child: SizedBox(height: PMSpacing.lg)),
+          const SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(16, PMSpacing.lg, 16, 8),
+              child: Text('Profile',
+                  style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800)),
+            ),
+          ),
 
           SliverToBoxAdapter(
             child: ProfileIdentityCard(
@@ -425,8 +432,10 @@ class _ProfileViewState extends State<ProfileView> {
             ),
           ),
 
-          const SliverToBoxAdapter(
-            child: SizedBox(height: PMSpacing.xl),
+          SliverToBoxAdapter(
+            child: SizedBox(
+                height:
+                    PMSpacing.xl + MediaQuery.paddingOf(context).bottom),
           ),
         ],
       ),

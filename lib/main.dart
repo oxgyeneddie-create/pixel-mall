@@ -6,6 +6,8 @@ import 'services/auth_service.dart';
 import 'utils/haptics.dart';
 import 'utils/pm_theme.dart';
 import 'view/profile_view.dart';
+import 'view/search_view.dart';
+import 'widgets/common/glass_nav_bar.dart';
 import 'view/market_view.dart';
 import 'view/showroom_view.dart';
 import 'view/talent_view.dart';
@@ -80,7 +82,7 @@ class PixelMallApp extends StatelessWidget {
 }
 
 // ─────────────────────────────────────────────
-// Main Shell — 4-tab scaffold
+// Main Shell — 5-tab scaffold
 // Auth lives inside ProfileView only
 // ─────────────────────────────────────────────
 class MainShell extends StatefulWidget {
@@ -96,6 +98,8 @@ class _MainShellState extends State<MainShell> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      // Pages run behind the glass bar.
+      extendBody: true,
       body: IndexedStack(
         index: _currentIndex,
         children: [
@@ -103,95 +107,18 @@ class _MainShellState extends State<MainShell> {
           // isActive lets the feed pause video and defer its first fetch
           // until the tab is actually opened.
           ShowroomView(isActive: _currentIndex == 1),
+          const SearchView(),
           TalentView(
             onSwipeToMarket: () => setState(() => _currentIndex = 0),
           ),
           const ProfileView(),
         ],
       ),
-      bottomNavigationBar: _PMBottomNav(
+      bottomNavigationBar: GlassNavBar(
         currentIndex: _currentIndex,
+        dark: _currentIndex == 1,
         onTap: (i) => setState(() => _currentIndex = i),
       ),
     );
   }
-}
-
-// ─────────────────────────────────────────────
-// Bottom Navigation Bar
-// ─────────────────────────────────────────────
-class _PMBottomNav extends StatelessWidget {
-  final int currentIndex;
-  final ValueChanged<int> onTap;
-
-  const _PMBottomNav({
-    required this.currentIndex,
-    required this.onTap,
-  });
-
-  static const _items = [
-    _NavItem(icon: Icons.storefront_outlined, label: 'Market'),
-    _NavItem(icon: Icons.play_circle_outline, label: 'Showroom'),
-    _NavItem(icon: Icons.work_outline, label: 'Talent'),
-    _NavItem(icon: Icons.person_outline, label: 'Profile'),
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(
-        color: PMColors.cardLight,
-        border: Border(
-          top: BorderSide(color: PMColors.divider, width: 0.5),
-        ),
-      ),
-      child: SafeArea(
-        top: false,
-        child: SizedBox(
-          height: 60,
-          child: Row(
-            children: List.generate(_items.length, (i) {
-              final item = _items[i];
-              final isActive = i == currentIndex;
-              return Expanded(
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => onTap(i),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        item.icon,
-                        size: 22,
-                        color:
-                            isActive ? PMColors.orange : PMColors.textTertiary,
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        item.label,
-                        style: TextStyle(
-                          fontSize: 10,
-                          fontWeight:
-                              isActive ? FontWeight.w600 : FontWeight.w400,
-                          color: isActive
-                              ? PMColors.orange
-                              : PMColors.textTertiary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            }),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _NavItem {
-  final IconData icon;
-  final String label;
-  const _NavItem({required this.icon, required this.label});
 }

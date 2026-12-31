@@ -652,6 +652,10 @@ class TalentView extends ConsumerWidget {
             SliverToBoxAdapter(
               child: _PullHandle(onTriggered: onSwipeToMarket),
             ),
+            // Room to scroll clear of the glass bar.
+            SliverToBoxAdapter(
+              child: SizedBox(height: MediaQuery.paddingOf(context).bottom),
+            ),
           ],
         ),
       ),
