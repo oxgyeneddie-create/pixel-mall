@@ -9,10 +9,11 @@ import 'talent_service.dart';
 
 /// null scope = search everything.
 enum SearchScope {
-  shops('Stores & grocery'),
-  stays('Hotels & restaurants'),
-  venues('Clubs & bars'),
-  talent('Jobs & people');
+  stores('Stores'),
+  hotels('Hotels & restaurants'),
+  rentals('Rentals & apartments'),
+  talent('Jobs & people'),
+  transport('Delivery & transport');
 
   const SearchScope(this.label);
   final String label;
@@ -20,15 +21,19 @@ enum SearchScope {
 
 /// Until sellers can pick an audience, match whole words in product titles.
 enum Audience {
-  all('All', null),
-  men('Men', r'\y(men|mens|gents?)\y'),
-  women('Women', r'\y(women|womens|ladies|lady)\y'),
-  kids('Kids', r'\y(kids?|children|boys?|girls?|baby)\y'),
-  homes('Homes', null); // uses the Home & Living category instead
+  all('All'),
+  men('Men', pattern: r'\y(men|mens|gents?)\y'),
+  women('Women', pattern: r'\y(women|womens|ladies|lady)\y'),
+  kids('Kids', pattern: r'\y(kids?|children|boys?|girls?|baby)\y'),
+  home('Home', slug: 'home-living'),
+  sports('Sports', slug: 'sports');
 
-  const Audience(this.label, this.pattern);
+  const Audience(this.label, {this.pattern, this.slug});
   final String label;
   final String? pattern;
+
+  /// Tabs that are simply a product category.
+  final String? slug;
 }
 
 typedef SearchResults = ({
@@ -58,12 +63,11 @@ class SearchService {
     String? categoryId,
   }) async {
     final term = clean(query);
-    // An audience or a category only makes sense for products.
+    // An audience or a category only makes sense for products. A chip shows
+    // exactly its own kind: no products under Stores, no rooms under Jobs.
     final productsOnly = audience != Audience.all || categoryId != null;
-
-    final wantProducts =
-        productsOnly || scope == null || scope == SearchScope.shops;
-    final wantStores = !productsOnly;
+    final wantProducts = productsOnly || scope == null;
+    final wantStores = !productsOnly && scope != SearchScope.talent;
     final wantTalent =
         !productsOnly && (scope == SearchScope.talent || scope == null);
 
@@ -86,7 +90,7 @@ class SearchService {
       products: found[0] as List<Json>,
       stores: found[1] as List<Json>,
       jobs: talent.jobs,
-      services: talent.services,
+      services: scope == null ? talent.services : <Json>[],
       people: talent.people,
     );
   }
@@ -110,25 +114,46 @@ class SearchService {
   }
 
   Future<List<Json>> _stores(String term, SearchScope? scope) async {
-    final byCategory = scope == SearchScope.stays;
+    switch (scope) {
+      case null:
+        return _storeQuery(term);
+      case SearchScope.stores:
+        return _storeQuery(term, storeType: 'product');
+      case SearchScope.hotels:
+        // Restaurants are a category, hotels are a stay type: two reads.
+        final found = await Future.wait([
+          _storeQuery(term, category: 'food%'),
+          _storeQuery(term, stayTypes: ['hotel', 'lodge', 'motel', 'camp']),
+        ]);
+        return {
+          for (final row in found.expand((rows) => rows)) row['id']: row,
+        }.values.toList();
+      case SearchScope.rentals:
+        return _storeQuery(term, stayTypes: ['rental']);
+      case SearchScope.transport:
+        return _storeQuery(term, category: 'transport%');
+      case SearchScope.talent:
+        return [];
+    }
+  }
+
+  Future<List<Json>> _storeQuery(
+    String term, {
+    String? storeType,
+    String? category,
+    List<String>? stayTypes,
+  }) async {
     var q = _db
         .from('stores')
-        .select('id, name, logo_url, location, store_type'
-            '${byCategory ? ', categories!category_id!inner(name)' : ''}')
+        .select('id, name, logo_url, location'
+            '${category != null ? ', categories!category_id!inner(name)' : ''}')
         .eq('is_active', true);
-    switch (scope) {
-      case SearchScope.shops:
-        q = q.eq('store_type', 'product');
-      case SearchScope.stays:
-        q = q.eq('store_type', 'service').or(
-            'name.ilike.real estate%,name.ilike.food%',
-            referencedTable: 'categories');
-      case SearchScope.venues:
-        q = q.eq('service_details->stay->>type', 'club');
-      case SearchScope.talent:
-        q = q.eq('store_type', 'service');
-      case null:
-        break;
+    if (storeType != null) q = q.eq('store_type', storeType);
+    if (category != null) {
+      q = q.eq('store_type', 'service').ilike('categories.name', category);
+    }
+    if (stayTypes != null) {
+      q = q.inFilter('service_details->stay->>type', stayTypes);
     }
     if (term.isNotEmpty) {
       q = q.or('name.ilike.%$term%,location.ilike.%$term%');

@@ -14,6 +14,7 @@ import '../services/search_service.dart';
 import '../utils/currency_format.dart';
 import '../utils/pm_theme.dart';
 import '../utils/service_type.dart';
+import '../utils/stay_assets.dart';
 import 'market_view.dart' show productCategoriesProvider;
 import 'product_detail_screen.dart';
 import 'store_public_page.dart';
@@ -29,6 +30,11 @@ const _pride = <String, IconData>{
   'baby-care': Icons.child_friendly_outlined,
   'home-living': Icons.chair_outlined,
   'fragrance': Icons.local_florist_outlined,
+  'food-drinks': Icons.lunch_dining_outlined,
+  'sports': Icons.sports_soccer_outlined,
+  'phones': Icons.phone_android_outlined,
+  'agriculture': Icons.grass_outlined,
+  'auto-parts': Icons.directions_car_outlined,
 };
 
 const _recentKey = 'search_recent';
@@ -53,6 +59,7 @@ class _SearchViewState extends ConsumerState<SearchView> {
   ({String id, String name})? _category;
   List<String> _recent = const [];
   Future<SearchResults>? _results;
+  bool _allCategories = false;
 
   bool get _browsing =>
       SearchService.clean(_field.text).length < 2 &&
@@ -121,12 +128,12 @@ class _SearchViewState extends ConsumerState<SearchView> {
         _results = null;
         return;
       }
-      // Home & Living stands in for the Homes tab.
+      // Home and Sports are categories wearing a tab.
       String? categoryId = _category?.id;
-      if (_audience == Audience.homes && categoryId == null) {
+      if (_audience.slug != null) {
         for (final c
             in ref.read(productCategoriesProvider).valueOrNull ?? const []) {
-          if (c['slug'] == 'home-living') categoryId = c['id'] as String;
+          if (c['slug'] == _audience.slug) categoryId = c['id'] as String;
         }
       }
       _results = SearchService.instance.search(
@@ -147,6 +154,7 @@ class _SearchViewState extends ConsumerState<SearchView> {
   }
 
   void _reset() {
+    _remember();
     _field.clear();
     _scope = null;
     _audience = Audience.all;
@@ -159,7 +167,7 @@ class _SearchViewState extends ConsumerState<SearchView> {
 
   @override
   Widget build(BuildContext context) {
-    // Keeps the categories loaded for the Homes tab and the panel.
+    // Keeps the categories loaded for the Home and Sports tabs and panel.
     final categories = ref.watch(productCategoriesProvider);
     return Scaffold(
       backgroundColor: PMColors.background,
@@ -173,7 +181,7 @@ class _SearchViewState extends ConsumerState<SearchView> {
             _pills(),
             const SizedBox(height: 14),
             _searchField(),
-            if (_browsing && _recent.isNotEmpty) ..._recentBlock(),
+            if (_field.text.isEmpty && _category == null) ..._recentBlock(),
             _audienceTabs(),
             if (_category != null)
               Padding(
@@ -219,6 +227,7 @@ class _SearchViewState extends ConsumerState<SearchView> {
                   ),
                   // Tapping the active pill goes back to everything.
                   onSelected: (on) {
+                    _remember();
                     _scope = on ? s : null;
                     _category = null;
                     _audience = Audience.all;
@@ -269,7 +278,8 @@ class _SearchViewState extends ConsumerState<SearchView> {
               child: Text('Recent searches', style: ServiceType.categoryName),
             ),
             TextButton(
-              onPressed: () => _saveRecent(const []),
+              onPressed:
+                  _recent.isEmpty ? null : () => _saveRecent(const []),
               child: const Text('Clear'),
             ),
           ]),
@@ -277,6 +287,9 @@ class _SearchViewState extends ConsumerState<SearchView> {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Wrap(spacing: 8, children: [
+            if (_recent.isEmpty)
+              const Text('Your searches will show here.',
+                  style: ServiceType.meta),
             for (final r in _recent)
               ActionChip(
                 label: Text(r),
@@ -305,7 +318,7 @@ class _SearchViewState extends ConsumerState<SearchView> {
                   _run();
                 },
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(10, 8, 10, 0),
+                  padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
                   child: Column(children: [
                     Text(
                       a.label,
@@ -360,15 +373,25 @@ class _SearchViewState extends ConsumerState<SearchView> {
             }
 
             final sorted = [...list]..sort((a, b) => rank(a) - rank(b));
+            final more = !_allCategories && sorted.length > 12;
             return GridView.count(
-              crossAxisCount: 4,
+              crossAxisCount: 3,
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               padding: EdgeInsets.zero,
               crossAxisSpacing: 10,
               mainAxisSpacing: 12,
-              childAspectRatio: 0.68,
-              children: [for (final c in sorted) _tile(c)],
+              childAspectRatio: 0.64,
+              children: [
+                for (final c in more ? sorted.take(11) : sorted) _tile(c),
+                if (more)
+                  _card(
+                    'More',
+                    const Icon(Icons.more_horiz,
+                        color: PMColors.primary, size: 36),
+                    () => setState(() => _allCategories = true),
+                  ),
+              ],
             );
           },
         ),
@@ -379,40 +402,52 @@ class _SearchViewState extends ConsumerState<SearchView> {
   Widget _tile(Map<String, dynamic> c) {
     final slug = c['slug'] as String;
     final name = c['name'] as String;
-    return InkWell(
-      onTap: () {
+    final icon = Icon(_pride[slug] ?? Icons.category_outlined,
+        color: PMColors.primary, size: 36);
+    return _card(
+      name,
+      // Upload cat-<slug>.webp to the stay-assets bucket; icon until then.
+      CachedNetworkImage(
+        imageUrl: StayAssets.url('cat-$slug.webp'),
+        fit: BoxFit.cover,
+        width: double.infinity,
+        height: double.infinity,
+        memCacheWidth: 400,
+        placeholder: (_, __) => icon,
+        errorWidget: (_, __, ___) => icon,
+      ),
+      () {
         _category = (id: c['id'] as String, name: name);
         _run();
       },
-      child: Column(children: [
-        AspectRatio(
-          aspectRatio: 1,
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(14),
-            child: ColoredBox(
-              color: PMColors.cardLight,
-              // Bundled art, so no egress. Icon until the file exists.
-              child: Image.asset(
-                'assets/categories/shop_$slug.webp',
-                fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => Icon(
-                  _pride[slug] ?? Icons.category_outlined,
-                  color: PMColors.primary,
-                  size: 28,
-                ),
+    );
+  }
+
+  Widget _card(String name, Widget art, VoidCallback onTap) => InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Column(children: [
+          Expanded(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(16),
+              child: ColoredBox(
+                color: PMColors.cardLight,
+                child: SizedBox.expand(child: Center(child: art)),
               ),
             ),
           ),
-        ),
-        const SizedBox(height: 6),
-        Text(name,
-            maxLines: 2,
-            textAlign: TextAlign.center,
-            overflow: TextOverflow.ellipsis,
-            style: ServiceType.meta.copyWith(color: PMColors.textPrimary)),
-      ]),
-    );
-  }
+          const SizedBox(height: 6),
+          SizedBox(
+            height: 34,
+            child: Text(name,
+                maxLines: 2,
+                textAlign: TextAlign.center,
+                overflow: TextOverflow.ellipsis,
+                style: ServiceType.meta
+                    .copyWith(fontSize: 13, color: PMColors.textPrimary)),
+          ),
+        ]),
+      );
 
   Widget _resultList() => FutureBuilder<SearchResults>(
         future: _results,
