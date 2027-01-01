@@ -67,7 +67,7 @@ class GlassNavBar extends StatelessWidget {
   Future<void> _openMenu(BuildContext context) async {
     final navigator = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
-    final bottom = MediaQuery.paddingOf(context).bottom + 76;
+    final bottom = MediaQuery.paddingOf(context).bottom + 80;
     final ink = dark ? Colors.white : PMColors.textPrimary;
 
     final choice = await showGeneralDialog<String>(
@@ -135,16 +135,17 @@ class GlassNavBar extends StatelessWidget {
     final idle = dark ? Colors.white70 : PMColors.textPrimary;
     return SafeArea(
       top: false,
-      minimum: const EdgeInsets.only(bottom: 10),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
+        // Sits 16 px above the system bar and stays clear of both edges.
+        padding: const EdgeInsets.fromLTRB(36, 0, 36, 16),
         child: Glass(
           dark: dark,
           child: SizedBox(
-            height: 56,
+            height: 48,
             child: Row(children: [
               IconButton(
                 tooltip: 'More',
+                iconSize: 21,
                 icon: Icon(Icons.more_vert, color: idle),
                 onPressed: () => _openMenu(context),
               ),
@@ -153,6 +154,7 @@ class GlassNavBar extends StatelessWidget {
                   child: IconButton(
                     tooltip: _items[i].$2,
                     isSelected: i == currentIndex,
+                    iconSize: 21,
                     icon: Icon(
                       _items[i].$1,
                       color: i == currentIndex ? PMColors.orange : idle,

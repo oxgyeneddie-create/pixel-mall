@@ -417,3 +417,32 @@ final nearbyWorkshopsProvider = FutureProvider<NearbyWorkshops>((ref) async {
     rethrow;
   }
 });
+
+/// Open jobs, posted services and people open to work that match [term]
+/// (already sanitised; empty means newest). Same columns as the Talent tab,
+/// so the detail screens get everything they expect.
+Future<({List<Json> jobs, List<Json> services, List<Json> people})>
+    searchTalent(String term, {int limit = 8}) async {
+  var jobs = _db.from('jobs').select(_jobColumns).eq('status', 'open');
+  var services =
+      _db.from('services').select(_serviceColumns).eq('is_active', true);
+  var people = _db
+      .from('talent_profiles')
+      .select(_personColumns)
+      .eq('open_to_work', true);
+  if (term.isNotEmpty) {
+    jobs = jobs.or('title.ilike.%$term%,location.ilike.%$term%');
+    services = services.or('title.ilike.%$term%,description.ilike.%$term%');
+    people = people.or('full_name.ilike.%$term%,profession.ilike.%$term%');
+  }
+  final rows = await Future.wait([
+    jobs.order('created_at', ascending: false).limit(limit),
+    services.order('created_at', ascending: false).limit(limit),
+    people.order('updated_at', ascending: false).limit(limit),
+  ]);
+  return (
+    jobs: List<Json>.from(rows[0]),
+    services: List<Json>.from(rows[1]),
+    people: List<Json>.from(rows[2]),
+  );
+}

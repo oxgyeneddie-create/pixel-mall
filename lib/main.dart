@@ -95,6 +95,14 @@ class MainShell extends StatefulWidget {
 class _MainShellState extends State<MainShell> {
   int _currentIndex = 0;
 
+  /// The tab Search was opened from, so it can start in the right place.
+  int _searchFrom = 0;
+
+  void _select(int i) => setState(() {
+        if (i == 2 && _currentIndex != 2) _searchFrom = _currentIndex;
+        _currentIndex = i;
+      });
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -107,7 +115,7 @@ class _MainShellState extends State<MainShell> {
           // isActive lets the feed pause video and defer its first fetch
           // until the tab is actually opened.
           ShowroomView(isActive: _currentIndex == 1),
-          const SearchView(),
+          SearchView(openedFrom: _searchFrom),
           TalentView(
             onSwipeToMarket: () => setState(() => _currentIndex = 0),
           ),
@@ -117,7 +125,7 @@ class _MainShellState extends State<MainShell> {
       bottomNavigationBar: GlassNavBar(
         currentIndex: _currentIndex,
         dark: _currentIndex == 1,
-        onTap: (i) => setState(() => _currentIndex = i),
+        onTap: _select,
       ),
     );
   }
