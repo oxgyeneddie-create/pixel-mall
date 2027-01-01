@@ -21,7 +21,6 @@ import '../../services/chat_service.dart';
 import '../../services/stay_service.dart';
 import '../../utils/currency_format.dart';
 import '../../utils/directions_launcher.dart';
-import '../../utils/new_badge.dart';
 import '../../utils/stay_theme.dart';
 import '../../widgets/service/eat_and_drink_button.dart';
 import '../chat/chat_screen.dart';
@@ -128,7 +127,10 @@ class _StayDetailScreenState extends ConsumerState<StayDetailScreen> {
               ),
             ),
           ),
-          _bottomBar(p, rooms, fromPrice),
+          if (usesPlaces(details.type))
+            VisitBar(storeId: store.id, onInquire: _inquire)
+          else
+            _bottomBar(p, rooms, fromPrice),
         ],
       ),
     );
@@ -212,11 +214,11 @@ class _StayDetailScreenState extends ConsumerState<StayDetailScreen> {
           const SizedBox(height: 8),
           Row(
             children: [
-              if (rated || isStillNew(store.createdAt)) ...[
+              if (rated) ...[
                 Icon(Icons.star_rounded, size: 20, color: p.accent),
                 const SizedBox(width: 4),
                 Text(
-                  rated ? store.rating.toStringAsFixed(1) : 'New',
+                  store.rating.toStringAsFixed(1),
                   style: p.bodyBold,
                 ),
               ],
@@ -271,6 +273,28 @@ class _StayDetailScreenState extends ConsumerState<StayDetailScreen> {
                   style: p.bodyBold.copyWith(color: p.accent)),
             ),
           const SizedBox(height: 12),
+          Builder(builder: (context) {
+            final places = usesPlaces(details.type)
+                ? ref.watch(pricedPlacesProvider(store.id)).valueOrNull
+                : null;
+            final amount = usesPlaces(details.type)
+                ? (places == null || places.isEmpty
+                    ? null
+                    : places.first['price'] as int)
+                : (rooms.isEmpty
+                    ? null
+                    : rooms
+                        .map((r) => r.pricePerNight)
+                        .reduce((a, b) => a < b ? a : b));
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Text(
+                  amount == null
+                      ? 'Ask for price'
+                      : 'From ${formatUgx(amount)}',
+                  style: p.h2),
+            );
+          }),
           Wrap(
             spacing: 8,
             children: [
@@ -280,6 +304,7 @@ class _StayDetailScreenState extends ConsumerState<StayDetailScreen> {
                   icon: Icon(Icons.directions_outlined, color: p.accent),
                   label: Text('Directions', style: TextStyle(color: p.accent)),
                 ),
+              if (!usesPlaces(details.type))
               OutlinedButton.icon(
                 onPressed: _inquire,
                 icon: Icon(Icons.chat_bubble_outline, color: p.accent),
@@ -294,7 +319,7 @@ class _StayDetailScreenState extends ConsumerState<StayDetailScreen> {
             const SizedBox(height: 10),
             _visitPhotos([for (final r in rooms) ...r.imageUrls]),
           ],
-          if (details.type == StayType.tour)
+          if (usesPlaces(details.type))
             TourPlacesSection(storeId: store.id, onInquire: _inquire),
           EatAndDrinkButton(storeId: store.id),
           if (about.isNotEmpty) ...[
@@ -362,9 +387,14 @@ class _StayDetailScreenState extends ConsumerState<StayDetailScreen> {
       height: 140,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
-        itemCount: urls.length,
+        itemCount: urls.length > 5 ? 6 : urls.length,
         separatorBuilder: (_, __) => const SizedBox(width: 10),
-        itemBuilder: (context, i) => GestureDetector(
+        itemBuilder: (context, i) => i == 5
+            ? OutlinedButton(
+                onPressed: () => openStayPhotoViewer(context, urls, 5),
+                child: Text('+${urls.length - 5} more'),
+              )
+            : GestureDetector(
           onTap: () => openStayPhotoViewer(context, urls, i),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(14),

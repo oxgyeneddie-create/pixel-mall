@@ -548,7 +548,9 @@ class _ServiceCentreSetupScreenState extends State<ServiceCentreSetupScreen> {
                     spacing: 8,
                     runSpacing: 8,
                     children: [
-                      for (final t in StayType.values)
+                      for (final t in StayType.values.where((t) =>
+                          widget.initialStayType == null ||
+                          t.group == widget.initialStayType!.group))
                         ChoiceChip(
                           label: Text(t.label),
                           selected: _stayType == t,

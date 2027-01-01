@@ -45,7 +45,10 @@ String stayDateKey(DateTime d) => '${d.year.toString().padLeft(4, '0')}-'
 // ── Property type and amenities ───────────────────────────────────
 
 /// Tour places and venues: photos, dates, inquiry and booking, no rooms.
-bool isVisitType(StayType? t) => t == StayType.tour || t == StayType.club;
+/// Tour places and beaches list places, each with its own price and gallery.
+bool usesPlaces(StayType? t) => t == StayType.tour || t == StayType.beach;
+
+bool isVisitType(StayType? t) => usesPlaces(t) || t == StayType.club;
 
 /// What the owner picks when registering a property. Required.
 enum StayType {
@@ -420,7 +423,7 @@ class StayBooking {
       id: m['id'] as String,
       bookingNo: _asInt(m['booking_no']),
       storeId: m['store_id'] as String,
-      roomTypeId: m['room_type_id'] as String,
+      roomTypeId: (m['room_type_id'] as String?) ?? '',
       guestName: (m['guest_name'] as String?) ?? 'Guest',
       guestPhone: m['guest_phone'] as String?,
       checkIn: _asDate(m['check_in']),
@@ -433,7 +436,9 @@ class StayBooking {
       storedStatus: StayBookingStatus.fromKey(m['status'] as String?),
       expiresAt: DateTime.parse(m['expires_at'] as String).toLocal(),
       createdAt: DateTime.parse(m['created_at'] as String).toLocal(),
-      roomTypeName: room is Map ? (room['name'] as String? ?? '') : '',
+      roomTypeName: room is Map
+          ? (room['name'] as String? ?? '')
+          : ((m['tour_places'] as Map?)?['name'] as String? ?? ''),
       storeName: store is Map ? (store['name'] as String? ?? '') : '',
       storeLogoUrl: store is Map ? store['logo_url'] as String? : null,
       storeCoverUrl: store is Map ? store['cover_url'] as String? : null,

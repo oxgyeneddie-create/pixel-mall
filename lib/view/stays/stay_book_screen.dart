@@ -18,7 +18,7 @@ import '../../models/store_model.dart';
 import '../../services/stay_service.dart';
 import '../../utils/currency_format.dart';
 import '../../utils/stay_theme.dart';
-import 'my_stay_bookings_screen.dart';
+import 'checkout_screen.dart';
 import 'stay_dates_screen.dart';
 import 'stay_widgets.dart';
 
@@ -47,7 +47,6 @@ class _StayBookScreenState extends State<StayBookScreen> {
   DateTimeRange? _dates;
   int _roomCount = 1;
   int _adults = 2;
-  bool _sending = false;
 
   int get _nights =>
       _dates == null ? 0 : (_dates!.duration.inHours / 24).round();
@@ -160,29 +159,29 @@ class _StayBookScreenState extends State<StayBookScreen> {
     }
   }
 
-  Future<void> _send() async {
-    final dates = _dates;
-    if (dates == null) return;
-    setState(() => _sending = true);
-    try {
-      await StayService.instance.requestBooking(
-        roomTypeId: _room.id,
-        checkIn: dates.start,
-        checkOut: dates.end,
-        rooms: _roomCount,
-        adults: _adults,
-      );
-      if (!mounted) return;
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(
-          builder: (_) => MyStayBookingsScreen(justSentTo: widget.store.name),
+  void _checkout() {
+    final dates = _dates!;
+    final day = MaterialLocalizations.of(context).formatMediumDate;
+    Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => CheckoutScreen(
+        storeName: widget.store.name,
+        lines: {
+          'Room': _room.name,
+          'Check-in': day(dates.start),
+          'Check-out': day(dates.end),
+          'Rooms': '$_roomCount',
+          'Adults': '$_adults',
+        },
+        total: _total,
+        onConfirm: () => StayService.instance.requestBooking(
+          roomTypeId: _room.id,
+          checkIn: dates.start,
+          checkOut: dates.end,
+          rooms: _roomCount,
+          adults: _adults,
         ),
-      );
-    } on StayException catch (e) {
-      if (!mounted) return;
-      setState(() => _sending = false);
-      showStaySnack(context, e.message);
-    }
+      ),
+    ));
   }
 
   @override
@@ -304,9 +303,8 @@ class _StayBookScreenState extends State<StayBookScreen> {
             ),
             const SizedBox(height: 12),
             StayButton(
-              label: 'Send request',
-              loading: _sending,
-              onPressed: dates == null ? null : _send,
+              label: 'Continue',
+              onPressed: dates == null ? null : _checkout,
             ),
           ],
         ),

@@ -49,7 +49,7 @@ class StayService {
       'id, booking_no, store_id, room_type_id, guest_name, guest_phone, '
       'check_in, check_out, nights, rooms, adults, total, payment_method, '
       'status, expires_at, created_at, '
-      'stay_room_types(name), stores(name, logo_url, cover_url, whatsapp)';
+      'stay_room_types(name), tour_places(name), stores(name, logo_url, cover_url, whatsapp)';
 
   /// Latest bookings only; older ones stay in the database.
   static const int _maxBookings = 200;

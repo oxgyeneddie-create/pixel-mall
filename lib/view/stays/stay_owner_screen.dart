@@ -428,7 +428,7 @@ class _StayOwnerScreenState extends ConsumerState<StayOwnerScreen> {
                 quiet: true,
                 onPressed: () => _openEditor(),
               ),
-            if (details.type == StayType.tour)
+            if (usesPlaces(details.type))
               TourPlacesSection(storeId: widget.store.id, owner: true),
             const SizedBox(height: 24),
             Text('Property details', style: p.h1),

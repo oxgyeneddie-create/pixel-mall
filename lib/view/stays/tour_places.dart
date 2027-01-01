@@ -3,12 +3,14 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../services/stay_service.dart';
 import '../../utils/currency_format.dart';
 import '../../utils/stay_theme.dart';
+import 'checkout_screen.dart';
 import 'stay_widgets.dart';
 
 typedef Place = Map<String, dynamic>;
@@ -164,13 +166,27 @@ class _PlacePage extends StatelessWidget {
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             children: [
-              for (var i = 0; i < urls.length; i++)
+              for (var i = 0; i < urls.length && i < 5; i++)
                 GestureDetector(
                   onTap: () => openStayPhotoViewer(context, urls, i),
                   child: StayPhoto(url: urls[i]),
                 ),
+              if (urls.length > 5)
+                OutlinedButton(
+                  onPressed: () => openStayPhotoViewer(context, urls, 5),
+                  child: Text('+${urls.length - 5} more'),
+                ),
             ],
           ),
+          if (place['price'] != null) ...[
+            const SizedBox(height: 20),
+            StayButton(
+              label: 'Reserve',
+              onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                      builder: (_) => PlaceVisitScreen(place: place))),
+            ),
+          ],
           if (onInquire != null) ...[
             const SizedBox(height: 20),
             StayButton(label: 'Inquire', onPressed: onInquire),
@@ -318,6 +334,104 @@ class _PlaceEditorState extends State<_PlaceEditor> {
               label: _saving ? 'Saving…' : 'Save',
               onPressed: _saving ? null : _save),
         ],
+      ),
+    );
+  }
+}
+
+/// Priced places of one business, cheapest first, for the page's price line
+/// and Reserve button.
+final pricedPlacesProvider =
+    FutureProvider.autoDispose.family<List<Place>, String>((ref, storeId) async {
+  try {
+    return await Supabase.instance.client
+        .from('tour_places')
+        .select()
+        .eq('store_id', storeId)
+        .not('price', 'is', null)
+        .order('price');
+  } catch (e, st) {
+    debugPrint('pricedPlaces failed: $e\n$st');
+    rethrow;
+  }
+});
+
+/// Inquire and Reserve, floating at the bottom right of a beach or tour page.
+class VisitBar extends ConsumerWidget {
+  const VisitBar({super.key, required this.storeId, required this.onInquire});
+
+  final String storeId;
+  final VoidCallback onInquire;
+
+  Future<void> _reserve(BuildContext context, WidgetRef ref) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final List<Place> places;
+    try {
+      places = await ref.read(pricedPlacesProvider(storeId).future);
+    } catch (_) {
+      ref.invalidate(pricedPlacesProvider(storeId));
+      messenger.showSnackBar(const SnackBar(
+          content: Text("Couldn't load prices. Try again.")));
+      return;
+    }
+    if (!context.mounted) return;
+    if (places.isEmpty) {
+      messenger.showSnackBar(const SnackBar(
+          content: Text('No price set yet. Tap Inquire to ask.')));
+      return;
+    }
+    final place = places.length == 1
+        ? places.first
+        : await showModalBottomSheet<Place>(
+            context: context,
+            showDragHandle: true,
+            builder: (sheet) => SafeArea(
+              child: ListView(shrinkWrap: true, children: [
+                for (final x in places)
+                  ListTile(
+                    title: Text(x['name'] as String),
+                    subtitle: Text(_price(x)),
+                    onTap: () => Navigator.pop(sheet, x),
+                  ),
+              ]),
+            ),
+          );
+    if (place == null || !context.mounted) return;
+    Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => PlaceVisitScreen(place: place)));
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final p = StayPalette.of(context);
+    ref.watch(pricedPlacesProvider(storeId));
+    return SafeArea(
+      top: false,
+      child: Align(
+        alignment: Alignment.centerRight,
+        heightFactor: 1,
+        child: Container(
+          margin: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+          padding: const EdgeInsets.all(6),
+          decoration: BoxDecoration(
+              color: p.surface,
+              borderRadius: BorderRadius.circular(40),
+              border: Border.all(color: p.border)),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            TextButton(
+                onPressed: onInquire,
+                child: Text('Inquire', style: p.bodyBold)),
+            const SizedBox(width: 8),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                  backgroundColor: const Color(0xFF34C759),
+                  foregroundColor: Colors.black,
+                  minimumSize: const Size(150, 52)),
+              onPressed: () => _reserve(context, ref),
+              child: const Text('Reserve'),
+            ),
+          ]),
+        ),
       ),
     );
   }
