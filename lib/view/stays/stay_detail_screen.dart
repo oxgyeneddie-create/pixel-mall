@@ -30,6 +30,7 @@ import 'stay_book_screen.dart';
 import 'stay_photo_pager.dart';
 import 'stay_room_screen.dart';
 import 'stay_widgets.dart';
+import 'tour_places.dart';
 
 class StayDetailScreen extends ConsumerStatefulWidget {
   const StayDetailScreen({super.key, required this.store});
@@ -291,30 +292,10 @@ class _StayDetailScreenState extends ConsumerState<StayDetailScreen> {
             const SizedBox(height: 22),
             Text('Photos', style: p.h2),
             const SizedBox(height: 10),
-            SizedBox(
-              height: 140,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                children: [
-                  for (final url in rooms.expand((r) => r.imageUrls))
-                    Padding(
-                      padding: const EdgeInsets.only(right: 10),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(14),
-                        child: Image.network(
-                          url,
-                          width: 190,
-                          fit: BoxFit.cover,
-                          cacheWidth: 570,
-                          errorBuilder: (_, __, ___) =>
-                              const SizedBox(width: 190),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
+            _visitPhotos([for (final r in rooms) ...r.imageUrls]),
           ],
+          if (details.type == StayType.tour)
+            TourPlacesSection(storeId: store.id, onInquire: _inquire),
           EatAndDrinkButton(storeId: store.id),
           if (about.isNotEmpty) ...[
             const SizedBox(height: 22),
@@ -370,6 +351,32 @@ class _StayDetailScreenState extends ConsumerState<StayDetailScreen> {
           ),
           ],
         ],
+      ),
+    );
+  }
+
+  /// Tour place and venue gallery. Tapping a photo opens the full-screen
+  /// viewer at that photo, where it can be swiped and pinch-zoomed.
+  Widget _visitPhotos(List<String> urls) {
+    return SizedBox(
+      height: 140,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: urls.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 10),
+        itemBuilder: (context, i) => GestureDetector(
+          onTap: () => openStayPhotoViewer(context, urls, i),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(14),
+            child: Image.network(
+              urls[i],
+              width: 190,
+              fit: BoxFit.cover,
+              cacheWidth: 570,
+              errorBuilder: (_, __, ___) => const SizedBox(width: 190),
+            ),
+          ),
+        ),
       ),
     );
   }

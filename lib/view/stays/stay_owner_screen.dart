@@ -28,6 +28,7 @@ import '../profile/edit_service_centre_screen.dart';
 import '../../widgets/common/confirm_delete.dart';
 import 'room_type_editor_screen.dart';
 import 'stay_widgets.dart';
+import 'tour_places.dart';
 
 class StayOwnerScreen extends ConsumerStatefulWidget {
   const StayOwnerScreen({super.key, required this.store});
@@ -427,6 +428,8 @@ class _StayOwnerScreenState extends ConsumerState<StayOwnerScreen> {
                 quiet: true,
                 onPressed: () => _openEditor(),
               ),
+            if (details.type == StayType.tour)
+              TourPlacesSection(storeId: widget.store.id, owner: true),
             const SizedBox(height: 24),
             Text('Property details', style: p.h1),
             const SizedBox(height: 12),
